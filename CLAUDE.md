@@ -1,0 +1,94 @@
+# Ghost Pal Sort
+
+Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals between tubes until every color is locked in its own tube. Unity 6000.3.16f1, URP, namespace root `GhostPalsSort`. Design: `docs/GDD.md`. Architecture: `docs/TDD.md`.
+
+## Systems
+
+| System | Responsibility | Key interfaces | Assembly |
+|---|---|---|---|
+| BoardModel / TubeModel | Tubes, Pal stacks, obstacle state | `IBoardReader` | Logic |
+| Tube rules | Per-tube behavior: Access (Open/Covered), Lock (AnyColor/BoundColor/Never), Supply (StaticStack/GiverQueue) | `IAccessRule`, `ILockRule`, `ISupplyRule` | Logic |
+| LevelBuilder + TubeRuleComposer | `LevelData` → `BoardModel` with PalIds + composed rules | — | Logic |
+| MoveRules / MoveFinder | Top group, valid target, move count, lock check, any-move check | static | Logic |
+| MoveExecutor | Apply move + reveal / lock / cover open / giver refill | `IGameEventSink` | Logic |
+| SelectionMachine | Two-tap Waiting/Selected state | — | Logic |
+| UndoHistory | Move records; cleared on irreversible moves | — | Logic |
+| GameSession | Facade: Start, Tap, Undo, UseExtraTube; the only board mutator | `IGameSession`, `IBoardReader` | Logic |
+| FailTimer / LevelProgression / InputGate | 2 s no-move grace; level index wrap; input block reasons | `IInputGate` | Logic |
+| Solver / LevelValidator | Solvability search; static level checks (editor + tests) | — | Logic |
+| Config SOs + LevelDataConverter | Tuning, catalog, levels → pure `LevelData` | — | Config |
+| LevelFlowController | Load level, win/fail popups, next/restart, save index | `ILevelFlow` | App |
+| FailTimerSystem | Ticks FailTimer, publishes `LevelFailedMessage` | ITickable | App |
+| MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
+| Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics | `ISaveService`, `IAudioService`, `IHapticsService` | App |
+| BoardView + BoardMirror | Builds board from pools; mirrors stacks; reacts to messages | — | Presentation |
+| PalView / PalMotionDirector | Pal animator states, DOTween sequences, fast-forward | — | Presentation |
+| TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit | — | Presentation |
+| InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
+| HUD / Popups | Level label, Restart/Undo/Extra; Level Complete; No Moves Left | — | Presentation |
+| LevelEditorWindow | Drag-position level authoring, validation, solver, play level | — | Editor |
+
+## Folder Structure
+
+```
+Assets/
+  Art/ (Pals, Tubes, FX, UI, Materials, Shaders, Atlases/)   Audio/Sfx/
+  Data/Config/  Data/Levels/ (Level_###.asset, LevelSequence.asset)
+  Input/GameControls.inputactions   Plugins/Demigiant/DOTween   Plugins/iOS/
+  Prefabs/Board/  Prefabs/UI/   Scenes/Boot.unity  Scenes/Game.unity
+  Scripts/
+    Logic/        Model/ Rules/ Rules/Tube/ Session/ Undo/ Flow/ Solver/ Validation/ Events/ Services/
+    Config/       Config/Levels/
+    App/          Scopes/ Flow/ Services/ Messages/
+    Presentation/ Board/ Pal/ Tube/ Input/ Ui/ Fx/ Layout/ Pooling/
+    Editor/       LevelEditor/ Tools/
+  Tests/EditMode/{Logic,Config,Presentation}/   Tests/PlayMode/
+```
+
+## Assembly Definitions
+
+- `GhostPalsSort.Logic` — no references, `noEngineReferences: true` (no UnityEngine, MessagePipe, VContainer)
+- `GhostPalsSort.Config` → Logic
+- `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI
+- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask
+- `GhostPalsSort.Editor` (Editor only) → Logic, Config, App
+- Tests: `GhostPalsSort.Logic.Tests`, `.Config.Tests`, `.Presentation.Tests` (EditMode), `.PlayMode.Tests`
+- Presentation never references App. Interfaces views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.
+
+## Key Decisions
+
+- **Logic is instant, the view catches up.** A tap mutates the model synchronously and emits events. `BoardView` keeps a mirror and animates toward it. Input is never blocked by animations (only by popups and the ≤0.4 s Extra-tube refit).
+- **Fast-forward:** each new command sets `timeScale = FastForwardMultiplier` on all running Pal tweens. A Pal re-commanded mid-flight kills its tween and restarts from its current pose.
+- **Logic emits via `IGameEventSink`** (one method per event, causal order). The App adapter publishes MessagePipe messages. Message structs live in `Logic/Events`.
+- **Pals are color data, not a hierarchy:** `Pal` struct (PalId, PalColor, IsHidden). Visuals per color come from `PalCatalog`. Mystery = `IsHidden`.
+- **Tubes are composed behavior:** stateless singleton rules + data on `TubeModel`. `MoveRules`/`MoveExecutor` never switch on `TubeKind`. A new obstacle = new rule class + `TubeRuleComposer` row.
+- **Hidden info stays in Logic:** the reader masks hidden Pals/covered contents as `PalColor.Hidden`. Reveal events carry the color.
+- **Fail = no valid move anywhere → 2 s grace → popup.** Undo/Extra during grace cancels it. No loop detection.
+- **Undo:** unlimited, one step per move (partial included). Moves that lock, open a cover or refill a giver are irreversible and clear history. A revealed Mystery stays revealed.
+- **Extra tube:** once per level, reserve, capacity = target capacity, appears at the level's extra-tube spot. The board refits.
+- **Rendering:** ortho camera, per-color shared materials (normal + dimmed), **no MaterialPropertyBlock** (keeps SRP Batcher). Outline = layer swap to `SelectedPal` + URP Render Objects feature.
+- **Animation:** shared Animator controller; every spawn/land/return/lock plays at a random normalized time and speed (no two Pals in sync).
+- **Scenes:** Boot (RootLifetimeScope: config, save, audio, haptics) loads Game additively (GameLifetimeScope). Levels rebuild from pools, with no scene reload. Play from Game boots via Boot (editor setter).
+- Hit testing uses tube rects, not physics. Persisted enums (`PalColor`, `TubeKind`, `SfxId`) are append-only.
+
+## Active Skills
+
+`puzzle`, `input-system`, `dotween`, `vcontainer`, `unitask`, `object-pooling`, `scriptable-objects`, `assembly-definitions`, `serialization-safety`, `event-systems`, `state-machine`, `urp-pipeline`, `animation`, `textmeshpro`, `mobile`, `audio`, `unity-mcp-patterns`, `level-pipeline`, `repo-hygiene`
+
+## Message Types
+
+All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
+- `LevelStartedMessage` — session start/restart → BoardView, HUD, FailTimerSystem
+- `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX
+- `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView
+- `PalRevealedMessage` — Mystery reaches top → BoardView (reveal on last landing), SFX
+- `TubeLockedMessage` — lock → BoardView (completion), SFX/haptics
+- `CoverOpenedMessage` — cover lifted → BoardView, SFX
+- `GiverRefilledMessage` / `GiverClosedMessage` — giver supply → BoardView
+- `ExtraTubeAddedMessage` — booster → BoardView + BoardFitter refit
+- `BoosterStateChangedMessage` — canUndo/canExtraTube → HUD
+- `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
+- `LevelWonMessage` — last color locked → LevelFlowController, BoardView, SFX
+- `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController (popup)
+- `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController (popup), SFX
+- `InputBlockChangedMessage` — InputGate changes → debug/FX
