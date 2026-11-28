@@ -1,0 +1,24 @@
+{
+    "name": "GhostPalsSort.App",
+    "rootNamespace": "GhostPalsSort.App",
+    "references": [
+        "GhostPalsSort.Logic",
+        "GhostPalsSort.Config",
+        "GhostPalsSort.Presentation",
+        "VContainer",
+        "MessagePipe",
+        "MessagePipe.VContainer",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "DOTween.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
