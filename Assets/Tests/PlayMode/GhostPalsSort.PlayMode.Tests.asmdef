@@ -1,0 +1,28 @@
+{
+    "name": "GhostPalsSort.PlayMode.Tests",
+    "rootNamespace": "GhostPalsSort.PlayMode.Tests",
+    "references": [
+        "GhostPalsSort.Logic",
+        "GhostPalsSort.Config",
+        "GhostPalsSort.Presentation",
+        "GhostPalsSort.App",
+        "VContainer",
+        "MessagePipe",
+        "UniTask",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
