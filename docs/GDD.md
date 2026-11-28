@@ -1,0 +1,363 @@
+# Ghost Pal Sort — Game Design Document
+**Version:** 1.0
+**Date:** 2026-11-28
+**Status:** Complete — Ready for Architecture Phase
+**Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
+
+---
+
+## 1. Executive Summary
+
+Ghost Pal Sort is a mobile sort puzzle. The player taps to move same-colored Ghost Pals between tubes until every color is gathered and locked in its own tube. It plays like classic ball sort, but each color is a separate ghost character with its own pose, gaze and out-of-sync idle animation, so the board feels alive.
+
+This build is made for a game jam (product + art + dev). It ships the full core mechanic, four obstacles (Mystery Pal, Color tube, Pal Giver, Covered tube), two boosters (Undo, Extra tube), a Unity level editor and 15–20 sample levels. There is no monetization, no SDK, no analytics and no backend. It is just the game.
+
+## 2. Core Concept
+
+- **Genre:** Casual puzzle / sort puzzle (ball-sort family).
+- **Core fantasy:** Bringing lonely ghost friends back together. Each completed tube is a group of the same Pal falling asleep together.
+- **Unique selling points:**
+  - Characters instead of balls. Each color has its own personality (pose, gaze, accessory).
+  - No two Pals on screen ever move in sync. The board reads as a living crowd.
+  - Responsive two-tap control that keeps pace with fast players. Taps are processed during animations.
+  - Obstacles that add hidden information (Mystery Pal, Pal Giver, Covered tube) and constraints (Color tube).
+- **References:** Kitty Sort (character-based sort, shared idle motion set), Ball Sort Puzzle, Bird Sort (group moves). Figma: "Ball Sort Game Jam – References".
+- **Differentiation:** Groups always move together with partial placement, separate target and reserve tube types, and a ghost theme with out-of-sync animation.
+
+## 3. Target Audience & Platform
+
+- **Audience:** Casual mobile players, all ages (4+ rating). No violence or text-heavy content.
+- **Platform:** iOS (iPhone), portrait only. The game must also be fully playable in the Unity Editor Game view (portrait 9:19.5 reference).
+- **Minimum device:** iPhone XR / iOS 15 or newer class. Target 60 FPS.
+- **Session:** One level takes 1–4 minutes. Sessions are short and repeatable.
+
+## 4. Core Gameplay Loop
+
+```
+App start → load saved level index → Level Play
+Level Play:
+  Waiting ──1st tap on selectable tube──▶ Selected (group lifted)
+  Selected ──2nd tap valid target──▶ Travel & settle ──▶ Waiting
+  Selected ──2nd tap non-valid tube with Pals──▶ Selected (selection switches)
+  Selected ──2nd tap off-tube / same tube / locked tube──▶ Waiting (group drops back)
+  After each move resolves:
+    - a target tube full of one color (and allowed to lock) → lock + completion animation
+    - all colors locked → Level Complete (after last completion animation)
+    - no valid move exists → 2 s grace → Fail ("No moves left")
+Level Complete → Next → next level (wraps to level 1 after the last)
+Fail → Restart → same level from its initial state
+```
+
+## 5. Game Mechanics
+
+### 5.1 Terms
+
+| Term | Meaning |
+|------|---------|
+| Pal | The sorted character; one character per color |
+| Group | Same-color, revealed Pals stacked at the top of a tube; always moved together |
+| Selection | The group lifted by the first tap |
+| Capacity | How many Pals a tube holds |
+| Target tube | Collects one color; locks when full of one (allowed) color |
+| Reserve tube | Short tube (1–3 slots, or target capacity when created by the Extra tube booster) for room to move; never locks; has an indicator |
+| Locked tube | A target tube completed with one color; its Pals can't move and it can't be a target |
+| Move | Moving a group from one tube to another, including partial placement |
+
+### 5.2 Controls (two-tap)
+
+| Tap | Where | Result |
+|-----|-------|--------|
+| 1st | An unlocked, uncovered tube with Pals (anywhere on the tube) | The top group lifts one by one; outline + sparkle + hover animation |
+| 1st | Empty tube, locked tube, covered tube, or outside the tubes | Nothing. No selection, no feedback |
+| 2nd | Valid target | The group moves; Pals that don't fit return to the source tube |
+| 2nd | Non-valid tube with a selectable group | The selected group drops back; the tapped tube's group lifts (same as its 1st tap). Drop and lift play **at the same time** |
+| 2nd | Outside the tubes | Group drops back into its own tube |
+| 2nd | Same tube, locked tube, covered tube, or an empty-but-invalid tube | Group drops back into its own tube |
+
+- **Touch area:** The whole tube body plus a small margin (tunable). Tapping the bottom Pal of a tube selects that tube's top group.
+- **Taps during animation (critical):** Input is never blocked by animations. Every tap is applied to the game state immediately. Running animations are fast-forwarded (sped up by a tunable multiplier) so the view catches up with the state. The player can chain moves as fast as they tap.
+- **Input blocking:** Input is blocked only while the Level Complete or Fail screen is shown, and during the Extra tube board-refit transition (≤ 0.4 s).
+
+### 5.3 Move rules
+
+- **Selection:** Always the whole group at the top of a tube (all contiguous same-color, revealed Pals from the top). There is no single-Pal selection.
+- **Valid target** (excluding the source tube itself):
+  1. An empty tube (target or reserve; a Pal Giver can never be empty-and-open, see 5.7.3), **or**
+  2. A tube whose top Pal has the selected color and that has at least 1 free slot.
+- Locked tubes and covered (not yet opened) tubes are never valid targets.
+- **Partial placement:** If the target has fewer free slots than the group size, as many as fit go to the target and the rest return to the source. This counts as one move. The **top** Pals of the group go; the lower ones stay.
+- **Reserve tubes** follow the same rules: valid target when empty or top-matching with room, and their top group is selectable.
+
+### 5.4 Tubes
+
+| Property | Target tube | Reserve tube |
+|---|---|---|
+| Purpose | Collect all Pals of one color | Room to move |
+| Capacity | Per tube in level data, 4–10; normally all targets in a level share one capacity | 1–3 (level data); Extra tube booster creates one at target capacity |
+| Filled with one color | Locks and plays completion (if the color is allowed to lock here, see Color tube) | Nothing happens; stays usable |
+| Look | Standard tube | Standard tube + reserve indicator (distinct base/badge, final look by Art) |
+
+- **Position:** Each tube's position is set freely in the level editor (dragged with the mouse). There is no fixed grid. **[Jam decision]**
+- **Capacity scaling:** The tube mesh grows with capacity (height = capacity × slot height). Large boards (tall tubes, many tubes) are scaled down as a whole by the board fit (5.9), so they never overflow the safe area.
+- **Pal count rule:** Each color has exactly `TargetCapacity` Pals in the level (counting tube contents, Mystery Pals and Pal Giver queues).
+- **Target count rule:** Number of target tubes ≥ number of colors (usually +1–2, rarely +3, can be equal). Any color can fill any normal target. Which targets stay empty depends on play.
+- **Colors:** The game ships with 10 Pal colors/characters. A level uses up to 10.
+
+### 5.5 Completion, locking, level end
+
+A target tube locks the moment it holds `capacity` Pals, all of one color, **and** that color is allowed to lock there (5.7.2). Order of events:
+
+1. The last Pal lands. The completion animation starts directly, without returning to idle.
+2. Completion animation plays. Default: falling asleep, Pals fall asleep one by one at short staggered intervals.
+3. Pals dim and sink slightly into the tube. This is the permanent locked look (sleep idle at random phases).
+4. The tube can no longer be selected or be a target. Logically this is true from the moment of the move, not after the animation.
+
+A tube does **not** lock if it is a reserve tube, if it holds one color below capacity, or if it is a normal target filled with a color that owns a Color tube.
+
+**Level complete:** When every color in the level is locked. Unused tubes don't need to be filled; reserves are empty automatically. The Level Complete screen opens after the last completion animation finishes.
+
+**Fail ("No moves left") [Jam decision]:** After every resolved move (and after level start), the game checks whether *any* selectable group has *any* valid target. If none exists:
+- A 2.0 s grace timer starts (tunable). Taps on tubes do nothing during it, because there are no valid moves.
+- If the player uses Undo or Extra tube during the grace period, the timer is cancelled and play continues.
+- When the timer ends, the "No moves left" screen opens. The only option is Restart.
+- Loop detection (moves exist but nothing can progress) is **not** implemented in this build. The product GDD asked for it; it is deferred. Because Undo is unlimited, the player can always back out of a loop or press Restart in the HUD.
+- The check uses the true state, including hidden Mystery colors. A move is valid regardless of what the player can see.
+
+### 5.6 Boosters
+
+Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited (Undo) or once per level (Extra tube); there is no booster economy. Boosters are **not** offered on the fail screen.
+
+#### 5.6.1 Undo
+- Takes back the last move, including a partial placement, in one step.
+- Unlimited uses while there is history.
+- **Irreversible moves:** A move during which a tube locked, a covered tube opened, or a Pal Giver released new Pals cannot be undone. After such a move, the history is cleared, so earlier moves can't be undone either.
+- A revealed Mystery Pal stays revealed after undo, even when Pals are put back on top of it.
+- Undo while a group is selected: the selection drops back first, then the undo applies.
+- Undo button is disabled (dimmed, no action) when the history is empty.
+- Undo plays the reverse travel animation (same stagger/phase rules) and accepts fast repeated taps like normal moves.
+
+#### 5.6.2 Extra tube
+- Adds one empty **reserve** tube with capacity = the level's target capacity. It never locks.
+- Once per level. After use, the button is disabled for the rest of the level. Restart resets it.
+- Placement: each level defines an **Extra tube spot** (a position set in the level editor). The new tube appears there with a spawn animation.
+- The board then refits (5.9). If the board's bounds change, all tubes smoothly slide/scale to their new screen positions (≤ 0.4 s). Pals move with their tube. A selected (lifted) group moves with its tube.
+- Using Extra tube cannot be undone, and it does not clear the undo history.
+
+### 5.7 Obstacles
+
+#### 5.7.1 Mystery Pal
+- A Pal whose color is hidden: colorless silhouette + question mark.
+- **Reveal:** When it becomes the top Pal of its tube, i.e. when the last Pal above it lands in another tube. A glow effect plays as it changes to its color.
+- At level start, Mystery Pals that are already on top are shown revealed. Level data should avoid this.
+- **Selectability:** A hidden Mystery Pal is never part of a group and can never be selected. A group stops at the first hidden Pal.
+- **Partial placement:** If part of the group returns to the source, the Mystery Pal below stays hidden.
+- **Undo:** It stays revealed (5.6.1).
+- A Mystery Pal's true color counts toward the color totals and fail check.
+
+#### 5.7.2 Color tube
+- A target tube bound to one color: tinted in that color and/or showing that color's symbol. The symbol glows while at least one Pal of its color is inside.
+- Pals of any color may be placed in it for room to move. It only locks when filled with its own color.
+- A color that owns a Color tube can lock **only** in that tube. A normal target filled with that color does not lock and stays usable.
+- At most one Color tube per color per level.
+
+#### 5.7.3 Pal Giver
+- A source with a fixed queue of Pals (order fixed in level data). Only the visible area is shown. Upcoming colors are unknown to the player.
+- **Visible slots:** 1–4, set per giver in level data. At level start, the first `min(slots, queue)` Pals are visible.
+- **Use:** The visible area works like a tube top. Its top group is selected with the normal rules.
+- **Placing on top:** On multi-slot givers, a group matching the top Pal's color can be placed on top while there is a free visible slot. A placed Pal counts as visible.
+- **Refill:** When the visible area is completely empty, `min(slots, remaining)` Pals arrive at once (counts as "giver released Pals", see Undo). Because refill is immediate, a giver is never empty-and-open, so it can't be an empty-tube target.
+- **Counter:** Shows how many Pals are still waiting inside (not visible ones). It shows 0 once the last Pal has arrived in the visible area and turns into a checkmark when the giver is fully empty.
+- **When empty:** The door closes and the giver can't be used or targeted again.
+- A giver is not a target tube. It never locks with a color and doesn't count toward target count.
+
+#### 5.7.4 Covered tube
+- Any tube (target, reserve or color tube) whose top is covered by a cloth carrying the symbol of a **required color**. Its contents (any Pals, including Mystery) are hidden.
+- **Before opening:** It can't be selected and can't be a target. It doesn't count as "empty".
+- **Opening:** When the required color locks in any target tube, the cloth lifts with an animation and the contents become visible and playable. The move that caused this is irreversible (Undo).
+- The required color must be lockable without this tube's contents (validated by the editor solver).
+
+### 5.8 Pal characters and animation rules
+
+**Global rule:** No two Pals on screen make the same motion on the same frame. This includes same-colored Pals, Pals in one selected group and Pals landing in the same tube.
+
+| State | What happens | Asynchrony rule |
+|---|---|---|
+| Idle | Shared idle motion set (final set by Art; ideas: hem ripple, blink/eye roll, gentle float) | Random start phase per Pal + small random speed variation |
+| Lift | Group rises above the tube | Top Pal first, the rest follow one by one after `StaggerDelay` |
+| Hover | Outline + sparkle + "selected" animation | Random phase per Pal |
+| Travel | Arc flight to the target | Lift order kept; Pals travel one after another |
+| Land / settle | Drop in, small squash, back to idle | Each landed Pal gets a new random phase |
+| Return | Drop back into the source (deselect or overflow) | Same as land |
+| Completion | Falling asleep | Pals fall asleep one by one at short intervals |
+| Locked | Dimmed, sunk slightly, sleep idle | Random phase |
+| Reveal (Mystery) | Glow + silhouette → color | — |
+
+- **Implementation rule:** On every spawn and every landing, start the animation clip at a random normalized time in [0,1) and apply a small random speed multiplier (tunable range).
+- `StaggerDelay` (lift/land delay between Pals in a group) is one tunable value in config.
+- **Fast-forward:** When a new tap arrives while animations run, in-flight animations play at `FastForwardMultiplier` until they finish.
+
+### 5.9 Board fit and camera
+
+- Orthographic camera, portrait. Level positions are in board units.
+- **Board fit:** Board bounds = union of all tube bounds (including tall tubes). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated).
+
+## 6. Game Systems
+
+### 6.1 Board / Level State
+- **Purpose:** Pure model of all tubes, Pals, obstacle state, booster usage.
+- **Data:** Tubes (type, capacity, color binding, cover state, giver queue), Pals (true color, hidden flag), locked flags.
+- **Outputs:** State-change messages (move applied, tube locked, Pal revealed, cover opened, giver refilled, level won, no-moves).
+
+### 6.2 Move / Rules System
+- **Inputs:** `Tap(tubeId | none)`.
+- **Logic:** Two-tap selection state machine (Waiting / Selected), move validation, partial placement, reveal, lock, cover opening, giver refill, win check, no-move check.
+- **State machine:** Waiting ⇄ Selected. Travel is a view concern; logic is instant.
+
+### 6.3 Undo System
+- Move history stack with partial-placement records. Cleared on irreversible moves.
+
+### 6.4 Booster System
+- Undo availability, Extra tube once-per-level flag, adds a reserve tube, triggers board refit.
+
+### 6.5 Fail Timer
+- Starts a 2 s grace when no move exists. Cancelled by Undo/Extra tube. Raises Fail when it runs out.
+
+### 6.6 Level Progression & Save
+- Ordered level list (SO). Current level index saved locally (PlayerPrefs). Wraps to the first level after the last.
+- Restart re-creates the level from its definition. Level progress inside a level is not persisted; quitting mid-level restarts it.
+
+### 6.7 Pal Animation / Presentation
+- Per-Pal visual state machine (Idle, Lift, Hover, Travel, Land, Return, Completion, Locked, Reveal). Command queue with fast-forward. Random phases.
+
+### 6.8 Audio & Haptics
+- SFX service with clips defined in a config SO: lift, land, return, lock, reveal, cover open, giver refill, win, fail, button. Missing clips are silent.
+- iOS light haptic on land and lock, stronger on win. Toggleable in config.
+
+### 6.9 Level Editor (Editor-only)
+- See 7.4.
+
+## 7. UI/UX Flow
+
+### 7.1 Screen inventory
+1. **Gameplay** (only scene screen): board + HUD.
+   - Top bar: "Level N", Restart button.
+   - Bottom bar: Undo button (disabled when no history), Extra tube button (disabled after use).
+   - Debug (development builds and editor only): previous/next level buttons.
+2. **Level Complete popup:** Celebration (sleeping Pals / title), "Next" button.
+3. **No Moves Left popup:** Title + single "Restart" button.
+
+There is no main menu or level select. The app boots straight into the saved level. **[Jam decision]**
+
+### 7.2 Navigation
+`Boot → Gameplay(level N)`; `Level Complete → Next → Gameplay(N+1)`; `Fail → Restart → Gameplay(N)`; HUD Restart → Gameplay(N) at any time (no confirmation).
+
+### 7.3 Transitions
+- Level load: fade/scale-in of tubes (short, ≤ 0.5 s). Popups: scale + fade in.
+- HUD Restart: instant reload with the same intro.
+
+### 7.4 Level Editor (Unity EditorWindow)
+Product will keep using it after the jam, so it must be easy to use.
+- Create/open/duplicate level assets. Ordered level list management.
+- Scene-style canvas with a phone safe-area frame (iPhone 9:19.5). Tubes are **dragged with the mouse** to any position. Snapping is optional (toggle).
+- Per tube: type (Target / Reserve / Pal Giver), capacity, Color tube color (optional), Covered required color (optional), contents bottom→top by clicking slots with a color brush, Mystery toggle per Pal, giver visible slots + queue editing.
+- Draggable **Extra tube spot** marker.
+- Level settings: target capacity, color count (derived), id/name.
+- **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4.
+- **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
+- "Play this level" button: enters Play Mode on that level.
+
+### 7.5 Input handling
+- New Input System, single pointer tap (touch on device, mouse in editor). Tap = press + release within a small movement threshold; resolved on press for responsiveness.
+- Tube hit test: tube body bounds + margin, in world space via the ortho camera.
+
+## 8. Art Direction
+
+- **Style:** Stylized, cute 3D ghosts. Soft shapes, readable silhouettes at small size, strong color identity. Final style by the Art candidate.
+- **Pals:** 10 characters (concept has 6, 4 new needed). One color each, plus a distinct accessory/pose/gaze for colorblind support. Shared rig and shared animation clips: idle (motion set), hover/selected, land, sleep (completion), sleep-idle. Mystery silhouette variant.
+- **Tubes:** Tube mesh that scales cleanly from capacity 1 to 10. Reserve indicator base/badge. Color tube tint/symbol with glow. Covered tube cloth with symbol + lift animation. Pal Giver body with door, counter and checkmark.
+- **FX:** Selection outline + sparkle, Mystery reveal glow, landing puff, completion/sleep FX, win celebration.
+- **Placeholders:** Until art arrives, capsule/sphere Pals tinted per color and cylinder tubes, using the same prefab structure so final art drops in.
+- **Pending with Art:** Items 1–12 of the product GDD's "Decisions pending: art and animation" (character set, idle motion set, poses/gazes, hover look, travel arc/squash, stagger value, completion animation, locked look, reserve indicator, tube design, end screens).
+
+## 9. Audio Design
+
+- No music required for the jam (optional loop if Art/Product supply one).
+- SFX list in 6.8. Short, soft, ghostly/cute tones. Landing pitch varies slightly per Pal.
+- Implementation: pooled audio sources, clips and volumes in a config SO, silent if missing.
+
+## 10. Economy & Progression
+
+- No currency, no economy.
+- Progression = linear level index, saved locally, wraps after the last level.
+- Boosters: unlimited Undo, Extra tube once per level.
+
+## 11. Technical Requirements
+
+- **Engine:** Unity 6, URP, C# 9. New Input System. iOS build target, portrait.
+- **Architecture:** Pure C# game logic (board model, rules, undo, fail check, solver) separated from MonoBehaviour views. VContainer for DI, MessagePipe for messages, UniTask for async. Logic fully covered by NUnit edit-mode tests (moves, partial placement, locking, color tube, mystery, giver, covered, undo, fail check, solver).
+- **Data:** Levels, Pal color/character definitions, game-feel tuning (stagger delay, fast-forward multiplier, fail grace, travel speed/arc, random speed range, touch margin), audio config: all ScriptableObjects.
+- **Performance:** 60 FPS on target device; zero allocations during gameplay frames; pooled Pals/tubes/FX; shared materials + MaterialPropertyBlock for tint/dim; GPU instancing / SRP Batcher.
+- **Third-party:** None (no ads, IAP, analytics, attribution, crash reporting, backend). A minimal native iOS haptics bridge is allowed.
+
+## 12. Content Scope (MVP)
+
+**Must-have**
+- Full core mechanic, controls (incl. taps during animation), all tube types, locking, win, fail (no-move + 2 s grace).
+- All 4 obstacles: Mystery Pal, Color tube, Pal Giver, Covered tube.
+- Boosters: Undo, Extra tube.
+- Pal animation system with random phases, stagger, fast-forward.
+- Minimal HUD, Level Complete and Fail popups, saved level index.
+- Unity level editor with drag positioning, validation and solver check.
+- 15–20 sample levels with a difficulty curve, roughly:
+  - L1–4: core only, 3–5 colors, capacity 4, +2 targets.
+  - L5–7: Mystery Pal introduced, then mixed.
+  - L8–10: Color tube, reserves.
+  - L11–13: Covered tube.
+  - L14–16: Pal Giver.
+  - L17–20: mixed obstacles, capacities up to 6–8, up to 8–10 colors.
+- iOS build + editor play.
+
+**Should-have**
+- SFX + iOS haptics.
+- Debug level skip.
+
+**Nice-to-have**
+- First-level hint (hand pointer).
+- Background music.
+
+**Done when:** All must-haves are implemented, logic tests pass, all sample levels pass the editor solver, the game runs at 60 FPS on a test iPhone, and every tap case in 5.2 behaves as specified, including rapid tapping during animations.
+
+## 13. Monetization
+
+None.
+
+## 14. Accessibility
+
+- Each Pal has a unique character, accessory and pose, not only a color (colorblind support).
+- Color tube and Covered tube use symbols, not just tint.
+- Large touch areas (whole tube + margin).
+
+## 15. Analytics & KPIs
+
+None in this build.
+
+## 16. Glossary
+
+| Term | Definition |
+|---|---|
+| Pal | Ghost character; the sorted unit (ball in ball sort) |
+| Group | Contiguous same-color revealed Pals at the top of a tube |
+| Selection | The lifted group after the first tap |
+| Target tube | Tube that locks when full of one allowed color |
+| Reserve tube | Never-locking helper tube with indicator |
+| Locked tube | Completed target tube; inert |
+| Color tube | Target bound to one color; that color can only lock there |
+| Mystery Pal | Pal with hidden color until it reaches the top |
+| Pal Giver | Queue source with a visible area and a counter |
+| Covered tube | Tube hidden under a cloth until a required color locks |
+| Partial placement | Only part of a group fits; the rest returns; one move |
+| Irreversible move | A move that locked a tube, opened a cover or refilled a giver; clears undo history |
+| Board fit | Uniform scale/center of the board into the safe area |
+| Stagger delay | Delay between Pals of one group during lift/travel/land |
+| Fast-forward | Speeding up running animations when a new tap arrives |
+| Grace timer | 2 s wait before the fail screen when no move exists |

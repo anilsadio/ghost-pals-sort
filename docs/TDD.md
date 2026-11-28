@@ -1,0 +1,546 @@
+# Ghost Pal Sort — Technical Design Document
+**Version:** 1.1
+**Date:** 2026-11-29
+**Based on:** GDD v1.0
+**Status:** Complete — Ready for Workflow Planning
+
+> **v1.1 (2026-11-29):** Tube behavior moved from `TubeKind` branches into composed rule strategies (`IAccessRule`, `ILockRule`, `ISupplyRule`; see §8.2). Pals stay plain color data (`Pal` struct + `PalCatalog`).
+
+---
+
+## 1. Architecture Overview
+
+```
+┌──────────────────────── Boot scene: RootLifetimeScope ────────────────────────┐
+│ Config SOs · SaveService · AudioService · HapticsService · BootLoader         │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │ parent scope
+┌──────────────────────── Game scene: GameLifetimeScope ────────────────────────┐
+│                                                                               │
+│  Presentation (MonoBehaviours)          App (composition, flow)               │
+│  InputView ─Tap(tubeId)──┐              LevelFlowController                   │
+│  HudView ─Undo/Extra/Restart┐           FailTimerSystem (ITickable)           │
+│  PopupViews ─Next/Restart─┐ │           MessagePipeGameEventSink              │
+│                           ▼ ▼                    ▲                            │
+│                ┌─────────── Logic (pure C#, noEngineReferences) ─────────┐    │
+│                │ GameSession ─ SelectionMachine ─ MoveExecutor            │   │
+│                │      │          UndoHistory ─ BoosterState ─ MoveFinder   │   │
+│                │      └──► IGameEventSink (one call per domain event)     │   │
+│                │ BoardModel/TubeModel/Pal · LevelData · Solver · Validator│   │
+│                └──────────────────────────────────────────────────────────┘   │
+│                         │ events → MessagePipe messages                       │
+│                         ▼                                                     │
+│  BoardView (mirror of tubes/Pal views) → PalMotionDirector (DOTween)          │
+│  TubeView pool · PalView pool · FX pool · BoardFitter                         │
+└───────────────────────────────────────────────────────────────────────────────┘
+Editor: LevelEditorWindow → LevelDefinition SO; LevelValidator + Solver (Logic)
+```
+
+**Key decisions**
+
+| Decision | Rationale |
+|---|---|
+| **Logic is instant; the view catches up.** A tap mutates the model synchronously and emits events. The view keeps its own mirror and animates toward it. | This is how the GDD's "taps during travel" requirement is met: input never waits for animation, and state can't desync because the view only replays events. Logic is 100% testable. |
+| **Logic emits through `IGameEventSink`**, not MessagePipe directly. | Keeps the Logic asmdef engine-free and package-free. Tests use a recording sink. The App layer adapts the sink to MessagePipe publishers. |
+| **Pal identity.** Every Pal has a stable `PalId` assigned at level build. | The view tracks which `PalView` is which across moves, undo and reveal, without guessing. |
+| **Fast-forward** = every running Pal tween gets `timeScale = FastForwardMultiplier` when a new command arrives. A Pal that gets a new command mid-flight kills its tween and starts from its current pose. | Matches the GDD ("running animation completes quickly") and needs no queueing logic. |
+| **One-shot domain events, not polling.** | Board state changes only on taps. Nothing in Logic runs per frame except the fail grace timer. |
+| **Free tube positions + board fit.** Positions live in level data in board units; `BoardFitter` scales and centers the board root into the safe area. | Covers tall tubes, many tubes and the Extra tube refit with one code path. |
+| **Per-color shared materials (not MaterialPropertyBlock).** | MPB breaks the URP SRP Batcher. 10 colors × {normal, dimmed} materials on one shader batch perfectly. |
+| **Pals are color data; tubes are composed behavior.** A Pal is a struct (id, color, hidden). Each tube combines three stateless rule strategies: access, lock, supply. | All Pals obey identical rules, and only color differs, so a Pal class hierarchy would be empty. Tubes are where behavior differs, and obstacles combine (a covered color tube, a covered reserve). Composition avoids a subclass explosion and keeps `MoveRules` free of type switches. A new obstacle is a new rule class (Open/Closed). |
+
+## 2. Technical Constraints & Standards
+
+Binding: everything in `.claude/rules/*` (MVS, VContainer-only DI, MessagePipe-only messaging, UniTask-only async, zero-alloc hot paths, pools only, SO config, New Input System, TMP, `m_/s_/k_` naming, sealed by default, FormerlySerializedAs).
+
+Project-specific additions:
+- Unity **6000.3.16f1**, URP 17.3, iOS (portrait), namespace root `GhostPalsSort`.
+- **DOTween** for all Pal/tube/UI motion. Tweens are created with recycling on, killed in `OnDisable`/on return to pool, and never left orphaned (see 7.6).
+- `GhostPalsSort.Logic` has `noEngineReferences: true`. No `UnityEngine`, no MessagePipe, no VContainer attributes (VContainer resolves the public constructor by convention).
+- Persisted enums (`PalColor`, `TubeKind`, `SfxId`) are **append-only** with explicit values.
+- Hidden information (Mystery colors, giver queue, covered contents) exists in Logic only. The view receives it at reveal time, so no screen can leak it.
+
+## 3. System Inventory
+
+| System | Layer | One-liner |
+|---|---|---|
+| BoardModel / TubeModel | Logic | Tubes, Pal stacks, obstacle state |
+| LevelBuilder + TubeRuleComposer | Logic | `LevelData` → fresh `BoardModel` with PalIds and composed tube rules |
+| Tube rules (Access / Lock / Supply) | Logic | Stateless strategies that define per-tube behavior |
+| MoveRules | Logic | Top group, valid target, partial-placement math; asks tube rules, never checks the kind |
+| MoveExecutor | Logic | Applies a move and its consequences (reveal, lock, cover open, giver refill) |
+| SelectionMachine | Logic | Two-tap Waiting/Selected state machine |
+| UndoHistory | Logic | Move records, irreversible-move cut |
+| BoosterState | Logic | Extra-tube-used flag; undo availability |
+| MoveFinder | Logic | "Any valid move?" check |
+| GameSession | Logic | Facade: Tap / Undo / UseExtraTube / Start; emits events |
+| FailTimer | Logic | 2 s grace countdown, cancellable |
+| LevelProgression | Logic | Current index, advance with wrap |
+| Solver | Logic | Solvability search for the editor and tests |
+| LevelValidator | Logic | Static level rules (counts, uniqueness, ranges) |
+| Config SOs + LevelDataConverter | Config | Designer data → pure `LevelData` |
+| LevelFlowController | App | Boot level, win/fail popups, next/restart |
+| FailTimerSystem | App | Ticks FailTimer, publishes `LevelFailedMessage` |
+| MessagePipeGameEventSink | App | `IGameEventSink` → MessagePipe publishers |
+| SaveService | App | PlayerPrefs level index |
+| AudioService / HapticsService | App | Pooled SFX; iOS haptics bridge |
+| InputView / InputGate | Presentation / Logic | Pointer tap → tube hit → session; block flags |
+| BoardView | Presentation | Builds the board from pools; mirrors stacks; reacts to messages |
+| PalView / PalMotionDirector | Presentation | Per-Pal animation states, DOTween sequences, fast-forward |
+| TubeView | Presentation | Tube visuals per kind and obstacle; hit rect |
+| BoardFitter / BoardLayout | Presentation | Bounds + safe-area fit, animated refit |
+| HudView / PopupViews | Presentation | uGUI HUD, Level Complete, No Moves Left |
+| SelectionFxView | Presentation | Sparkle particle + outline layer swap |
+| LevelEditorWindow | Editor | Drag-position level authoring, validation, solver, play |
+
+## 4. Bootstrapping & Lifecycle
+
+**Entry:** Build scene 0 = `Boot`. An editor-only `PlayModeStartSceneSetter` sets `EditorSceneManager.playModeStartScene = Boot`, so pressing Play in `Game` still boots properly.
+
+**Init order**
+1. `RootLifetimeScope` (Boot) registers Config SOs (instances), `ISaveService`, `IAudioService` (pre-warms the AudioSource pool), `IHapticsService`.
+2. `BootLoader` (entry point) loads `Game` additively (`LoadSceneAsync(...).ToUniTask()`), sets it active, then unloads nothing (Boot persists).
+3. `GameLifetimeScope` (parent = Root) registers Logic, App systems, MessagePipe brokers and scene views.
+4. Pools pre-warm in `BoardView.Awake` (Pals 110, Tubes 20, FX 4).
+5. `LevelFlowController.Start()` reads the index (`ISaveService` or an editor override) → `LevelDataConverter` → `GameSession.Start(levelData)` → `LevelStartedMessage` → `BoardView` builds the board → fit → intro tween.
+
+**Update order:** No logic per frame. `FailTimerSystem.Tick` (VContainer `ITickable`) and DOTween's own update are the only per-frame work. `InputView.Update` reads nothing; taps come in through `performed` callbacks.
+
+**Level change:** No scene reload. `BoardView` returns every Pal/Tube view to its pool (tweens killed), then rebuilds.
+
+**Shutdown:** Scopes dispose Systems (MessagePipe subscriptions, CancellationTokenSources). Views kill tweens in `OnDisable`. `DOTween.KillAll()` runs in `BootLoader.Dispose` on app quit.
+
+## 5. Assembly Definitions
+
+| Assembly | References | Notes |
+|---|---|---|
+| `GhostPalsSort.Logic` | — | `noEngineReferences: true` |
+| `GhostPalsSort.Config` | Logic | SOs, converter |
+| `GhostPalsSort.Presentation` | Logic, Config, VContainer, MessagePipe, UniTask, DOTween.Modules*, Unity.InputSystem, Unity.TextMeshPro, UnityEngine.UI | Views only |
+| `GhostPalsSort.App` | Logic, Config, Presentation, VContainer, MessagePipe, MessagePipe.VContainer, UniTask | Composition root, flow, services |
+| `GhostPalsSort.Editor` | Logic, Config, App (editor-only, for the play-level override) | Editor platform only |
+| `GhostPalsSort.Logic.Tests` | Logic, nunit | EditMode |
+| `GhostPalsSort.Config.Tests` | Config, Logic | EditMode (converter, validator over real level assets) |
+| `GhostPalsSort.Presentation.Tests` | Presentation, Logic | EditMode (layout/fit math, mirror bookkeeping) |
+| `GhostPalsSort.PlayMode.Tests` | all runtime | PlayMode smoke |
+
+\* DOTween ships without an asmdef. Create one via *Tools → Demigiant → DOTween Utility Panel → Create ASMDEF* (Setup step 13.1-1).
+
+Direction: Presentation never references App. Interfaces the views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.
+
+## 6. Folder Structure
+
+```
+Assets/
+  Art/                    Pals/ (FBX, anims), Tubes/, FX/, UI/, Materials/, Shaders/
+  Art/Atlases/UIAtlas.spriteatlasv2
+  Audio/Sfx/
+  Data/
+    Config/               GameFeelConfig, BoardLayoutConfig, PalCatalog, AudioConfig, HapticsConfig
+    Levels/               Level_001.asset … ; LevelSequence.asset
+  Input/                  GameControls.inputactions (+ generated GameControls.cs)
+  Plugins/iOS/            GhostPalsHaptics.mm
+  Prefabs/                Board/ (PalView, TubeView, SelectionFx, LandPuff, RevealGlow, SleepFx), UI/
+  Scenes/                 Boot.unity, Game.unity
+  Scripts/
+    Logic/                Model/, Rules/ (Rules/Tube/ = access/lock/supply strategies), Session/, Undo/, Flow/, Solver/, Validation/, Events/
+    Config/
+    App/                  Scopes/, Flow/, Services/, Messages/
+    Presentation/         Board/, Pal/, Tube/, Input/, Ui/, Fx/, Layout/
+    Editor/               LevelEditor/, Tools/
+  Tests/
+    EditMode/Logic/  EditMode/Config/  EditMode/Presentation/
+    PlayMode/
+```
+Message structs live in `Scripts/Logic/Events/`, so both Presentation and App can use them without Presentation → App.
+
+## 7. Core Infrastructure Systems
+
+### 7.1 Event System (MessagePipe)
+- **Producer:** `GameSession` → `IGameEventSink` → `MessagePipeGameEventSink` publishes `readonly struct` messages synchronously.
+- **Messages** (Logic/Events):
+
+| Message | Payload | Fired when |
+|---|---|---|
+| `LevelStartedMessage` | levelIndex | Session started or restarted |
+| `GroupLiftedMessage` | tubeId, count | 1st tap or switch |
+| `GroupDroppedMessage` | tubeId, count | Deselect or before a switch |
+| `PalsMovedMessage` | fromTube, toTube, movedCount, returnedCount, isUndo | A move or undo is applied |
+| `PalRevealedMessage` | tubeId, palId, color | A Mystery reaches the top |
+| `TubeLockedMessage` | tubeId, color | Lock |
+| `CoverOpenedMessage` | tubeId | Cover lifted (contents now readable via `IBoardReader`) |
+| `GiverRefilledMessage` | tubeId, count, remaining | Refill |
+| `GiverClosedMessage` | tubeId | Giver empty |
+| `ExtraTubeAddedMessage` | tubeId | Booster |
+| `BoosterStateChangedMessage` | canUndo, canExtraTube | After any change |
+| `NoMovesMessage` / `MovesRestoredMessage` | — | Move check result changes |
+| `LevelWonMessage` | levelIndex | Last color locked |
+| `WinPresentationDoneMessage` | — | Last completion animation finished (from view) |
+| `LevelFailedMessage` | levelIndex | Grace timer elapsed |
+| `InputBlockChangedMessage` | blocked | Gate changes (debug/FX) |
+
+- Within one tap, events go out in causal order: lift/drop → moved → revealed → locked → cover opened → giver refilled → booster state → won / no-moves.
+- Subscriptions: Systems dispose them in `Dispose`; views use `DisposableBag` disposed in `OnDestroy`.
+
+### 7.2 Object Pool System
+- Unity `ObjectPool<T>` wrapped in `ComponentPool<T>` (Presentation). It pre-warms in Awake from a prefab and parent, and on get/release does `SetActive` + reset hooks (`IPoolable.OnSpawn/OnDespawn`).
+- Pools: `PalView` 110 (10 colors × capacity 10 + slack), `TubeView` 20, `SelectionFx` 2, `LandPuff` 8, `RevealGlow` 4, `SleepFx` 4, `AudioSource` 8 (in AudioService).
+- Despawn always kills DOTween tweens on the object first.
+
+### 7.3 Configuration System (ScriptableObjects)
+| SO | Holds |
+|---|---|
+| `GameFeelConfig` | StaggerDelay, LiftHeight, LiftDuration, TravelDuration, ArcHeight, LandSquash, ReturnDuration, FastForwardMultiplier, IdleSpeedRange, FailGraceSeconds (2.0), CompletionStagger, LockedSinkDepth, RevealDuration, RefitDuration (≤0.4), PopupDelay, TouchMargin, SwitchMode (simultaneous) |
+| `BoardLayoutConfig` | SlotHeight, TubeWidth, TubeBaseHeight, PalScale, HudTopMargin, HudBottomMargin, MinBoardScale |
+| `PalCatalog` | Per `PalColor`: mesh, material, dimmed material, symbol mesh/sprite, display tint; plus the Mystery material and mesh |
+| `AudioConfig` | `SfxId` → clip(s), volume, pitch jitter |
+| `HapticsConfig` | Enabled, per event intensity |
+| `LevelDefinition` | Target capacity, tubes (kind, capacity, position, bound color, cover color, contents with mystery flags, giver slots + queue), extra tube spot |
+| `LevelSequence` | Ordered `LevelDefinition` list |
+
+`LevelDataConverter` maps `LevelDefinition` to an immutable `LevelData` record (positions as floats). Logic never sees SOs.
+
+### 7.4 DI (VContainer)
+- **Root:** Config SO instances, `ISaveService`, `IAudioService`, `IHapticsService`, `BootLoader` (entry point).
+- **Game:** `BoardModel`, `GameSession` (as `IGameSession`, `IBoardReader`), `InputGate` (`IInputGate`), `FailTimer`, `LevelProgression`, `MessagePipeGameEventSink` (`IGameEventSink`), `LevelFlowController` (entry point, `ILevelFlow`), `FailTimerSystem` (entry point), `SfxHapticsReactor` (entry point), MessagePipe brokers, and scene components (`BoardView`, `InputView`, `HudView`, `PopupsView`, `BoardFitter`).
+- Constructor injection for plain C#; `[Inject] Construct(...)` for MonoBehaviours.
+
+### 7.5 State Machines
+Plain `switch` expressions on enums. No generic FSM framework; the four machines are small.
+- `SelectionMachine`: Waiting / Selected(tubeId).
+- `LevelFlowController`: Playing / WinPresenting / WinPopup / FailGrace / FailPopup / Loading.
+- `PalView` visual state: Idle / Lifting / Hover / Travelling / Landing / Returning / Completing / Locked / Revealing.
+- `GiverView`: Open / Refilling / Closed.
+
+### 7.6 Motion (DOTween)
+- `DOTween.Init(recycleAllByDefault: true, useSafeMode: false)` + `SetTweensCapacity(400, 100)` at Boot.
+- `PalMotionDirector` (Presentation) owns the active Pal sequences in a pre-sized list. On every incoming board command, it applies `timeScale = FastForwardMultiplier` to all active Pal sequences; each sequence resets its own timeScale to 1 when it is created.
+- Tween callbacks use cached delegates or the target overloads (no per-move lambda captures on hot paths where avoidable). The motion count per move is small (≤10 Pals), so a few allocations per tap are accepted. The **per-frame** path is allocation-free.
+
+## 8. Gameplay Systems
+
+### 8.1 Board Model & Level Build
+- **Model:** `BoardModel` holds `TubeModel[]` (grows by one for the Extra tube; capacity pre-sized to `tubes + 1`), `ColorCount`, `LockedColorCount`, `ExtraTubeUsed`, `HasColorTube(color)`.
+- `TubeModel` is **data + three rule references**:
+  - Data: Id, Kind (Target/Reserve/Giver; used for visuals and level validation only), Capacity, BoundColor (or None), CoverColor (or None), IsCovered, IsLocked, IsClosed, `Pal[]` stack + count. A giver also has a `Pal[]` queue + head index and VisibleSlots.
+  - Behavior: `Access` (`IAccessRule`), `Lock` (`ILockRule`), `Supply` (`ISupplyRule`). See §8.2.
+- `Pal` (struct): PalId, Color, IsHidden. **There is no Pal class hierarchy.** Every Pal follows the same rules, and color is the only difference. Mystery is the `IsHidden` flag. Per-color visuals come from `PalCatalog` (color → mesh, materials, symbol), so a new character is a catalog entry, not code. A future Pal-level obstacle (e.g. frozen) would be a `PalModifier` flag read by the rules, not a subclass.
+- **LevelBuilder:** assigns PalIds, copies stacks, composes each tube's rules through `TubeRuleComposer`, fills giver visible slots from the queue head, and reveals top Mystery Pals (GDD 5.7.1).
+- `IBoardReader` gives the view read-only access: tube count, kind, capacity, `GetPal(tube, slot)`, IsLocked, IsCovered, BoundColor, CoverColor, giver remaining. Hidden Pals and covered contents read as `PalColor.Hidden`.
+
+### 8.2 Tube Rules (composition) & MoveRules
+
+Tube behavior varies along three independent axes, and obstacles combine across them. Each axis is one small strategy interface. Implementations are **stateless singletons**: parameters such as the bound or cover color live in `TubeModel` data. This means solver clones copy only data, and rules never allocate.
+
+| Axis | Interface (intent) | Implementations |
+|---|---|---|
+| Access | `IAccessRule`: can this tube be selected? can it receive Pals? does a lock of color X open it? | `OpenAccess`; `CoveredAccess` (closed until `CoverColor` locks; opening flips `IsCovered`) |
+| Lock | `ILockRule`: can this tube lock now? | `AnyColorLock` (full, one color, and that color has no Color tube); `BoundColorLock` (full of `BoundColor`); `NeverLock` (reserve, giver, extra tube) |
+| Supply | `ISupplyRule`: free slots for placing; can it be an empty target? what happens when its top is taken? | `StaticStack` (normal stack; empty → valid empty target); `GiverQueue` (free = visible free slots; never an empty target; visible empty → refill or close) |
+
+**Composition (`TubeRuleComposer`, from `TubeData`):**
+
+| Tube | Access | Lock | Supply |
+|---|---|---|---|
+| Target | Open | AnyColor | StaticStack |
+| Color tube | Open | BoundColor | StaticStack |
+| Reserve / Extra tube | Open | Never | StaticStack |
+| Pal Giver | Open | Never | GiverQueue |
+| Covered + any of the above | **Covered** | (same as base) | (same as base) |
+
+**MoveRules** (pure static) asks the rules and never checks `Kind`:
+```
+TopGroup(tube): if locked or !tube.Access.CanSelect(tube) or empty → none
+  color = top.Color (top is never hidden)
+  n = contiguous from top with same color and !hidden
+IsValidTarget(src, dst, color):
+  dst != src && !dst.locked && dst.Access.CanReceive(dst)
+  dst.empty → dst.Supply.CanBeEmptyTarget(dst)
+  else dst.top.color == color && dst.Supply.FreeSlots(dst) > 0
+MoveCount(groupSize, dst) = min(groupSize, dst.Supply.FreeSlots(dst))
+CanLock(tube, board) = !tube.locked && tube.Lock.CanLock(tube, board)
+```
+**Adding an obstacle:** a new rule class plus one composer row. `MoveRules`, `MoveExecutor` and `GameSession` stay unchanged (Open/Closed). Each rule is unit-tested in isolation, and the composer table gets one test per row.
+
+### 8.3 MoveExecutor
+```
+Apply(src, dst):
+  group = TopGroup(src); k = MoveCount(group.n, dst)
+  pop k from src top, push onto dst        (top Pals of the group go)
+  record = {src, dst, k}
+  irreversible = false
+  if src.top exists && src.top.hidden → reveal (record.revealedPalId; reveal stays even after undo)
+  if CanLock(dst, board) → lock, LockedColorCount++, irreversible = true
+      for each tube t: if t.Access.TryOpen(t, lockedColor) → emit CoverOpened, irreversible = true
+  supply = src.Supply.OnTopTaken(src)        (StaticStack: None; GiverQueue: Refilled(n) | Closed | None)
+      Refilled → emit GiverRefilled, irreversible = true (Pals arrive revealed)
+      Closed   → emit GiverClosed
+  emit events in causal order; return record + irreversible
+```
+Edge: a revealed Pal is never hidden again. Giver refill Pals arrive revealed (unknown only before arrival).
+
+### 8.4 SelectionMachine
+```
+Tap(tubeId or None):
+  Waiting:
+    tube has TopGroup → Selected(tube); emit Lifted
+    else → nothing
+  Selected(s):
+    None / s / locked / covered → Waiting; emit Dropped(s)
+    ValidTarget(s, t) → Executor.Apply(s,t); Waiting
+    t has TopGroup → emit Dropped(s), Lifted(t); Selected(t)
+    else (closed giver, or any other tube that is neither a valid target nor selectable) → Waiting; Dropped(s)
+```
+
+### 8.5 UndoHistory
+- Stack of `MoveRecord {from, to, count}` (struct, pre-sized 256).
+- `Undo`: pop the record, move `count` Pals from `to` top back to `from` (no lock/reveal side effects; target can't have locked because locking clears history). Emit `PalsMovedMessage(isUndo: true)`.
+- `Clear()` on irreversible moves and on Start.
+- If a group is selected, `GameSession.Undo` drops it first.
+
+### 8.6 BoosterState & Extra Tube
+- `UseExtraTube`: if !used → append a Reserve `TubeModel(capacity = level.TargetCapacity)` at `level.ExtraTubeSpot`, set used, emit `ExtraTubeAdded`. History is not cleared. Selection is kept.
+- View: spawn the TubeView at the spot, then `BoardFitter.Refit(animated)`. The input gate blocks for `RefitDuration`. A lifted group is parented under its tube's hover anchor, so it rides along.
+
+### 8.7 MoveFinder & Fail
+```
+HasAnyMove(board): for each src with TopGroup g: for each dst: if ValidTarget(src,dst,g.color) return true
+```
+- `GameSession` runs it after Start, every move, undo and Extra tube. It emits `NoMoves` / `MovesRestored` only when the result changes.
+- `FailTimer` (pure): `Begin(seconds)`, `Cancel()`, `Tick(dt) → elapsed?`. `FailTimerSystem` (App, ITickable) starts it on `NoMoves`, cancels it on `MovesRestored`, and publishes `LevelFailedMessage` when it elapses. Undo or Extra tube restores moves, which cancels it.
+- Win takes priority. It is checked before the no-move check, so the last lock never triggers a fail.
+
+### 8.8 GameSession (facade)
+- API: `Start(LevelData)`, `Tap(int tubeId)` (−1 = outside), `Undo()`, `UseExtraTube()`, plus `IBoardReader`.
+- Composes the parts above, emits via `IGameEventSink`, and is the only mutator of `BoardModel`.
+- Win: after a lock, `LockedColorCount == ColorCount` → emit `LevelWon`. Later taps are ignored, and the session is marked finished.
+
+### 8.9 LevelFlowController (App)
+```
+Start: index = EditorOverride ?? Save.LevelIndex; Load(index)
+Load(i): data = Converter(Sequence[i]); Session.Start(data)
+On LevelWon → state WinPresenting (input gate blocks)
+On WinPresentationDone → Save(next index), show Level Complete
+Next() → Progression.Advance (wraps) → Load
+On LevelFailed → show No Moves Left (gate blocks)
+Restart() → Load(current)
+```
+Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
+
+### 8.10 Board Presentation
+- **BoardView** keeps a mirror `List<PalView>[]` per tube. On every message it updates the mirror immediately (same rules as logic: top `count` views move), then asks `PalMotionDirector` to animate.
+- **Slot positions:** `TubeView.GetSlotLocalPosition(i)` and a hover anchor above the rim (`LiftHeight`, staggered per index).
+- **Sequencing per move:**
+  - Lifted: Pals from the top down, each delayed by `index × StaggerDelay` → hover state (random phase).
+  - Moved: the moved Pals travel in lift order (arc via `DOPath`/two-segment jump, `TravelDuration`, stagger). On land: squash, then idle (random phase) or completion if this move locked the tube. Returned Pals drop back to their source slots.
+  - Reveal: scheduled on the landing callback of the last moved Pal (GDD: "when the last Pal above it lands").
+  - Locked: completion animation on each Pal with `CompletionStagger`, then sink by `LockedSinkDepth`, swap to the dimmed material, sleep-idle at a random phase. Cover opening and win presentation wait for this.
+  - Win: after the last tube's completion → publish `WinPresentationDone`.
+- **Fast-forward:** any new command → `PalMotionDirector.FastForwardAll()` before scheduling the new motions.
+
+### 8.11 PalView
+- Components: `Animator` (shared controller; states Idle, Hover, Land, Sleep, SleepIdle, Reveal), `SkinnedMeshRenderer` (mesh/material swapped from `PalCatalog` on spawn), `MysteryVisual` child.
+- `PlayState(hash)` → `animator.Play(hash, 0, Random.value)`; `animator.speed = Random.Range(IdleSpeedRange)`. Called on spawn, land, return and lock (GDD asynchrony rule).
+- Selection: sets the layer to `SelectedPal` (outline drawn by a URP Render Objects feature) and hover state; reverts on drop or land.
+- Animator: `cullingMode = CullUpdateTransforms`; Optimize Game Objects on the FBX.
+- Until art arrives: a capsule mesh placeholder with the same component layout and a placeholder controller (scale-bob idle clip).
+
+### 8.12 TubeView
+- Parts: body (base + stretched middle + rim, height = capacity × SlotHeight), reserve badge, color symbol (glows while `count(boundColor) > 0`), cover cloth (lift anim), giver door + TMP counter (world-space TMP, shared font material) + checkmark.
+- Hit rect: body bounds + `TouchMargin` in board space. It is used by `TubeHitTester`; no physics colliders.
+
+### 8.13 Input
+- `GameControls.inputactions`: map `Gameplay` with `Tap` (Button: `<Pointer>/press`) and `Point` (Value Vector2: `<Pointer>/position`).
+- `InputView` owns `GameControls`; enables in OnEnable, disables in OnDisable. On `Tap.performed`: if `IInputGate.IsBlocked` or the pointer is over UI (cached `PointerEventData` + `EventSystem.RaycastAll` into a pre-allocated list) → ignore. Else screen → world (cached camera) → `TubeHitTester.Hit(point)` → `IGameSession.Tap(id or −1)`.
+- Resolved on press (GDD 7.5) for responsiveness.
+- UI uses `InputSystemUIInputModule`.
+
+### 8.14 Board Fit
+```
+bounds = union over tubes of (position ± (width/2, 0..height+rim+hover))
+safe = Screen.safeArea in world units minus HudTop/HudBottom margins
+scale = min(safe.w / bounds.w, safe.h / bounds.h, 1 / MinBoardScale cap)
+root.localScale = scale; root.position = safe.center − bounds.center × scale
+Refit(animated): DOScale + DOMove on the root over RefitDuration
+```
+Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recomputed on load, on Extra tube and on safe-area or resolution change (checked on `OnRectTransformDimensionsChange` of a HUD helper; not polled).
+
+### 8.15 Audio & Haptics
+- `SfxHapticsReactor` (App entry point) subscribes to logic messages and plays lift/lock/reveal/cover/refill/win/fail through `IAudioService.Play(SfxId)` and `IHapticsService.Impact(level)`.
+- Land SFX/haptic is timed by the animation, not by logic. `BoardView` calls `IAudioService.Play(Land)` and `IHapticsService.Impact(Light)` from the Pal landing callback, at most once per tube per 50 ms so a group landing doesn't stack sounds.
+- Haptics: `IosHapticsService` (`DllImport("__Internal")` into `GhostPalsHaptics.mm` → `UIImpactFeedbackGenerator`), compiled only under `UNITY_IOS && !UNITY_EDITOR`; `NullHapticsService` otherwise.
+
+### 8.16 Solver & Validator (Logic, used by the editor and tests)
+- **Validator:** per-color totals == target capacity (contents + mystery + giver queues); targets ≥ colors; unique bound colors; cover colors exist in level; reserve capacity 1–3; giver slots 1–4; target capacities 4–10; extra tube spot set.
+- **Solver:** iterative-deepening greedy DFS over true state with a visited `HashSet<ulong>` (64-bit hash of a canonical encoding; interchangeable plain tubes are sorted to fold symmetric states). Move pruning: skip moving a whole single-color tube into an empty tube; skip a move that is the exact inverse of the previous one. Heuristic order: moves that lock > moves that reveal/open/refill > moves onto same color > moves into empty tubes. Budget: `maxStates` (default 2,000,000). Result: Solvable(moves list) / Unsolvable / Unknown(budget).
+- The editor runs it on a background `Task` with a cancel token; Logic is thread-safe because the solver works on its own copy.
+
+### 8.17 Level Editor (Editor assembly)
+- `LevelEditorWindow` (IMGUI + `Handles`):
+  - Left: level list from `LevelSequence` (create/duplicate/delete/reorder).
+  - Center: canvas with an iPhone 9:19.5 safe-area frame; tubes drawn to scale; **drag to move** (optional grid snap); the extra-tube spot marker is draggable.
+  - Right: inspector for the selected tube (kind, capacity, bound color, cover color, giver slots), slot painting with a color brush + Mystery toggle, and a giver queue list.
+- Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode.
+- Edits go through `SerializedObject` / `Undo.RecordObject` so Unity undo works and assets are marked dirty.
+
+## 9. UI Architecture
+- **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
+- **Canvases:** `Canvas_Hud` (level label, Restart, Undo, Extra; changes on events only), `Canvas_Popups` (Level Complete, No Moves Left; hidden with CanvasGroup alpha 0 + `blocksRaycasts=false`), `Canvas_Debug` (dev builds only).
+- **Binding:** Views subscribe to messages (`BoosterStateChanged` → button interactable, `LevelStarted` → label via a cached `"Level "` prefix + `TMP.SetText("{0}", n)`; no allocations).
+- **Transitions:** DOTween scale + fade on the popup root; buttons punch-scale on press.
+- Safe area: `SafeAreaFitter` on HUD roots.
+
+## 10. Data Architecture
+- **Save:** PlayerPrefs `gps.level_index` (int). Nothing else persists.
+- **Runtime flow:** `LevelDefinition (SO)` → `LevelDataConverter` → `LevelData (record)` → `LevelBuilder` → `BoardModel` → events → views.
+- **Serialization:** SO fields `[SerializeField] private`; nested `[Serializable]` structs for tubes and Pal entries (depth < 7). Enums with explicit values, append-only.
+- **Migration:** None needed for v1. If the save key format changes, add a new key and fall back to 0.
+
+## 11. Scene Architecture
+
+**Boot.unity:** `RootLifetimeScope`, `BootLoader` (entry), EventSystem (InputSystemUIInputModule, DontDestroy with Boot scene loaded), AudioRoot (pooled sources).
+
+**Game.unity**
+```
+GameLifetimeScope
+Main Camera (orthographic, URP, no post) · Directional Light
+Board (BoardView, BoardFitter)
+  ├─ TubesRoot · PalsRoot(pool parent) · FxRoot
+InputView
+Canvas_Hud (HudView, SafeAreaFitter)
+Canvas_Popups (LevelCompletePopup, NoMovesPopup)
+Canvas_Debug (DebugLevelNav) [dev]
+```
+**Prefabs:** PalView, TubeView, SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, HudButton.
+**Setup checklist:** both scenes in Build Settings (Boot = 0); Layers `Pal`, `SelectedPal`; the URP renderer has a Render Objects (outline) feature on `SelectedPal`; camera culling includes both.
+
+## 12. Performance Budget
+- **60 FPS** on an iPhone XR-class device; frame time < 10 ms CPU.
+- **Max on screen:** 100 Pals (skinned) + 17 tubes + ≤ 10 active FX.
+- **Memory:** Pals and animations < 30 MB, UI < 10 MB, audio < 5 MB.
+- **Hot paths:** DOTween update (recycled), Animator updates (100 skinned, cull transforms), `FailTimer.Tick` (no alloc), input callback (pre-allocated raycast list). Logic runs per tap only; `HasAnyMove` is O(T²) with T ≤ 17.
+- **Profiling checkpoints:** after Pal art integration (100-Pal stress level), after FX, before the iOS build. GC Alloc must be 0 per frame at idle and during travel.
+
+## 13. Rendering & GPU Strategy
+
+- **Pipeline:** URP Forward, **SRP Batcher on**, HDR off, MSAA 4x, no shadows (a blob shadow quad under each Pal is optional, on the Pal material), no post-processing.
+- **Shaders:** One toon/unlit-lit Shader Graph (`PalToon`) for Pals and tubes (the color tube tint and symbol glow are material properties). One outline shader (inverted hull) used only by the Render Objects override. Additive/alpha particle shader for FX. Keyword-free to avoid variants.
+- **Materials (shared):** `Pal_<Color>` ×10, `Pal_<Color>_Dimmed` ×10, `Pal_Mystery`, `Tube_Glass`, `Tube_Base`, `Tube_Reserve`, `Tube_Color_<Color>` ×10 (only as used), `Cover_<Color>`, `Giver`, `Fx_*`. State changes swap `sharedMaterial`; no `renderer.material` and no MaterialPropertyBlock (it breaks SRP Batcher compatibility).
+- **Batching:** SRP Batcher handles skinned and static meshes sharing `PalToon`. GPU instancing is not used for skinned meshes. Tube bodies share meshes and materials.
+- **Draw calls:** Target ≤ 150 batches and ≤ 15 SetPass calls on the largest level (100 Pals + 17 tubes). Outline draws only the selected group (≤ 10).
+- **Atlases:** `UIAtlas` (HUD buttons, popup frames, icons, checkmark) 2048 max. Color symbols as one `SymbolAtlas` if they're sprites (or meshes in the Pal shader).
+- **UI canvas split:** Hud / Popups / Debug (see 9). `Raycast Target` off on all non-interactive graphics.
+- **Overdraw risk:** transparent glass tubes over Pals. Mitigation: render the glass as a thin front rim + opaque back, with Pals opaque; keep FX particles few and small. Check with the Overdraw view on the largest level.
+- **Text:** World TMP counters share one font material; UI TMP shares one.
+
+### 13.1 Setup Steps (in order)
+Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
+
+1. ✅ **DOTween 1.2.825:** copied with metas from another local project into `Assets/Plugins/Demigiant/DOTween` (includes `Modules/DOTween.Modules.asmdef`), plus `Assets/Resources/DOTweenSettings.asset`. `BootLoader` still calls `DOTween.Init` with the TDD's recycling/capacity values. `UNITASK_DOTWEEN_SUPPORT` is not defined; add it only if UniTask awaiting of tweens is needed.
+2. ✅ **TMP Essentials** imported (`Assets/TextMesh Pro`).
+3. ✅ **Player settings:** Default Orientation was already Portrait; Active Input Handling = Input System Package. iOS bundle id / signing is out of scope until a device build is needed.
+4. ✅ **URP asset (`Assets/Settings/URP_Asset`):** SRP Batcher on, HDR off, MSAA 4x, Main Light shadows off, Additional Lights disabled, Depth/Opaque texture off.
+5. ✅ **Layers:** `Pal` (8), `SelectedPal` (9).
+   ⏳ **URP_Renderer:** Render Objects feature "SelectedOutline" (Event: AfterRenderingOpaques, Layer: SelectedPal, Override Material: `Outline`). Done in the phase that creates the outline material.
+6. ⏳ **Scenes:** Build Settings → `Boot` (0), `Game` (1). Done when the scenes are created.
+7. **Pal art import (when it arrives):** FBX Rig = Generic, one shared Avatar, Optimize Game Objects on, Animation Compression = Optimal, Read/Write off, Mesh Compression Medium. Clips named `Idle`, `Hover`, `Land`, `Sleep`, `SleepIdle`, `Reveal`, all loop-correct.
+8. **Textures:** ASTC 6x6 (iOS), Max 1024 for Pal textures, mipmaps off for UI.
+9. **UIAtlas:** *Create → 2D → Sprite Atlas* → `Assets/Art/Atlases/UIAtlas` → pack folder `Assets/Art/UI`, Max 2048, Tight Packing off for UI (9-slice), Allow Rotation off.
+
+## 14. Testing Strategy
+- **EditMode Logic (bulk):** `LevelDataFactory` builds levels from compact strings (e.g. `"T4:RRGB|T4:GGBR|T4:|R2:"`, `?` prefix = mystery, `G[..]` giver, `C(r)` covered, `@r` bound color). One behavior per test, Arrange-Act-Assert.
+  - Tube rules: each Access/Lock/Supply implementation in isolation; one composer test per table row in §8.2.
+  - Rules: top group, valid target matrix, partial placement counts, the top Pals move.
+  - Selection: all six tap cases.
+  - Lock: normal, color-tube-bound, normal target with a bound color (no lock), reserve never locks.
+  - Mystery: reveal on full departure, not on partial, stays revealed after undo, top-at-start revealed.
+  - Giver: refill only when visible is empty, counter semantics, place-on-top, close, never an empty target.
+  - Covered: not selectable/target, opens on lock of the required color.
+  - Undo: single step for a partial move, cleared after irreversible moves, drops the selection first.
+  - Extra tube: once, reserve, capacity = target, history kept.
+  - Fail: `HasAnyMove`, NoMoves/MovesRestored transitions, timer cancel/elapse, win beats fail.
+  - Progression wrap; Validator rules; Solver on known solvable/unsolvable fixtures and budget behavior.
+  - Events: `RecordingEventSink` asserts causal order.
+- **EditMode Config:** every `LevelDefinition` in `LevelSequence` converts, validates and is solvable (solver budget per level), which makes level QA a test.
+- **EditMode Presentation:** `BoardLayout` fit math; mirror bookkeeping helper.
+- **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
+- **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework.
+
+## 15. Design Patterns Summary
+| System | Pattern | Why |
+|---|---|---|
+| GameSession | Facade | One mutation entry point for views; hides sub-parts |
+| Tube rules (Access/Lock/Supply) | Strategy + composition (polymorphism) | Behavior differs per tube and obstacles combine, so composed strategies replace a subclass explosion and `Kind` switches; stateless singletons → zero alloc, cheap solver clones |
+| Pal | Plain data (no hierarchy) | Identical behavior for all colors; variation is data in `PalCatalog` |
+| MoveExecutor + UndoHistory | Command (record + inverse) | Undo of a move is a simple inverse; irreversible cut |
+| IGameEventSink → MessagePipe | Observer / Adapter | Engine-free logic, decoupled views |
+| SelectionMachine, LevelFlow, PalView | State machine (enum + switch) | Small, explicit, testable |
+| LevelBuilder, LevelDataConverter | Factory / Mapper | SO → pure data → model |
+| Pools | Object Pool | No runtime instantiate |
+| Solver | Strategy-ordered DFS | Fast enough for design-time checks |
+| BoardView mirror | Event replay / eventual consistency | Instant logic + animated view under rapid taps |
+| Services (Save/Audio/Haptics) | Interface + DI | Swappable, null impls in editor/tests |
+
+## 16. Class Index
+| Name | Assembly | Purpose |
+|---|---|---|
+| `PalColor`, `TubeKind` | Logic | Append-only enums |
+| `Pal` | Logic | PalId, color, hidden flag (struct) |
+| `TubeModel` | Logic | Tube state, stack, giver queue |
+| `BoardModel` | Logic | All tubes + counters |
+| `LevelData`, `TubeData`, `PalData` | Logic | Immutable level records |
+| `LevelBuilder` | Logic | LevelData → BoardModel |
+| `IAccessRule`, `OpenAccess`, `CoveredAccess` | Logic | Selection/receive/open behavior |
+| `ILockRule`, `AnyColorLock`, `BoundColorLock`, `NeverLock` | Logic | Lock behavior |
+| `ISupplyRule`, `StaticStack`, `GiverQueue`, `SupplyResult` | Logic | Free slots, empty-target, refill/close |
+| `TubeRuleComposer` | Logic | TubeData → rule triple |
+| `MoveRules` | Logic | Pure rule queries (delegate to tube rules) |
+| `MoveExecutor` | Logic | Apply move + consequences |
+| `MoveRecord` | Logic | Undo entry (struct) |
+| `UndoHistory` | Logic | Record stack + cut |
+| `SelectionMachine` | Logic | Two-tap state |
+| `MoveFinder` | Logic | Any-move check |
+| `GameSession` / `IGameSession` / `IBoardReader` | Logic | Facade + read API |
+| `IGameEventSink` | Logic | Domain event output |
+| `FailTimer` | Logic | Grace countdown |
+| `LevelProgression` | Logic | Index + wrap |
+| `IInputGate` / `InputGate` | Logic | Block flags (popup, refit, win) |
+| `ILevelFlow` | Logic | Next/Restart for popups |
+| `ISaveService`, `IAudioService`, `IHapticsService`, `SfxId` | Logic | Service contracts |
+| `Solver`, `SolverResult` | Logic | Solvability search |
+| `LevelValidator`, `ValidationReport` | Logic | Static checks |
+| `*Message` structs | Logic | MessagePipe payloads |
+| `LevelDefinition`, `LevelSequence` | Config | Level SOs |
+| `GameFeelConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig` | Config | Tuning SOs |
+| `LevelDataConverter` | Config | SO → LevelData |
+| `RootLifetimeScope`, `GameLifetimeScope` | App | DI roots |
+| `BootLoader` | App | Loads Game scene, DOTween init |
+| `LevelFlowController` | App | Level lifecycle, popups |
+| `FailTimerSystem` | App | Ticks FailTimer |
+| `MessagePipeGameEventSink` | App | Sink → publishers |
+| `PlayerPrefsSaveService` | App | Save |
+| `AudioService` | App | Pooled SFX |
+| `IosHapticsService`, `NullHapticsService` | App | Haptics |
+| `SfxHapticsReactor` | App | Events → SFX/haptics |
+| `BoardView` | Presentation | Board build, mirror, message handling |
+| `PalView` | Presentation | Pal visuals/animator/state |
+| `PalMotionDirector` | Presentation | DOTween sequences, fast-forward |
+| `TubeView`, `GiverVisual`, `CoverVisual` | Presentation | Tube visuals |
+| `TubeHitTester` | Presentation | Point → tube id |
+| `BoardLayout`, `BoardFitter` | Presentation | Fit math + animated refit |
+| `InputView` | Presentation | Owns GameControls, forwards taps |
+| `HudView`, `LevelCompletePopup`, `NoMovesPopup`, `DebugLevelNav`, `SafeAreaFitter` | Presentation | UI |
+| `SelectionFxView` | Presentation | Sparkle + outline layer |
+| `ComponentPool<T>`, `IPoolable` | Presentation | Pooling |
+| `LevelEditorWindow`, `LevelCanvasDrawer`, `PlayLevelOverride`, `PlayModeStartSceneSetter` | Editor | Level tooling |
+
+## 17. Open Questions / Risks
+| Risk | Mitigation |
+|---|---|
+| Art may not share one rig across 10 characters | `PalCatalog` can hold a per-color prefab; then pools become per color (10 × 10). Decide on art delivery |
+| 100 skinned Animators on an older iPhone | Cull Update Transforms, simple clips; fallback: bake idle as vertex animation, or reduce bone count |
+| DOTween callback allocations during rapid taps | Accepted per tap (not per frame); verify in the profiler at the checkpoint |
+| Solver budget for 10 colors × capacity 8+ | Symmetry folding + heuristics; "Unknown" result shown honestly in the editor; designers keep big levels moderately open |
+| Loop detection deferred (GDD jam decision) | Unlimited Undo + HUD Restart; can be added later with the Solver ("no progress reachable") |
+| Glass transparency overdraw | Opaque-backed tube design (Art brief) |
+| Render Objects feature setup via MCP | Manual step 13.1-5 if needed |
