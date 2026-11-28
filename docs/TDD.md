@@ -270,7 +270,7 @@ Apply(src, dst):
   record = {src, dst, k}
   irreversible = false
   if src.top exists && src.top.hidden → reveal (record.revealedPalId; reveal stays even after undo)
-  if CanLock(dst, board) → lock, LockedColorCount++, irreversible = true
+  if CanLock(dst, board) → reveal every hidden Pal in dst (emit PalRevealed each), lock, LockedColorCount++, irreversible = true
       for each tube t: if t.Access.TryOpen(t, lockedColor) → emit CoverOpened, irreversible = true
   supply = src.Supply.OnTopTaken(src)        (StaticStack: None; GiverQueue: Refilled(n) | Closed | None)
       Refilled → emit GiverRefilled, irreversible = true (Pals arrive revealed)
@@ -311,7 +311,8 @@ HasAnyMove(board): for each src with TopGroup g: for each dst: if ValidTarget(sr
 - Win takes priority. It is checked before the no-move check, so the last lock never triggers a fail.
 
 ### 8.8 GameSession (facade)
-- API: `Start(LevelData)`, `Tap(int tubeId)` (−1 = outside), `Undo()`, `UseExtraTube()`, plus `IBoardReader`.
+- API: `Start(LevelData, int levelIndex)`, `Tap(int tubeId)` (−1 = outside), `Undo()`, `UseExtraTube()`. `GameSession` itself implements `IBoardReader` by forwarding to the current `BoardModel`, so views hold one stable reader across restarts. Extra tubes are built by `LevelBuilder.CreateExtraTube`.
+- `Start` resets move availability to "has moves" without an event, so `FailTimerSystem` also cancels on `LevelStartedMessage`.
 - Composes the parts above, emits via `IGameEventSink`, and is the only mutator of `BoardModel`.
 - Win: after a lock, `LockedColorCount == ColorCount` → emit `LevelWon`. Later taps are ignored, and the session is marked finished.
 
@@ -371,7 +372,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 - Haptics: `IosHapticsService` (`DllImport("__Internal")` into `GhostPalsHaptics.mm` → `UIImpactFeedbackGenerator`), compiled only under `UNITY_IOS && !UNITY_EDITOR`; `NullHapticsService` otherwise.
 
 ### 8.16 Solver & Validator (Logic, used by the editor and tests)
-- **Validator:** per-color totals == target capacity (contents + mystery + giver queues); targets ≥ colors; unique bound colors; cover colors exist in level; reserve capacity 1–3; giver slots 1–4; target capacities 4–10; extra tube spot set.
+- **Validator:** per-color totals == target capacity (contents + mystery + giver queues); targets ≥ colors; unique bound colors; cover colors exist in level; reserve capacity 1–3; giver slots 1–4; target capacities 4–10 and **every target capacity == TargetCapacity** (win counts locked tubes, so a smaller target could lock part of a color); extra tube spot set.
 - **Solver:** iterative-deepening greedy DFS over true state with a visited `HashSet<ulong>` (64-bit hash of a canonical encoding; interchangeable plain tubes are sorted to fold symmetric states). Move pruning: skip moving a whole single-color tube into an empty tube; skip a move that is the exact inverse of the previous one. Heuristic order: moves that lock > moves that reveal/open/refill > moves onto same color > moves into empty tubes. Budget: `maxStates` (default 2,000,000). Result: Solvable(moves list) / Unsolvable / Unknown(budget).
 - The editor runs it on a background `Task` with a cancel token; Logic is thread-safe because the solver works on its own copy.
 

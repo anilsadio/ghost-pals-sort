@@ -93,7 +93,7 @@ Fail → Restart → same level from its initial state
 | Property | Target tube | Reserve tube |
 |---|---|---|
 | Purpose | Collect all Pals of one color | Room to move |
-| Capacity | Per tube in level data, 4–10; normally all targets in a level share one capacity | 1–3 (level data); Extra tube booster creates one at target capacity |
+| Capacity | 4–10; all targets in a level share the level's target capacity (validated by the editor) | 1–3 (level data); Extra tube booster creates one at target capacity |
 | Filled with one color | Locks and plays completion (if the color is allowed to lock here, see Color tube) | Nothing happens; stays usable |
 | Look | Standard tube | Standard tube + reserve indicator (distinct base/badge, final look by Art) |
 
@@ -153,6 +153,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 - **Partial placement:** If part of the group returns to the source, the Mystery Pal below stays hidden.
 - **Undo:** It stays revealed (5.6.1).
 - A Mystery Pal's true color counts toward the color totals and fail check.
+- Locking uses true colors. A tube can lock while a Mystery Pal of the right color is still hidden at its bottom. When it locks, every hidden Pal inside is revealed (with the reveal glow) before the completion animation.
 
 #### 5.7.2 Color tube
 - A target tube bound to one color: tinted in that color and/or showing that color's symbol. The symbol glows while at least one Pal of its color is inside.
