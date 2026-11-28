@@ -190,11 +190,11 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 ### 7.3 Configuration System (ScriptableObjects)
 | SO | Holds |
 |---|---|
-| `GameFeelConfig` | StaggerDelay, LiftHeight, LiftDuration, TravelDuration, ArcHeight, LandSquash, ReturnDuration, FastForwardMultiplier, IdleSpeedRange, FailGraceSeconds (2.0), CompletionStagger, LockedSinkDepth, RevealDuration, RefitDuration (≤0.4), PopupDelay, TouchMargin, SwitchMode (simultaneous) |
-| `BoardLayoutConfig` | SlotHeight, TubeWidth, TubeBaseHeight, PalScale, HudTopMargin, HudBottomMargin, MinBoardScale |
-| `PalCatalog` | Per `PalColor`: mesh, material, dimmed material, symbol mesh/sprite, display tint; plus the Mystery material and mesh |
-| `AudioConfig` | `SfxId` → clip(s), volume, pitch jitter |
-| `HapticsConfig` | Enabled, per event intensity |
+| `GameFeelConfig` | StaggerDelay, LiftHeight, LiftDuration, TravelDuration, ArcHeight, LandSquash, ReturnDuration, FastForwardMultiplier, IdleSpeedMin/Max, FailGraceSeconds (2.0), CompletionStagger, LockedSinkDepth, RevealDuration, RefitDuration (≤0.4), PopupDelay, TouchMargin. Selection switch is always simultaneous (no setting) |
+| `BoardLayoutConfig` | SlotHeight, TubeWidth, TubeBaseHeight, TubeRimHeight, PalScale, HudTopMarginFraction, HudBottomMarginFraction (fractions of safe-area height), MinBoardScale |
+| `PalCatalog` | Per `PalColor` a `ColorVisual`: mesh, material, dimmed material, color-tube material, cover material, symbol sprite, display tint; plus the Mystery material and mesh |
+| `AudioConfig` | `SfxId` → clip(s), volume (default 1), pitch jitter |
+| `HapticsConfig` | HapticsEnabled, per-event level (Land, Lock, Win, Fail) |
 | `LevelDefinition` | Target capacity, tubes (kind, capacity, position, bound color, cover color, contents with mystery flags, giver slots + queue), extra tube spot |
 | `LevelSequence` | Ordered `LevelDefinition` list |
 
@@ -448,7 +448,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 9. **UIAtlas:** *Create → 2D → Sprite Atlas* → `Assets/Art/Atlases/UIAtlas` → pack folder `Assets/Art/UI`, Max 2048, Tight Packing off for UI (9-slice), Allow Rotation off.
 
 ## 14. Testing Strategy
-- **EditMode Logic (bulk):** `LevelDataFactory` builds levels from compact strings (e.g. `"T4:RRGB|T4:GGBR|T4:|R2:"`, `?` prefix = mystery, `G[..]` giver, `C(r)` covered, `@r` bound color). One behavior per test, Arrange-Act-Assert.
+- **EditMode Logic (bulk):** `LevelDataFactory` builds levels from compact strings (e.g. `"T4:RRGB|T4:GGBR|T4:|R2:"`, `?` prefix = mystery, `G<slots>:queue=<pals>` giver, `C(r)` covered, `@r` bound color). One behavior per test, Arrange-Act-Assert.
   - Tube rules: each Access/Lock/Supply implementation in isolation; one composer test per table row in §8.2.
   - Rules: top group, valid target matrix, partial placement counts, the top Pals move.
   - Selection: all six tap cases.
