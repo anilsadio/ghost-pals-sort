@@ -260,7 +260,7 @@ IsValidTarget(src, dst, color):
 MoveCount(groupSize, dst) = min(groupSize, dst.Supply.FreeSlots(dst))
 CanLock(tube, board) = !tube.locked && tube.Lock.CanLock(tube, board)
 ```
-**Adding an obstacle:** a new rule class plus one composer row. `MoveRules`, `MoveExecutor` and `GameSession` stay unchanged (Open/Closed). Each rule is unit-tested in isolation, and the composer table gets one test per row.
+**Adding an obstacle:** a new rule class plus one composer row. `MoveRules`, `MoveExecutor` and `GameSession` stay unchanged (Open/Closed). The one accepted exception so far: `MoveExecutor` reveals the hidden top of a tube right after its cover opens, because the "top is never hidden" invariant is enforced there. Each rule is unit-tested in isolation, and the composer table gets one test per row.
 
 ### 8.3 MoveExecutor
 ```
@@ -272,9 +272,10 @@ Apply(src, dst):
   if src.top exists && src.top.hidden → reveal (record.revealedPalId; reveal stays even after undo)
   if CanLock(dst, board) → reveal every hidden Pal in dst (emit PalRevealed each), lock, LockedColorCount++, irreversible = true
       for each tube t: if t.Access.TryOpen(t, lockedColor) → emit CoverOpened, irreversible = true
+                       then if t.top is hidden → reveal it, emit PalRevealed(t)
   supply = src.Supply.OnTopTaken(src)        (StaticStack: None; GiverQueue: Refilled(n) | Closed | None)
       Refilled → emit GiverRefilled, irreversible = true (Pals arrive revealed)
-      Closed   → emit GiverClosed
+      Closed   → emit GiverClosed, irreversible = true (undo can't reopen a closed door)
   emit events in causal order; return record + irreversible
 ```
 Edge: a revealed Pal is never hidden again. Giver refill Pals arrive revealed (unknown only before arrival).

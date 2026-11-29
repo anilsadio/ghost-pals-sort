@@ -130,7 +130,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 #### 5.6.1 Undo
 - Takes back the last move, including a partial placement, in one step.
 - Unlimited uses while there is history.
-- **Irreversible moves:** A move during which a tube locked, a covered tube opened, or a Pal Giver released new Pals cannot be undone. After such a move, the history is cleared, so earlier moves can't be undone either.
+- **Irreversible moves:** A move during which a tube locked, a covered tube opened, a Pal Giver released new Pals, or a Pal Giver emptied for good (its door closed) cannot be undone. After such a move, the history is cleared, so earlier moves can't be undone either.
 - A revealed Mystery Pal stays revealed after undo, even when Pals are put back on top of it.
 - Undo while a group is selected: the selection drops back first, then the undo applies.
 - Undo button is disabled (dimmed, no action) when the history is empty.
@@ -163,7 +163,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 
 #### 5.7.3 Pal Giver
 - A source with a fixed queue of Pals (order fixed in level data). Only the visible area is shown. Upcoming colors are unknown to the player.
-- **Visible slots:** 1–4, set per giver in level data. At level start, the first `min(slots, queue)` Pals are visible.
+- **Visible slots:** 1–4, set per giver in level data. At level start, the first `min(slots, queue)` Pals are visible. Pals in the visible area are always shown in their color (a giver never shows Mystery Pals).
 - **Use:** The visible area works like a tube top. Its top group is selected with the normal rules.
 - **Placing on top:** On multi-slot givers, a group matching the top Pal's color can be placed on top while there is a free visible slot. A placed Pal counts as visible.
 - **Refill:** When the visible area is completely empty, `min(slots, remaining)` Pals arrive at once (counts as "giver released Pals", see Undo). Because refill is immediate, a giver is never empty-and-open, so it can't be an empty-tube target.
