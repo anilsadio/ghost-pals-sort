@@ -1,3 +1,4 @@
+using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Pooling;
@@ -12,6 +13,9 @@ namespace GhostPalsSort.Presentation.Tube
         [SerializeField] private Transform m_Rim;
         [SerializeField] private Transform m_PalAnchor;
         [SerializeField] private GameObject m_ReserveBadge;
+        [SerializeField] private ColorSymbolVisual m_ColorSymbol;
+        [SerializeField] private CoverVisual m_Cover;
+        [SerializeField] private GiverVisual m_Giver;
 
         private LayoutMetrics m_Metrics;
         private int m_Capacity;
@@ -76,6 +80,70 @@ namespace GhostPalsSort.Presentation.Tube
         {
         }
 
+        public void ConfigureObstacles(PalColor bound, PalColor cover, bool covered, bool isGiver, PalCatalog catalog)
+        {
+            if (m_ColorSymbol != null)
+            {
+                m_ColorSymbol.Configure(bound, catalog);
+            }
+
+            if (m_Cover != null)
+            {
+                if (covered)
+                {
+                    m_Cover.Show(cover, catalog);
+                }
+                else
+                {
+                    m_Cover.Hide();
+                }
+            }
+
+            if (m_Giver != null)
+            {
+                if (isGiver)
+                {
+                    m_Giver.Activate();
+                }
+                else
+                {
+                    m_Giver.Hide();
+                }
+            }
+        }
+
+        public void SetColorGlow(bool glowing)
+        {
+            if (m_ColorSymbol != null)
+            {
+                m_ColorSymbol.SetGlow(glowing);
+            }
+        }
+
+        public void OpenCover()
+        {
+            if (m_Cover != null)
+            {
+                m_Cover.Lift();
+            }
+        }
+
+        public void SetGiverRemaining(int remaining)
+        {
+            if (m_Giver != null)
+            {
+                m_Giver.SetRemaining(remaining);
+            }
+        }
+
+        public void CloseGiver()
+        {
+            if (m_Giver != null)
+            {
+                m_Giver.SetClosed();
+            }
+        }
+
         public void OnSpawn()
         {
             TubeId = -1;
@@ -89,6 +157,21 @@ namespace GhostPalsSort.Presentation.Tube
             if (m_ReserveBadge != null)
             {
                 m_ReserveBadge.SetActive(false);
+            }
+
+            if (m_ColorSymbol != null)
+            {
+                m_ColorSymbol.ResetState();
+            }
+
+            if (m_Cover != null)
+            {
+                m_Cover.Hide();
+            }
+
+            if (m_Giver != null)
+            {
+                m_Giver.Hide();
             }
         }
 
