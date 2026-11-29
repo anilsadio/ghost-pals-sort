@@ -53,15 +53,16 @@ namespace GhostPalsSort.Editor.LevelEditor
         public void Draw(LevelDefinition current)
         {
             EnsureSequence();
-            EditorGUILayout.LabelField("Levels", EditorStyles.boldLabel);
             if (m_Sequence == null)
             {
+                GUILayout.Label("Levels", EditorStyles.boldLabel);
                 EditorGUILayout.HelpBox($"LevelSequence not found at {k_SequencePath}", MessageType.Warning);
                 return;
             }
 
             m_SequenceSO.Update();
             SerializedProperty levels = m_SequenceSO.FindProperty(k_LevelsProperty);
+            GUILayout.Label($"Levels ({levels.arraySize})", EditorStyles.boldLabel);
             int currentIndex = IndexOf(current);
             m_Scroll = EditorGUILayout.BeginScrollView(m_Scroll);
             for (int levelIndex = 0; levelIndex < levels.arraySize; levelIndex++)
@@ -87,27 +88,38 @@ namespace GhostPalsSort.Editor.LevelEditor
         private void DrawRow(SerializedProperty levels, int levelIndex, bool selected)
         {
             var level = levels.GetArrayElementAtIndex(levelIndex).objectReferenceValue as LevelDefinition;
-            string label = level != null ? $"{levelIndex + 1:000}  {level.name}" : $"{levelIndex + 1:000}  (missing)";
-            Color previous = GUI.backgroundColor;
-            if (selected)
-            {
-                GUI.backgroundColor = new Color(1f, 0.85f, 0.3f);
-            }
-
-            if (GUILayout.Button(label, EditorStyles.miniButtonLeft) && level != null)
+            string label = $"{levelIndex + 1}  {(level != null ? level.name : "(missing)")}";
+            GUIStyle style = selected ? EditorStyles.toolbarButton : EditorStyles.miniButton;
+            if (GUILayout.Button(label, style) && level != null)
             {
                 m_OnOpen(level);
             }
-
-            GUI.backgroundColor = previous;
         }
 
         private void DrawButtons(SerializedProperty levels, LevelDefinition current, int currentIndex)
         {
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("New"))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                CreateLevel(levels);
+                using (new EditorGUI.DisabledScope(currentIndex <= 0))
+                {
+                    if (GUILayout.Button("Up"))
+                    {
+                        MoveLevel(levels, currentIndex, currentIndex - 1);
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(currentIndex < 0 || currentIndex >= levels.arraySize - 1))
+                {
+                    if (GUILayout.Button("Down"))
+                    {
+                        MoveLevel(levels, currentIndex, currentIndex + 1);
+                    }
+                }
+            }
+
+            if (GUILayout.Button("Add new level"))
+            {
+                CreateLevel(levels, currentIndex);
             }
 
             using (new EditorGUI.DisabledScope(current == null))
@@ -117,34 +129,20 @@ namespace GhostPalsSort.Editor.LevelEditor
                     DuplicateLevel(levels, current, currentIndex);
                 }
 
-                if (GUILayout.Button("Delete"))
+                if (GUILayout.Button("Remove from sequence"))
                 {
                     DeleteLevel(levels, current, currentIndex);
                 }
-            }
 
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.BeginHorizontal();
-            using (new EditorGUI.DisabledScope(currentIndex <= 0))
-            {
-                if (GUILayout.Button("Move Up"))
+                if (GUILayout.Button("Open asset"))
                 {
-                    MoveLevel(levels, currentIndex, currentIndex - 1);
+                    Selection.activeObject = current;
+                    EditorGUIUtility.PingObject(current);
                 }
             }
-
-            using (new EditorGUI.DisabledScope(currentIndex < 0 || currentIndex >= levels.arraySize - 1))
-            {
-                if (GUILayout.Button("Move Down"))
-                {
-                    MoveLevel(levels, currentIndex, currentIndex + 1);
-                }
-            }
-
-            EditorGUILayout.EndHorizontal();
         }
 
-        private void CreateLevel(SerializedProperty levels)
+        private void CreateLevel(SerializedProperty levels, int currentIndex)
         {
             string path = AssetDatabase.GenerateUniqueAssetPath($"{k_LevelFolder}/Level_{levels.arraySize + 1:000}.asset");
             var level = ScriptableObject.CreateInstance<LevelDefinition>();
@@ -153,7 +151,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             created.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(level, path);
             Undo.RegisterCreatedObjectUndo(level, "Create Level");
-            AppendToSequence(levels, levels.arraySize, level);
+            AppendToSequence(levels, currentIndex < 0 ? levels.arraySize : currentIndex + 1, level);
             m_OnOpen(level);
         }
 

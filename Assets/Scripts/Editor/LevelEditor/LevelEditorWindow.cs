@@ -82,15 +82,18 @@ namespace GhostPalsSort.Editor.LevelEditor
         private void OnGUI()
         {
             DrawToolbar();
+            EditorGUILayout.BeginHorizontal();
+            DrawLeftColumn();
             if (m_State.LevelSO == null || m_State.LevelSO.targetObject == null)
             {
-                EditorGUILayout.HelpBox("Pick or assign a LevelDefinition to start editing.", MessageType.Info);
+                EditorGUILayout.BeginVertical();
+                EditorGUILayout.HelpBox("Select or add a level.", MessageType.Info);
+                EditorGUILayout.EndVertical();
+                EditorGUILayout.EndHorizontal();
                 return;
             }
 
             m_State.LevelSO.Update();
-            EditorGUILayout.BeginHorizontal();
-            DrawLeftColumn();
             Rect canvasRect = GUILayoutUtility.GetRect(100f, 100f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             m_Canvas.Draw(canvasRect);
             m_Inspector.Draw(k_RightPanelWidth);
@@ -154,7 +157,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            EditorGUILayout.BeginVertical(GUILayout.Width(m_LeftPanelWidth));
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.Width(m_LeftPanelWidth), GUILayout.ExpandHeight(true));
             DrawLeftPanel();
             EditorGUILayout.EndVertical();
         }
