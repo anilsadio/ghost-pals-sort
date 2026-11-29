@@ -7,16 +7,21 @@ namespace GhostPalsSort.Editor.Tools
     public static class PlayModeStartSceneSetter
     {
         private const string k_BootScenePath = "Assets/Scenes/Boot.unity";
+        private const string k_RunningTestsKey = "GhostPalsSort.RunningPlayModeTests";
 
         static PlayModeStartSceneSetter()
         {
             EditorApplication.delayCall += Apply;
         }
 
-        private static void Apply()
+        public static void Apply()
         {
-            SceneAsset bootScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(k_BootScenePath);
-            EditorSceneManager.playModeStartScene = bootScene;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || SessionState.GetBool(k_RunningTestsKey, false))
+            {
+                return;
+            }
+
+            EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(k_BootScenePath);
         }
     }
 }
