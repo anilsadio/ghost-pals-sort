@@ -18,5 +18,7 @@ namespace GhostPalsSort.Logic.Session
         PalColor GetCoverColor(int tubeId);
         int GetGiverRemaining(int tubeId);
         int GetVisibleSlots(int tubeId);
+        float GetTubeX(int tubeId);
+        float GetTubeY(int tubeId);
     }
 }

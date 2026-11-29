@@ -84,6 +84,16 @@ namespace GhostPalsSort.Logic.Session
             return RequireBoard().GetVisibleSlots(tubeId);
         }
 
+        public float GetTubeX(int tubeId)
+        {
+            return RequireBoard().GetTubeX(tubeId);
+        }
+
+        public float GetTubeY(int tubeId)
+        {
+            return RequireBoard().GetTubeY(tubeId);
+        }
+
         public void Start(LevelData level, int levelIndex)
         {
             if (level == null)

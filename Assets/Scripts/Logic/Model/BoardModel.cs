@@ -128,5 +128,15 @@ namespace GhostPalsSort.Logic.Model
         {
             return GetTube(tubeId).VisibleSlots;
         }
+
+        public float GetTubeX(int tubeId)
+        {
+            return GetTube(tubeId).X;
+        }
+
+        public float GetTubeY(int tubeId)
+        {
+            return GetTube(tubeId).Y;
+        }
     }
 }
