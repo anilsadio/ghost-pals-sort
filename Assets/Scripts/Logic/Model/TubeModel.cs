@@ -47,6 +47,25 @@ namespace GhostPalsSort.Logic.Model
             m_Queue = new Pal[queueLength];
         }
 
+        private TubeModel(TubeModel source)
+        {
+            Id = source.Id;
+            Kind = source.Kind;
+            Capacity = source.Capacity;
+            X = source.X;
+            Y = source.Y;
+            BoundColor = source.BoundColor;
+            CoverColor = source.CoverColor;
+            VisibleSlots = source.VisibleSlots;
+            QueueLength = source.QueueLength;
+            Access = source.Access;
+            Lock = source.Lock;
+            Supply = source.Supply;
+            m_Stack = new Pal[source.Capacity];
+            m_Queue = source.m_Queue;
+            CopyStateFrom(source);
+        }
+
         public int Id { get; }
         public TubeKind Kind { get; }
         public int Capacity { get; }
@@ -69,6 +88,21 @@ namespace GhostPalsSort.Logic.Model
         public int GiverRemaining => QueueLength - QueueHead;
         public bool IsEmpty => Count == 0;
         public Pal Top => m_Stack[Count - 1];
+
+        internal TubeModel Clone()
+        {
+            return new TubeModel(this);
+        }
+
+        internal void CopyStateFrom(TubeModel source)
+        {
+            Array.Copy(source.m_Stack, m_Stack, source.Count);
+            Count = source.Count;
+            QueueHead = source.QueueHead;
+            IsCovered = source.IsCovered;
+            IsLocked = source.IsLocked;
+            IsClosed = source.IsClosed;
+        }
 
         public Pal PeekAt(int slot)
         {

@@ -28,6 +28,31 @@ namespace GhostPalsSort.Logic.Model
         public int LockedColorCount { get; internal set; }
         public bool ExtraTubeUsed { get; internal set; }
 
+        internal BoardModel Clone()
+        {
+            var copy = new BoardModel(m_Tubes.Length, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY);
+            for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
+            {
+                copy.AddTube(m_Tubes[tubeIndex].Clone());
+            }
+
+            copy.ColorCount = ColorCount;
+            copy.LockedColorCount = LockedColorCount;
+            copy.ExtraTubeUsed = ExtraTubeUsed;
+            return copy;
+        }
+
+        internal void CopyStateFrom(BoardModel source)
+        {
+            for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
+            {
+                m_Tubes[tubeIndex].CopyStateFrom(source.m_Tubes[tubeIndex]);
+            }
+
+            LockedColorCount = source.LockedColorCount;
+            ExtraTubeUsed = source.ExtraTubeUsed;
+        }
+
         public TubeModel GetTube(int tubeId)
         {
             if (tubeId < 0 || tubeId >= TubeCount)
