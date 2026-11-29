@@ -37,24 +37,41 @@ namespace GhostPalsSort.Presentation.Input
 
         private void Awake()
         {
-            m_Controls = new GameControls();
+            EnsureControls();
         }
 
         private void OnEnable()
         {
+            EnsureControls();
             m_Controls.Gameplay.Enable();
             m_Controls.Gameplay.Tap.performed += OnTap;
         }
 
         private void OnDisable()
         {
+            if (m_Controls == null)
+            {
+                return;
+            }
+
             m_Controls.Gameplay.Tap.performed -= OnTap;
             m_Controls.Gameplay.Disable();
         }
 
         private void OnDestroy()
         {
-            m_Controls.Dispose();
+            if (m_Controls != null)
+            {
+                m_Controls.Dispose();
+            }
+        }
+
+        private void EnsureControls()
+        {
+            if (m_Controls == null)
+            {
+                m_Controls = new GameControls();
+            }
         }
 
         private void OnTap(InputAction.CallbackContext context)
