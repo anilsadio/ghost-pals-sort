@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb3c123658dd34a7e8cb82ed7a4c80b1, type: 3}
+  m_Name: Level_018
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelDefinition
+  m_Id: level_018
+  m_TargetCapacity: 6
+  m_Tubes:
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: -3, y: 3.85}
+    m_BoundColor: 4
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: -1.5, y: 3.85}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 1
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 1
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: 0, y: 3.85}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 1
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 1
+    - m_Color: 9
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: 1.5, y: 3.85}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 6
+      m_IsMystery: 1
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 9
+      m_IsMystery: 0
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: 3, y: 3.85}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 1
+    - m_Color: 9
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 1
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: -2.25, y: -1.6500001}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 1
+    - m_Color: 9
+      m_IsMystery: 1
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: -0.75, y: -1.6500001}
+    m_BoundColor: 0
+    m_CoverColor: 1
+    m_Contents:
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 9
+      m_IsMystery: 0
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: 0.75, y: -1.6500001}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 6
+    m_Position: {x: 2.25, y: -1.6500001}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 1
+    m_Capacity: 3
+    m_Position: {x: -2.25, y: -7.15}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 1
+    m_Capacity: 2
+    m_Position: {x: -0.75, y: -7.15}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 2
+    m_Capacity: 3
+    m_Position: {x: 0.75, y: -7.15}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 3
+    m_GiverQueue:
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 9
+      m_IsMystery: 0
+  m_ExtraTubeSpot: {x: 2.25, y: -7.15}

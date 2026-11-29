@@ -17,31 +17,15 @@ MonoBehaviour:
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -3.75, y: 0}
-    m_BoundColor: 0
-    m_CoverColor: 0
-    m_Contents:
-    - m_Color: 1
-      m_IsMystery: 0
-    - m_Color: 4
-      m_IsMystery: 0
-    - m_Color: 6
-      m_IsMystery: 0
-    - m_Color: 8
-      m_IsMystery: 0
-    m_GiverVisibleSlots: 0
-    m_GiverQueue: []
-  - m_Kind: 0
-    m_Capacity: 4
-    m_Position: {x: -2.25, y: 0}
+    m_Position: {x: -1.5, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
     - m_Color: 4
       m_IsMystery: 0
-    - m_Color: 6
+    - m_Color: 2
       m_IsMystery: 0
-    - m_Color: 8
+    - m_Color: 5
       m_IsMystery: 0
     - m_Color: 1
       m_IsMystery: 0
@@ -49,13 +33,13 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -0.75, y: 0}
+    m_Position: {x: 0, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 6
+    - m_Color: 2
       m_IsMystery: 0
-    - m_Color: 8
+    - m_Color: 5
       m_IsMystery: 0
     - m_Color: 1
       m_IsMystery: 0
@@ -65,23 +49,39 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0.75, y: 0}
+    m_Position: {x: 1.5, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 8
+    - m_Color: 5
       m_IsMystery: 0
     - m_Color: 1
       m_IsMystery: 0
     - m_Color: 4
       m_IsMystery: 0
-    - m_Color: 6
+    - m_Color: 2
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 2.25, y: 0}
+    m_Position: {x: -2.25, y: -3.3000002}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -0.75, y: -3.3000002}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -89,10 +89,10 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 3.75, y: 0}
+    m_Position: {x: 0.75, y: -3.3000002}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
-  m_ExtraTubeSpot: {x: 2.25, y: -4.5}
+  m_ExtraTubeSpot: {x: 2.25, y: -3.3000002}
