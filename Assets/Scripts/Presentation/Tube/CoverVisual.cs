@@ -12,11 +12,42 @@ namespace GhostPalsSort.Presentation.Tube
         [SerializeField] private float m_LiftDistance = 1.2f;
         [SerializeField] private float m_LiftDuration = 0.4f;
 
+        [SerializeField] private float m_ClothMargin = 0.05f;
+
         private Sequence m_Lift;
         private TweenCallback m_OnLifted;
         private Vector3 m_HomePosition;
         private Vector3 m_HomeScale = Vector3.one;
         private bool m_HomeCached;
+        private Vector3 m_ClothAuthoredPosition;
+        private Vector3 m_ClothAuthoredScale = Vector3.one;
+        private Vector3 m_SymbolAuthoredPosition;
+        private bool m_FitCached;
+
+        public void Fit(float bodyBottomY, float bodyHeight)
+        {
+            CacheHome();
+            KillLift();
+            Restore();
+            CacheFit();
+            float centerY = bodyBottomY + bodyHeight * 0.5f;
+            float scaleY = Mathf.Max(0.0001f, Mathf.Abs(m_HomeScale.y));
+            if (m_ClothRenderer != null && m_ClothRenderer.transform != transform)
+            {
+                Transform cloth = m_ClothRenderer.transform;
+                float clothHeight = Mathf.Max(0.01f, bodyHeight - m_ClothMargin * 2f) / scaleY;
+                cloth.localScale = new Vector3(m_ClothAuthoredScale.x, clothHeight, m_ClothAuthoredScale.z);
+                cloth.localPosition = new Vector3(m_ClothAuthoredPosition.x, (centerY - m_HomePosition.y) / scaleY, m_ClothAuthoredPosition.z);
+            }
+
+            if (m_SymbolRenderer != null && m_SymbolRenderer.transform != transform)
+            {
+                float authoredCenter = m_HomePosition.y + m_ClothAuthoredPosition.y * scaleY;
+                float shift = (centerY - authoredCenter) / scaleY;
+                Transform symbol = m_SymbolRenderer.transform;
+                symbol.localPosition = new Vector3(m_SymbolAuthoredPosition.x, m_SymbolAuthoredPosition.y + shift, m_SymbolAuthoredPosition.z);
+            }
+        }
 
         public void Show(PalColor requiredColor, PalCatalog catalog)
         {
@@ -89,6 +120,27 @@ namespace GhostPalsSort.Presentation.Tube
             m_HomePosition = transform.localPosition;
             m_HomeScale = transform.localScale;
             m_HomeCached = true;
+        }
+
+        private void CacheFit()
+        {
+            if (m_FitCached)
+            {
+                return;
+            }
+
+            if (m_ClothRenderer != null)
+            {
+                m_ClothAuthoredPosition = m_ClothRenderer.transform.localPosition;
+                m_ClothAuthoredScale = m_ClothRenderer.transform.localScale;
+            }
+
+            if (m_SymbolRenderer != null)
+            {
+                m_SymbolAuthoredPosition = m_SymbolRenderer.transform.localPosition;
+            }
+
+            m_FitCached = true;
         }
 
         private void Restore()

@@ -87,10 +87,12 @@ namespace GhostPalsSort.Presentation.Tube
                 m_ColorSymbol.Configure(bound, catalog);
             }
 
+            float rimTop = m_Metrics.BaseHeight + m_Capacity * m_Metrics.SlotHeight + m_Metrics.RimHeight;
             if (m_Cover != null)
             {
                 if (covered)
                 {
+                    m_Cover.Fit(0f, rimTop);
                     m_Cover.Show(cover, catalog);
                 }
                 else
@@ -103,6 +105,7 @@ namespace GhostPalsSort.Presentation.Tube
             {
                 if (isGiver)
                 {
+                    m_Giver.Place(rimTop);
                     m_Giver.Activate();
                 }
                 else

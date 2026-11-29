@@ -14,6 +14,9 @@ namespace GhostPalsSort.Config
         [SerializeField, Range(0f, 0.5f)] private float m_HudBottomMarginFraction = 0.12f;
         [SerializeField, Range(0.05f, 1f)] private float m_MinBoardScale = 0.5f;
 
+        [SerializeField, Min(0f)] private float m_SidePadding = 0.35f;
+
+        public float SidePadding => m_SidePadding;
         public float SlotHeight => m_SlotHeight;
         public float TubeWidth => m_TubeWidth;
         public float TubeBaseHeight => m_TubeBaseHeight;
