@@ -341,6 +341,8 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 - **Fast-forward:** the first board message of a frame (i.e. a new tap) → `PalMotionDirector.FastForwardAll()` before scheduling the new motions. Later messages from the same tap (moved → revealed → locked) don't fast-forward what that tap just started.
 - **Reveal timing:** reveals wait until the tube has no departing or arriving Pals. If the revealed Pal is already moving (the player lifted it quickly), only its color/material is swapped and its current motion continues.
 - **Hover order:** the top Pal of a lifted group hovers highest (lift order kept, no crossing paths).
+- **Cover opening:** on `CoverOpened` the true colors of every Pal in the tube are applied at once (they are hidden behind the cloth), and only the cloth lift waits for running lock completions. Pals moved out of a just-opened tube therefore never keep the mystery look.
+- **Giver refill:** refilled Pals are spawned from the pool, take their ids/colors from the reader, and drop in from above; the counter shows the message's `Remaining`, then a checkmark when closed.
 
 ### 8.11 PalView
 - Components: `Animator` (shared controller; states Idle, Hover, Land, Sleep, SleepIdle, Reveal), `SkinnedMeshRenderer` (mesh/material swapped from `PalCatalog` on spawn), `MysteryVisual` child.
