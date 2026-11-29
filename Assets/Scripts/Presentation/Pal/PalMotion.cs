@@ -149,6 +149,7 @@ namespace GhostPalsSort.Presentation.Pal
 
         private void OnSleepStart()
         {
+            View.SetSelected(false);
             View.PlayState(PalVisualState.Sleep);
         }
 

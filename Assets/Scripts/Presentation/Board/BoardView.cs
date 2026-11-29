@@ -5,6 +5,7 @@ using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
+using GhostPalsSort.Presentation.Fx;
 using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Pal;
 using GhostPalsSort.Presentation.Pooling;
@@ -28,6 +29,7 @@ namespace GhostPalsSort.Presentation.Board
         [SerializeField] private Transform m_BoardRoot;
         [SerializeField] private Transform m_PalPoolRoot;
         [SerializeField] private Transform m_TubePoolRoot;
+        [SerializeField] private SelectionFxView m_SelectionFx;
 
         private readonly List<TubeView> m_Tubes = new(k_TubePoolSize);
         private readonly List<IDisposable> m_Subscriptions = new(8);
@@ -205,6 +207,7 @@ namespace GhostPalsSort.Presentation.Board
         private void OnLevelStarted(LevelStartedMessage message)
         {
             m_Director.KillAll();
+            HideSelectionFx();
             ResetTracking();
             ReleaseAll();
             for (int tubeId = 0; tubeId < m_Reader.TubeCount; tubeId++)
@@ -220,17 +223,23 @@ namespace GhostPalsSort.Presentation.Board
         {
             FastForward();
             m_Director.Lift(m_Mirror.GetPals(message.TubeId), m_Tubes[message.TubeId], message.Count);
+            if (m_SelectionFx != null)
+            {
+                m_SelectionFx.ShowAt(m_Tubes[message.TubeId], message.Count);
+            }
         }
 
         private void OnGroupDropped(GroupDroppedMessage message)
         {
             FastForward();
+            HideSelectionFx();
             m_Director.Return(m_Mirror.GetPals(message.TubeId), m_Tubes[message.TubeId], message.Count);
         }
 
         private void OnPalsMoved(PalsMovedMessage message)
         {
             FastForward();
+            HideSelectionFx();
             m_Mirror.MoveTop(message.FromTube, message.ToTube, message.MovedCount);
 
             List<PalView> targetPals = m_Mirror.GetPals(message.ToTube);
@@ -328,6 +337,14 @@ namespace GhostPalsSort.Presentation.Board
             FastForward();
             SpawnTube(message.TubeId);
             m_Fitter.Refit();
+        }
+
+        private void HideSelectionFx()
+        {
+            if (m_SelectionFx != null)
+            {
+                m_SelectionFx.Hide();
+            }
         }
 
         private void FastForward()

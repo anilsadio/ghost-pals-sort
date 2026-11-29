@@ -128,10 +128,10 @@ namespace GhostPalsSort.Presentation.Pal
                 Motion.KillSilently();
             }
 
+            SetSelected(false);
             PalId = -1;
             Color = PalColor.None;
             IsHidden = false;
-            IsSelected = false;
         }
 
         private Renderer GetRenderer()
