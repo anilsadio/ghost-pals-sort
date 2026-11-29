@@ -28,8 +28,12 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterInstance(m_LevelSequence);
 
             builder.Register<PlayerPrefsSaveService>(Lifetime.Singleton).As<ISaveService>();
-            builder.Register<NullAudioService>(Lifetime.Singleton).As<IAudioService>();
+            builder.Register<AudioService>(Lifetime.Singleton).As<IAudioService>();
+#if UNITY_IOS && !UNITY_EDITOR
+            builder.Register<IosHapticsService>(Lifetime.Singleton).As<IHapticsService>();
+#else
             builder.Register<NullHapticsService>(Lifetime.Singleton).As<IHapticsService>();
+#endif
 
             builder.RegisterEntryPoint<BootLoader>();
         }

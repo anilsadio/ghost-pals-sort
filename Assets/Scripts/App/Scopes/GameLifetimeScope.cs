@@ -26,6 +26,7 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterEntryPoint<InputGateNotifier>();
             builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
             builder.RegisterEntryPoint<FailTimerSystem>();
+            builder.RegisterEntryPoint<SfxHapticsReactor>();
 
             builder.RegisterComponentInHierarchy<BoardView>();
             builder.RegisterComponentInHierarchy<BoardFitter>();
