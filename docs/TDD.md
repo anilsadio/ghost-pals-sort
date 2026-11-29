@@ -337,7 +337,9 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
   - Reveal: scheduled on the landing callback of the last moved Pal (GDD: "when the last Pal above it lands").
   - Locked: completion animation on each Pal with `CompletionStagger`, then sink by `LockedSinkDepth`, swap to the dimmed material, sleep-idle at a random phase. Cover opening and win presentation wait for this.
   - Win: after the last tube's completion → publish `WinPresentationDone`.
-- **Fast-forward:** any new command → `PalMotionDirector.FastForwardAll()` before scheduling the new motions.
+- **Fast-forward:** the first board message of a frame (i.e. a new tap) → `PalMotionDirector.FastForwardAll()` before scheduling the new motions. Later messages from the same tap (moved → revealed → locked) don't fast-forward what that tap just started.
+- **Reveal timing:** reveals wait until the tube has no departing or arriving Pals. If the revealed Pal is already moving (the player lifted it quickly), only its color/material is swapped and its current motion continues.
+- **Hover order:** the top Pal of a lifted group hovers highest (lift order kept, no crossing paths).
 
 ### 8.11 PalView
 - Components: `Animator` (shared controller; states Idle, Hover, Land, Sleep, SleepIdle, Reveal), `SkinnedMeshRenderer` (mesh/material swapped from `PalCatalog` on spawn), `MysteryVisual` child.
@@ -351,7 +353,7 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 - Hit rect: body bounds + `TouchMargin` in board space. It is used by `TubeHitTester`; no physics colliders.
 
 ### 8.13 Input
-- `GameControls.inputactions`: map `Gameplay` with `Tap` (Button: `<Pointer>/press`) and `Point` (Value Vector2: `<Pointer>/position`).
+- `Assets/Input/GameControls.inputactions`: map `Gameplay` with `Tap` (Button: `<Pointer>/press`) and `Point` (Value Vector2: `<Pointer>/position`). The generated wrapper `GameControls` is written into `Assets/Scripts/Presentation/Input/` so it compiles inside the Presentation assembly. The tap position is read from `Pointer.current.position` (more reliable than `Point` on touch).
 - `InputView` owns `GameControls`; enables in OnEnable, disables in OnDisable. On `Tap.performed`: if `IInputGate.IsBlocked` or the pointer is over UI (cached `PointerEventData` + `EventSystem.RaycastAll` into a pre-allocated list) → ignore. Else screen → world (cached camera) → `TubeHitTester.Hit(point)` → `IGameSession.Tap(id or −1)`.
 - Resolved on press (GDD 7.5) for responsiveness.
 - UI uses `InputSystemUIInputModule`.
