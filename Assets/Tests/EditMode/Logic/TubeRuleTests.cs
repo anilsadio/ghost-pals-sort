@@ -189,5 +189,182 @@ namespace GhostPalsSort.Logic.Tests
 
             Assert.That(result.Count, Is.EqualTo(0));
         }
+
+        // CoveredAccess
+
+        [Test]
+        public void CanSelect_CoveredAccessOnCoveredTube_ReturnsFalse()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+
+            Assert.That(CoveredAccess.Instance.CanSelect(board.GetTube(0)), Is.False);
+        }
+
+        [Test]
+        public void CanReceive_CoveredAccessOnCoveredTube_ReturnsFalse()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+
+            Assert.That(CoveredAccess.Instance.CanReceive(board.GetTube(0)), Is.False);
+        }
+
+        [Test]
+        public void TryOpen_RequiredColor_ReturnsTrue()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+
+            Assert.That(CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Blue), Is.True);
+        }
+
+        [Test]
+        public void TryOpen_RequiredColor_UncoversTube()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+
+            CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Blue);
+
+            Assert.That(board.GetTube(0).IsCovered, Is.False);
+        }
+
+        [Test]
+        public void TryOpen_OtherColor_ReturnsFalse()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+
+            Assert.That(CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Red), Is.False);
+        }
+
+        [Test]
+        public void TryOpen_OtherColor_KeepsTubeCovered()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+
+            CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Red);
+
+            Assert.That(board.GetTube(0).IsCovered, Is.True);
+        }
+
+        [Test]
+        public void TryOpen_AlreadyOpenedTube_ReturnsFalse()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+            CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Blue);
+
+            Assert.That(CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Blue), Is.False);
+        }
+
+        [Test]
+        public void CanSelectAndReceive_CoveredAccessAfterOpening_ReturnTrue()
+        {
+            BoardModel board = TestBoards.Build("T4C(B):RG");
+            CoveredAccess.Instance.TryOpen(board.GetTube(0), PalColor.Blue);
+
+            TubeModel tube = board.GetTube(0);
+            Assert.That(CoveredAccess.Instance.CanSelect(tube) && CoveredAccess.Instance.CanReceive(tube), Is.True);
+        }
+
+        // GiverQueue
+
+        [Test]
+        public void FreeSlots_GiverWithOneVisiblePalOfThreeSlots_ReturnsTwo()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G3:queue=R");
+
+            Assert.That(GiverQueue.Instance.FreeSlots(board.GetTube(0)), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void FreeSlots_FullVisibleArea_ReturnsZero()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=RGB");
+
+            Assert.That(GiverQueue.Instance.FreeSlots(board.GetTube(0)), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void FreeSlots_ClosedGiver_ReturnsZero()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=R");
+            board.GetTube(0).IsClosed = true;
+
+            Assert.That(GiverQueue.Instance.FreeSlots(board.GetTube(0)), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void CanBeEmptyTarget_GiverQueue_ReturnsFalse()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=R");
+
+            Assert.That(GiverQueue.Instance.CanBeEmptyTarget(board.GetTube(0)), Is.False);
+        }
+
+        [Test]
+        public void OnTopTaken_VisiblePalsRemain_ReturnsKindNone()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=RGB");
+            board.GetTube(0).Pop();
+
+            Assert.That(GiverQueue.Instance.OnTopTaken(board.GetTube(0)).Kind, Is.EqualTo(SupplyResultKind.None));
+        }
+
+        [Test]
+        public void OnTopTaken_VisibleEmptyWithMoreInQueue_ReturnsRefilledWithMinCount()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=RGBYW");
+            TubeModel giver = board.GetTube(0);
+            giver.Pop();
+            giver.Pop();
+
+            SupplyResult result = GiverQueue.Instance.OnTopTaken(giver);
+
+            Assert.That((result.Kind, result.Count), Is.EqualTo((SupplyResultKind.Refilled, 2)));
+        }
+
+        [Test]
+        public void OnTopTaken_VisibleEmptyWithOneInQueue_RefillsOnlyOne()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=RGB");
+            TubeModel giver = board.GetTube(0);
+            giver.Pop();
+            giver.Pop();
+
+            SupplyResult result = GiverQueue.Instance.OnTopTaken(giver);
+
+            Assert.That(result.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OnTopTaken_Refill_PutsRevealedPalsInVisibleArea()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G1:queue=R?G");
+            TubeModel giver = board.GetTube(0);
+            giver.Pop();
+
+            GiverQueue.Instance.OnTopTaken(giver);
+
+            Assert.That((giver.Count, giver.Top.IsHidden), Is.EqualTo((1, false)));
+        }
+
+        [Test]
+        public void OnTopTaken_VisibleEmptyAndQueueExhausted_ReturnsClosed()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=R");
+            TubeModel giver = board.GetTube(0);
+            giver.Pop();
+
+            Assert.That(GiverQueue.Instance.OnTopTaken(giver).Kind, Is.EqualTo(SupplyResultKind.Closed));
+        }
+
+        [Test]
+        public void OnTopTaken_VisibleEmptyAndQueueExhausted_MarksGiverClosed()
+        {
+            BoardModel board = TestBoards.Build("cap=4 G2:queue=R");
+            TubeModel giver = board.GetTube(0);
+            giver.Pop();
+
+            GiverQueue.Instance.OnTopTaken(giver);
+
+            Assert.That(giver.IsClosed, Is.True);
+        }
     }
 }

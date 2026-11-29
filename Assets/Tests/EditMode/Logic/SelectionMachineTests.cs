@@ -242,6 +242,37 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
+        public void Tap_SelectedThenCoveredTube_ReturnsDropped()
+        {
+            BoardModel board = TestBoards.Build("T4:RG|T4C(B):G");
+            m_Machine.Tap(board, 0);
+
+            TapResult result = m_Machine.Tap(board, 1);
+
+            Assert.That((result.Kind, result.SourceTube), Is.EqualTo((TapResultKind.Dropped, 0)));
+        }
+
+        [Test]
+        public void Tap_SelectedThenCoveredTube_ClearsSelection()
+        {
+            BoardModel board = TestBoards.Build("T4:RG|T4C(B):G");
+            m_Machine.Tap(board, 0);
+
+            m_Machine.Tap(board, 1);
+
+            Assert.That(m_Machine.IsSelecting, Is.False);
+        }
+
+        [Test]
+        public void Tap_SelectedThenCoveredEmptyTube_ReturnsDropped()
+        {
+            BoardModel board = TestBoards.Build("T4:RG|T4C(B):");
+            m_Machine.Tap(board, 0);
+
+            Assert.That(m_Machine.Tap(board, 1).Kind, Is.EqualTo(TapResultKind.Dropped));
+        }
+
+        [Test]
         public void Tap_AfterDrop_CanLiftAgain()
         {
             BoardModel board = TestBoards.Build("T4:RG|T4:");
