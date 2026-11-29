@@ -96,7 +96,7 @@ namespace GhostPalsSort.Logic.Session
             int visibleCount = Math.Min(tube.VisibleSlots, tube.QueueLength);
             for (int index = 0; index < visibleCount; index++)
             {
-                tube.Push(tube.DequeueGiverPal());
+                tube.Push(tube.DequeueGiverPal().WithRevealed());
             }
         }
 

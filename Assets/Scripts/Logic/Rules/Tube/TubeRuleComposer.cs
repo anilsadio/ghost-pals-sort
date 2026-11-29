@@ -18,7 +18,7 @@ namespace GhostPalsSort.Logic.Rules.Tube
         {
             if (data.CoverColor != PalColor.None)
             {
-                return OpenAccess.Instance; // P6: CoveredAccess
+                return CoveredAccess.Instance;
             }
 
             return OpenAccess.Instance;
@@ -28,6 +28,7 @@ namespace GhostPalsSort.Logic.Rules.Tube
         {
             return data.Kind switch
             {
+                TubeKind.Giver => NeverLock.Instance,
                 TubeKind.Target when data.BoundColor != PalColor.None => BoundColorLock.Instance,
                 TubeKind.Target => AnyColorLock.Instance,
                 _ => NeverLock.Instance
@@ -38,7 +39,7 @@ namespace GhostPalsSort.Logic.Rules.Tube
         {
             if (data.Kind == TubeKind.Giver)
             {
-                return StaticStack.Instance; // P6: GiverQueue
+                return GiverQueue.Instance;
             }
 
             return StaticStack.Instance;

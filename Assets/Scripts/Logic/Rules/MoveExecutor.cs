@@ -96,10 +96,16 @@ namespace GhostPalsSort.Logic.Rules
                 {
                     coverOpened = true;
                     sink?.OnCoverOpened(new CoverOpenedMessage(tube.Id));
+                    RevealOpenedTop(tube, sink);
                 }
             }
 
             return true;
+        }
+
+        private static void RevealOpenedTop(TubeModel tube, IGameEventSink sink)
+        {
+            RevealNewTop(tube, tube.Id, sink);
         }
 
         private static void RevealAll(TubeModel tube, IGameEventSink sink)
@@ -128,7 +134,7 @@ namespace GhostPalsSort.Logic.Rules
                     return true;
                 case SupplyResultKind.Closed:
                     sink?.OnGiverClosed(new GiverClosedMessage(srcId));
-                    return false;
+                    return true;
                 default:
                     return false;
             }
