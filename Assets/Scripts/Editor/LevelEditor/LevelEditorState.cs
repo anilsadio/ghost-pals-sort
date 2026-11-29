@@ -1,0 +1,118 @@
+using GhostPalsSort.Config;
+using GhostPalsSort.Logic.Model;
+using UnityEditor;
+using UnityEngine;
+
+namespace GhostPalsSort.Editor.LevelEditor
+{
+    public sealed class LevelEditorState
+    {
+        public const string k_TubesPath = "m_Tubes";
+        public const string k_ExtraSpotPath = "m_ExtraTubeSpot";
+        public const string k_TargetCapacityPath = "m_TargetCapacity";
+        public const string k_IdPath = "m_Id";
+        public const float k_SnapStep = 0.25f;
+        public const int k_MinTargetCapacity = 4;
+        public const int k_MaxTargetCapacity = 10;
+        public const int k_MaxReserveCapacity = 3;
+        public const int k_MaxGiverCapacity = 4;
+        public const int k_MaxGiverVisibleSlots = 4;
+
+        private const string k_LayoutPath = "Assets/Data/Config/BoardLayoutConfig.asset";
+        private const string k_CatalogPath = "Assets/Data/Config/PalCatalog.asset";
+
+        private static readonly Color[] s_FallbackTints =
+        {
+            Color.clear,
+            new Color(0.9f, 0.2f, 0.2f),
+            new Color(1f, 0.55f, 0.1f),
+            new Color(1f, 0.9f, 0.2f),
+            new Color(0.3f, 0.8f, 0.3f),
+            new Color(0.1f, 0.7f, 0.7f),
+            new Color(0.2f, 0.4f, 0.95f),
+            new Color(0.6f, 0.3f, 0.85f),
+            new Color(1f, 0.5f, 0.75f),
+            new Color(0.95f, 0.95f, 0.95f),
+            new Color(0.15f, 0.15f, 0.15f)
+        };
+
+        private BoardLayoutConfig m_Layout;
+        private PalCatalog m_Catalog;
+
+        public SerializedObject LevelSO;
+        public int SelectedTube = -1;
+        public bool ExtraSpotSelected;
+        public PalColor BrushColor = PalColor.Red;
+        public bool BrushMystery;
+        public bool SnapEnabled = true;
+        public Vector2 Pan = new Vector2(0f, 180f);
+        public float Zoom = 60f;
+        public int Version;
+        public int ContentVersion;
+
+        public float SlotHeight { get; private set; } = 0.55f;
+        public float TubeWidth { get; private set; } = 0.9f;
+        public float BaseHeight { get; private set; } = 0.2f;
+        public float RimHeight { get; private set; } = 0.15f;
+
+        public int TubeCount => LevelSO == null ? 0 : LevelSO.FindProperty(k_TubesPath).arraySize;
+        public int TargetCapacity => LevelSO == null ? k_MinTargetCapacity : LevelSO.FindProperty(k_TargetCapacityPath).intValue;
+
+        public SerializedProperty GetTube(int index)
+        {
+            return LevelSO.FindProperty(k_TubesPath).GetArrayElementAtIndex(index);
+        }
+
+        public float TubeHeight(int capacity)
+        {
+            return BaseHeight + capacity * SlotHeight + RimHeight;
+        }
+
+        public void ReloadAssets()
+        {
+            m_Layout = AssetDatabase.LoadAssetAtPath<BoardLayoutConfig>(k_LayoutPath);
+            m_Catalog = AssetDatabase.LoadAssetAtPath<PalCatalog>(k_CatalogPath);
+            if (m_Layout != null)
+            {
+                SlotHeight = m_Layout.SlotHeight;
+                TubeWidth = m_Layout.TubeWidth;
+                BaseHeight = m_Layout.TubeBaseHeight;
+                RimHeight = m_Layout.TubeRimHeight;
+            }
+        }
+
+        public Color GetTint(PalColor color)
+        {
+            if (m_Catalog != null && m_Catalog.TryGet(color, out PalCatalog.ColorVisual visual))
+            {
+                return visual.DisplayTint;
+            }
+
+            int index = (int)color;
+            return index >= 0 && index < s_FallbackTints.Length ? s_FallbackTints[index] : Color.magenta;
+        }
+
+        public void ClampSelection()
+        {
+            int count = TubeCount;
+            if (SelectedTube >= count)
+            {
+                SelectedTube = count - 1;
+            }
+        }
+
+        public void MarkModified(bool affectsContent = true)
+        {
+            Version++;
+            if (affectsContent)
+            {
+                ContentVersion++;
+            }
+
+            if (LevelSO != null && LevelSO.targetObject != null)
+            {
+                EditorUtility.SetDirty(LevelSO.targetObject);
+            }
+        }
+    }
+}
