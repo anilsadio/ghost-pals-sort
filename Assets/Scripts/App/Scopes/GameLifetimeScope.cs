@@ -1,0 +1,62 @@
+using GhostPalsSort.App.Flow;
+using GhostPalsSort.App.Messages;
+using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Logic.Session;
+using GhostPalsSort.Presentation.Board;
+using GhostPalsSort.Presentation.Input;
+using GhostPalsSort.Presentation.Layout;
+using GhostPalsSort.Presentation.Ui;
+using MessagePipe;
+using VContainer;
+using VContainer.Unity;
+
+namespace GhostPalsSort.App.Scopes
+{
+    public sealed class GameLifetimeScope : LifetimeScope
+    {
+        protected override void Configure(IContainerBuilder builder)
+        {
+            MessagePipeOptions options = builder.RegisterMessagePipe();
+            RegisterBrokers(builder, options);
+
+            builder.Register<MessagePipeGameEventSink>(Lifetime.Singleton).As<IGameEventSink>();
+            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>().As<IBoardReader>().AsSelf();
+            builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>().AsSelf();
+
+            builder.RegisterEntryPoint<InputGateNotifier>();
+            builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
+            builder.RegisterEntryPoint<FailTimerSystem>();
+
+            builder.RegisterComponentInHierarchy<BoardView>();
+            builder.RegisterComponentInHierarchy<BoardFitter>();
+            builder.RegisterComponentInHierarchy<InputView>();
+            builder.RegisterComponentInHierarchy<HudView>();
+            builder.RegisterComponentInHierarchy<LevelCompletePopup>();
+            builder.RegisterComponentInHierarchy<NoMovesPopup>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            builder.RegisterComponentInHierarchy<DebugLevelNav>();
+#endif
+        }
+
+        private static void RegisterBrokers(IContainerBuilder builder, MessagePipeOptions options)
+        {
+            builder.RegisterMessageBroker<LevelStartedMessage>(options);
+            builder.RegisterMessageBroker<GroupLiftedMessage>(options);
+            builder.RegisterMessageBroker<GroupDroppedMessage>(options);
+            builder.RegisterMessageBroker<PalsMovedMessage>(options);
+            builder.RegisterMessageBroker<PalRevealedMessage>(options);
+            builder.RegisterMessageBroker<TubeLockedMessage>(options);
+            builder.RegisterMessageBroker<CoverOpenedMessage>(options);
+            builder.RegisterMessageBroker<GiverRefilledMessage>(options);
+            builder.RegisterMessageBroker<GiverClosedMessage>(options);
+            builder.RegisterMessageBroker<ExtraTubeAddedMessage>(options);
+            builder.RegisterMessageBroker<BoosterStateChangedMessage>(options);
+            builder.RegisterMessageBroker<NoMovesMessage>(options);
+            builder.RegisterMessageBroker<MovesRestoredMessage>(options);
+            builder.RegisterMessageBroker<LevelWonMessage>(options);
+            builder.RegisterMessageBroker<WinPresentationDoneMessage>(options);
+            builder.RegisterMessageBroker<LevelFailedMessage>(options);
+            builder.RegisterMessageBroker<InputBlockChangedMessage>(options);
+        }
+    }
+}
