@@ -11,6 +11,7 @@ namespace GhostPalsSort.Presentation.Layout
         private const int k_MaxTubes = 32;
         private const float k_MaxScale = 1.25f;
         private const float k_HoverHeadroomSlots = 1.5f;
+        private const float k_SidePadding = 0.35f;
 
         [SerializeField] private Transform m_BoardRoot;
         [SerializeField] private Camera m_Camera;
@@ -127,9 +128,11 @@ namespace GhostPalsSort.Presentation.Layout
         private Rect GetSafeWorldRect()
         {
             Rect safe = Screen.safeArea;
-            Vector3 min = m_Camera.ScreenToWorldPoint(new Vector3(safe.xMin, safe.yMin, 0f));
-            Vector3 max = m_Camera.ScreenToWorldPoint(new Vector3(safe.xMax, safe.yMax, 0f));
-            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            float screenWidth = Mathf.Max(1f, Screen.width);
+            float screenHeight = Mathf.Max(1f, Screen.height);
+            Vector3 min = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMin / screenWidth, safe.yMin / screenHeight, 0f));
+            Vector3 max = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMax / screenWidth, safe.yMax / screenHeight, 0f));
+            return Rect.MinMaxRect(min.x + k_SidePadding, min.y, max.x - k_SidePadding, max.y);
         }
 
         private void ReleaseBlock()
