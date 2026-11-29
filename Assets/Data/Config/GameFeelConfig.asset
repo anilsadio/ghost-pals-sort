@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3dee4bfe69724809b7cd41d1c1a49e8, type: 3}
+  m_Name: GameFeelConfig
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.GameFeelConfig
+  m_StaggerDelay: 0.05
+  m_LiftHeight: 0.6
+  m_LiftDuration: 0.15
+  m_TravelDuration: 0.28
+  m_ArcHeight: 0.8
+  m_LandSquash: 0.15
+  m_ReturnDuration: 0.18
+  m_FastForwardMultiplier: 3
+  m_IdleSpeedMin: 0.85
+  m_IdleSpeedMax: 1.15
+  m_FailGraceSeconds: 2
+  m_CompletionStagger: 0.08
+  m_LockedSinkDepth: 0.15
+  m_RevealDuration: 0.3
+  m_RefitDuration: 0.35
+  m_PopupDelay: 0.3
+  m_TouchMargin: 0.15
