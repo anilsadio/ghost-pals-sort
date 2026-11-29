@@ -44,6 +44,9 @@ namespace GhostPalsSort.Editor.LevelEditor
         public bool ExtraSpotSelected;
         public PalColor BrushColor = PalColor.Red;
         public bool BrushMystery;
+        public bool BrushErase;
+
+        public PalColor PaintColor => BrushErase ? PalColor.None : BrushColor;
         public bool SnapEnabled = true;
         public Vector2 Pan = new Vector2(0f, 180f);
         public float Zoom = 60f;

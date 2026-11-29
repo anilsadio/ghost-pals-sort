@@ -191,22 +191,23 @@ namespace GhostPalsSort.Editor.LevelEditor
             for (int colorValue = 1; colorValue <= s_PalOnlyNames.Length; colorValue++)
             {
                 var color = (PalColor)colorValue;
-                if (DrawSwatch(m_State.GetTint(color), m_State.BrushColor == color, s_ColorNames[colorValue]))
+                bool selected = !m_State.BrushErase && m_State.BrushColor == color;
+                if (DrawSwatch(m_State.GetTint(color), selected, s_ColorNames[colorValue]))
                 {
                     m_State.BrushColor = color;
+                    m_State.BrushErase = false;
                 }
             }
 
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.BeginHorizontal();
-            if (DrawSwatch(new Color(0.25f, 0.25f, 0.25f), m_State.BrushColor == PalColor.None, "Eraser"))
+            EditorGUILayout.LabelField(m_State.BrushErase ? "Eraser" : m_State.BrushColor.ToString(), EditorStyles.miniLabel);
+
+            m_State.BrushErase = EditorGUILayout.ToggleLeft(new GUIContent("Eraser", "Painting clears the slot and every slot above it."), m_State.BrushErase);
+            using (new EditorGUI.DisabledScope(m_State.BrushErase))
             {
-                m_State.BrushColor = PalColor.None;
+                m_State.BrushMystery = EditorGUILayout.ToggleLeft(new GUIContent("Mystery", "Painted Pals start hidden (?) until they reach the top."), m_State.BrushMystery);
             }
 
-            m_State.BrushMystery = EditorGUILayout.ToggleLeft("Mystery", m_State.BrushMystery, GUILayout.Width(80f));
-            EditorGUILayout.LabelField(m_State.BrushColor == PalColor.None ? "Eraser" : m_State.BrushColor.ToString(), EditorStyles.miniLabel);
-            EditorGUILayout.EndHorizontal();
             EditorGUILayout.HelpBox("Click a slot of the selected tube to paint it. Painting slot k fills up to k; the eraser clears k and above.", MessageType.None);
         }
 
@@ -342,8 +343,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 int newIndex = queue.arraySize;
                 queue.arraySize = newIndex + 1;
-                PalColor color = m_State.BrushColor == PalColor.None ? PalColor.Red : m_State.BrushColor;
-                SetEntry(queue.GetArrayElementAtIndex(newIndex), color, m_State.BrushMystery);
+                SetEntry(queue.GetArrayElementAtIndex(newIndex), m_State.BrushColor, m_State.BrushMystery);
             }
         }
 

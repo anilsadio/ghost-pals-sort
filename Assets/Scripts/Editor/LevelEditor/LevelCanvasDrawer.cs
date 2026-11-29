@@ -487,7 +487,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            TubeInspectorPanel.PaintSlot(m_State, m_DragTube, m_DragSlot, m_State.BrushColor, m_State.BrushMystery);
+            TubeInspectorPanel.PaintSlot(m_State, m_DragTube, m_DragSlot, m_State.PaintColor, m_State.BrushMystery && !m_State.BrushErase);
         }
     }
 }
