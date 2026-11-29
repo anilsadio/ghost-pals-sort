@@ -374,6 +374,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 ### 8.15 Audio & Haptics
 - `SfxHapticsReactor` (App entry point) subscribes to logic messages and plays lift/lock/reveal/cover/refill/win/fail through `IAudioService.Play(SfxId)` and `IHapticsService.Impact(level)`.
 - Land SFX/haptic is timed by the animation, not by logic. `BoardView` calls `IAudioService.Play(Land)` and `IHapticsService.Impact(Light)` from the Pal landing callback, at most once per tube per 50 ms so a group landing doesn't stack sounds.
+- `AudioService` (Root scope) builds its 8 pooled AudioSources once, on construction, under an "Audio" GameObject in the Boot scene. This is an accepted deviation from "no runtime GameObject creation": it happens once at boot, never during play, and Boot is never unloaded.
 - Haptics: `IosHapticsService` (`DllImport("__Internal")` into `GhostPalsHaptics.mm` → `UIImpactFeedbackGenerator`), compiled only under `UNITY_IOS && !UNITY_EDITOR`; `NullHapticsService` otherwise.
 
 ### 8.16 Solver & Validator (Logic, used by the editor and tests)
@@ -426,6 +427,7 @@ Canvas_Debug (DebugLevelNav) [dev]
 - **Memory:** Pals and animations < 30 MB, UI < 10 MB, audio < 5 MB.
 - **Hot paths:** DOTween update (recycled), Animator updates (100 skinned, cull transforms), `FailTimer.Tick` (no alloc), input callback (pre-allocated raycast list). Logic runs per tap only; `HasAnyMove` is O(T²) with T ≤ 17.
 - **Profiling checkpoints:** after Pal art integration (100-Pal stress level), after FX, before the iOS build. GC Alloc must be 0 per frame at idle and during travel.
+- **Measured (2026-11-29, placeholder art, Level 18 — 12 tubes, cap 6, editor Play Mode):** ≤107 batches, ≤10 SetPass calls; game code adds no per-frame GC allocation at idle or during travel (the editor's own ~13 KB/frame baseline is identical with all game objects disabled).
 
 ## 13. Rendering & GPU Strategy
 
@@ -471,6 +473,9 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 - **EditMode Presentation:** `BoardLayout` fit math; mirror bookkeeping helper.
 - **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
 - **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework.
+- **Running PlayMode tests:** the editor's play-mode start scene is Boot (`PlayModeStartSceneSetter`), which would replace the test runner's init scene. Run PlayMode tests via *GhostPalsSort → Run PlayMode Tests* (`Assets/Tests/Tooling/Editor/TestResultsFileWriter.cs`): it clears the start scene for the run, restores it afterwards and writes a summary to `Temp/test-results.txt`.
+- **Selection outline:** URP Render Objects feature "SelectedOutline" on `URP_Renderer` draws the `SelectedPal` layer with `Outline.mat` (`GhostPalsSort/Outline`, inverted hull). Selection sparkle: `SelectionFxView` + one scene ParticleSystem.
+- **Release builds:** `Editor/Build/StripDebugCanvas` removes `Canvas_Debug` from non-development builds.
 
 ## 15. Design Patterns Summary
 | System | Pattern | Why |
