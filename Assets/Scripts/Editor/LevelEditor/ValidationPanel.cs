@@ -199,16 +199,16 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.LabelField(IsSolving ? $"Solving... {m_SolveClock.Elapsed.TotalSeconds:0.0} s" : m_SolveResultText ?? string.Empty, EditorStyles.wordWrappedLabel);
-            GUILayout.FlexibleSpace();
             using (new EditorGUI.DisabledScope(level == null))
             {
+                // Kept right under the solver row: the window can clip the bottom of this panel.
                 if (GUILayout.Button("Play this level", GUILayout.Height(24f)))
                 {
                     PlayLevelOverride.Play(level, m_List);
                 }
             }
 
+            EditorGUILayout.LabelField(IsSolving ? $"Solving... {m_SolveClock.Elapsed.TotalSeconds:0.0} s" : m_SolveResultText ?? string.Empty, EditorStyles.wordWrappedLabel);
             EditorGUILayout.EndVertical();
         }
 

@@ -157,7 +157,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.Width(m_LeftPanelWidth), GUILayout.ExpandHeight(true));
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.Width(m_LeftPanelWidth));
             DrawLeftPanel();
             EditorGUILayout.EndVertical();
         }
