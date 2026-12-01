@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.PalCatalog
   m_Entries:
   - m_Color: 1
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: c232cc183fd7443e19b5d626cb62a807, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: d3cd24118177a4f2ca55209f503d5221, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 7624622a383354c92a51970f243e04b1, type: 2}
@@ -22,7 +22,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.9, g: 0.19999996, b: 0.19999996, a: 1}
   - m_Color: 2
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: f5933cdf828574c428f0942b955ff45b, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 05e703d46ddb64defabdfe16c16990ca, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 53542a0ebae0d4501a070b83aa924521, type: 2}
@@ -30,7 +30,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 1, g: 0.54999995, b: 0.09999997, a: 1}
   - m_Color: 3
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: 90485bb8bbf334072a7d37f7246d90d2, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 1d434cfc7e7904953954c7c45b52be01, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: aa15def62acfd417caea6c19ec26f271, type: 2}
@@ -38,7 +38,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 1, g: 0.88, b: 0.14999998, a: 1}
   - m_Color: 4
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: 2c69331be40c5458ea1902d7fce14000, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: f51638f5c8fc242ec99fe0dfd15b6f84, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 5f4d8ff61444e41ae9229bc3a2175385, type: 2}
@@ -46,7 +46,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.24999997, g: 0.78, b: 0.29999998, a: 1}
   - m_Color: 5
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: 81b7d334d629b4a15bc52d15ca55d00e, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 85f87d720970040e9a69d26820793a08, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: f496cee0d52e04cc596be661723f6f0a, type: 2}
@@ -54,7 +54,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.09999997, g: 0.72, b: 0.7, a: 1}
   - m_Color: 6
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: ed97c6c7d239947348c70ef60c091f3b, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: ed69248925e834a379c97e3bab70e458, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 1d0cae306a5be4029938f30d893f439d, type: 2}
@@ -62,7 +62,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.19999996, g: 0.39999998, b: 0.95, a: 1}
   - m_Color: 7
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: f1d14c0cf54a64be0ba1450f6ad0e80c, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 9b6abd9e16e6e4f36afc9d0a8ce83194, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 59df84b450cfc4505857b942d4bc04ee, type: 2}
@@ -70,7 +70,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.6, g: 0.29999998, b: 0.85, a: 1}
   - m_Color: 8
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: 195486651f975418691f054637ff3922, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 1d24760e9ab844579b0dd54c0e7e9a33, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 6ef8c235d71e2428f96b436095f758b1, type: 2}
@@ -78,7 +78,7 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 1, g: 0.5, b: 0.75, a: 1}
   - m_Color: 9
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: 0c315cf9b64114977b382723908ac04e, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: b82a907b5b7c94d0ab8adfbf0e79de12, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: fa4e9a8f151874685a94ed33f0dfe968, type: 2}
@@ -86,12 +86,12 @@ MonoBehaviour:
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.96, g: 0.96, b: 0.96, a: 1}
   - m_Color: 10
-    m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    m_Mesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
     m_Material: {fileID: 2100000, guid: c51727f5e0d754066b58294a3b535ecd, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: b50da628195a64174a062b30e489c7e5, type: 2}
     m_ColorTubeMaterial: {fileID: 2100000, guid: 55e8b98187fd74af1b84963833741b20, type: 2}
     m_CoverMaterial: {fileID: 2100000, guid: 52caa5d697e3040d2ace808f4b197b7e, type: 2}
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.11999995, g: 0.11999995, b: 0.13999996, a: 1}
-  m_MysteryMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  m_MysteryMesh: {fileID: 5197013329869976131, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
   m_MysteryMaterial: {fileID: 2100000, guid: b4100b7c023f6469db66934344cfb501, type: 2}

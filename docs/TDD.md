@@ -1,10 +1,12 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.1
-**Date:** 2026-11-29
+**Version:** 1.2
+**Date:** 2026-12-01
 **Based on:** GDD v1.0
 **Status:** Complete — Ready for Workflow Planning
 
 > **v1.1 (2026-11-29):** Tube behavior moved from `TubeKind` branches into composed rule strategies (`IAccessRule`, `ILockRule`, `ISupplyRule`; see §8.2). Pals stay plain color data (`Pal` struct + `PalCatalog`).
+>
+> **v1.2 (2026-12-01):** The capsule placeholder is replaced by the ghost model `Assets/Art/Pals/Ghost/Ghost.fbx` (static mesh, one material slot; see §8.11).
 
 ---
 
@@ -349,7 +351,8 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 - `PlayState(hash)` → `animator.Play(hash, 0, Random.value)`; `animator.speed = Random.Range(IdleSpeedRange)`. Called on spawn, land, return and lock (GDD asynchrony rule).
 - Selection: sets the layer to `SelectedPal` (outline drawn by a URP Render Objects feature) and hover state; reverts on drop or land.
 - Animator: `cullingMode = CullUpdateTransforms`; Optimize Game Objects on the FBX.
-- Until art arrives: a capsule mesh placeholder with the same component layout and a placeholder controller (scale-bob idle clip).
+- Model: `Assets/Art/Pals/Ghost/Ghost.fbx`, one static mesh shared by every color and by Mystery (no rig, no animation, no imported materials). It sits on the `Visual/Mesh` child (`MeshFilter` + `MeshRenderer`) at rotation (90, 0, 0), uniform scale 17.5 and a small offset that centers it on the pivot, so it fills the same ~0.5-unit slot as the old capsule and faces the camera. Every `PalCatalog` entry and `MysteryMesh` point at this mesh; color comes only from the shared `Pal_<Color>` / `Pal_<Color>_Dimmed` / `Pal_Mystery` materials.
+- Animation is still the placeholder controller (scale-bob clips on `Visual`) until rigged art arrives.
 
 ### 8.12 TubeView
 - Parts: body (base + stretched middle + rim, height = capacity × SlotHeight), reserve badge, color symbol (glows while `count(boundColor) > 0`), cover cloth (lift anim), giver door + TMP counter (world-space TMP, shared font material) + checkmark.

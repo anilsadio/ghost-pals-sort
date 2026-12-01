@@ -277,7 +277,7 @@ Product will keep using it after the jam, so it must be easy to use.
 - **Pals:** 10 characters (concept has 6, 4 new needed). One color each, plus a distinct accessory/pose/gaze for colorblind support. Shared rig and shared animation clips: idle (motion set), hover/selected, land, sleep (completion), sleep-idle. Mystery silhouette variant.
 - **Tubes:** Tube mesh that scales cleanly from capacity 1 to 10. Reserve indicator base/badge. Color tube tint/symbol with glow. Covered tube cloth with symbol + lift animation. Pal Giver body with door, counter and checkmark.
 - **FX:** Selection outline + sparkle, Mystery reveal glow, landing puff, completion/sleep FX, win celebration.
-- **Placeholders:** Until art arrives, capsule/sphere Pals tinted per color and cylinder tubes, using the same prefab structure so final art drops in.
+- **Placeholders:** Until art arrives, cylinder tubes, using the same prefab structure so final art drops in. *(2026-12-01: Pals now use the ghost model, one mesh tinted per color through its material.)*
 - **Pending with Art:** Items 1–12 of the product GDD's "Decisions pending: art and animation" (character set, idle motion set, poses/gazes, hover look, travel arc/squash, stagger value, completion animation, locked look, reserve indicator, tube design, end screens).
 
 ## 9. Audio Design
