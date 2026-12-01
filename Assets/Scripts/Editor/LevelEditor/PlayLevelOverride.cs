@@ -7,7 +7,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         private const string k_Key = "GhostPalsSort.PlayLevelOverride";
 
-        public static void Play(LevelDefinition level, LevelListPanel list)
+        public static void Play(LevelDefinition level, RosterPanel list)
         {
             if (level == null || EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -17,7 +17,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             int index = list.IndexOf(level);
             if (index < 0)
             {
-                EditorUtility.DisplayDialog("Play this level", "This level is not in the LevelSequence. Add it to the sequence first.", "OK");
+                EditorUtility.DisplayDialog("Play this level", "This level is not in the roster. Add it to the roster first (left column).", "OK");
                 return;
             }
 

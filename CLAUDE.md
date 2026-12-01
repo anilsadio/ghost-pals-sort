@@ -51,7 +51,7 @@ Assets/
 - `GhostPalsSort.Config` → Logic
 - `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI
 - `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask
-- `GhostPalsSort.Editor` (Editor only) → Logic, Config, App
+- `GhostPalsSort.Editor` (Editor only) → Logic, Config, Presentation (shared `BoardLayout` fit), App
 - Tests: `GhostPalsSort.Logic.Tests`, `.Config.Tests`, `.Presentation.Tests` (EditMode), `.PlayMode.Tests`
 - Presentation never references App. Interfaces views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.
 

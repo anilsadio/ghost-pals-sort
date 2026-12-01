@@ -258,9 +258,10 @@ There is no main menu or level select. The app boots straight into the saved lev
 
 ### 7.4 Level Editor (Unity EditorWindow)
 Product will keep using it after the jam, so it must be easy to use.
-- Create/open/duplicate level assets. Ordered level list management.
-- Scene-style canvas with a phone safe-area frame (iPhone 9:19.5). Tubes are **dragged with the mouse** to any position. Snapping is optional (toggle).
-- Per tube: type (Target / Reserve / Pal Giver), capacity, Color tube color (optional), Covered required color (optional), contents bottom→top by clicking slots with a color brush, Mystery toggle per Pal, giver visible slots + queue editing.
+- Left column: the **Roster** (levels in play order; reorder with Up/Down, add, duplicate, remove) and **Not in roster** (test levels; add to roster or delete). *(2026-12-01)*
+- Scene-style canvas with a phone frame (iPhone 9:19.5) placed exactly as the game fits the board to the screen, HUD areas shaded. *(2026-12-01: frame follows the runtime fit)* Tubes are **dragged with the mouse** to any position. Snapping is optional (toggle).
+- Brush row: select, one brush per color (shown as a ghost with how many the level holds / target capacity) and an eraser. One click paints: an empty slot adds a ghost on top, a ghost is repainted; right-click removes a ghost. *(2026-12-01)*
+- Selecting a ghost shows only its states (color, a **Mystery** tick box, remove); selecting a tube shows only the tube's states: type (Target / Reserve / Pal Giver), position, capacity, Color tube color (optional), Covered required color (optional), giver queue. *(2026-12-01)*
 - Draggable **Extra tube spot** marker.
 - Level settings: target capacity, color count (derived), id/name.
 - **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4.

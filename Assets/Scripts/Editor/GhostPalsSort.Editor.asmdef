@@ -4,6 +4,7 @@
     "references": [
         "GhostPalsSort.Logic",
         "GhostPalsSort.Config",
+        "GhostPalsSort.Presentation",
         "GhostPalsSort.App"
     ],
     "includePlatforms": [

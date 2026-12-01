@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.2
+**Version:** 1.3
 **Date:** 2026-12-01
 **Based on:** GDD v1.0
 **Status:** Complete — Ready for Workflow Planning
@@ -7,6 +7,8 @@
 > **v1.1 (2026-11-29):** Tube behavior moved from `TubeKind` branches into composed rule strategies (`IAccessRule`, `ILockRule`, `ISupplyRule`; see §8.2). Pals stay plain color data (`Pal` struct + `PalCatalog`).
 >
 > **v1.2 (2026-12-01):** The capsule placeholder is replaced by the ghost model `Assets/Art/Pals/Ghost/Ghost.fbx` (static mesh, one material slot; see §8.11).
+>
+> **v1.3 (2026-12-01):** Level editor reworked into a roster desk: roster / not-in-roster list, brush row with an eraser, Mystery as a tick box in the ghost's states, phone frame from the runtime board fit (`BoardLayout.FitBoard`, shared with `BoardFitter`), separate ghost and tube states, ghost-shaped Pals on the board (§8.17).
 
 ---
 
@@ -386,12 +388,13 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 - The editor runs it on a background `Task` with a cancel token; Logic is thread-safe because the solver works on its own copy.
 
 ### 8.17 Level Editor (Editor assembly)
-- `LevelEditorWindow` (IMGUI + `Handles`):
-  - Left: level list from `LevelSequence` (create/duplicate/delete/reorder).
-  - Center: canvas with an iPhone 9:19.5 safe-area frame; tubes drawn to scale; **drag to move** (optional grid snap); the extra-tube spot marker is draggable.
-  - Right: inspector for the selected tube (kind, capacity, bound color, cover color, giver slots), slot painting with a color brush + Mystery toggle, and a giver queue list.
+- `LevelEditorWindow` (IMGUI + `Handles`), laid out like a roster desk:
+  - Left (`RosterPanel`): **Roster** = `LevelSequence` in play order (Up/Down reorder, add new, duplicate, remove from roster) and **Not in roster** = other `LevelDefinition` assets in `Assets/Data/Levels` (add to roster, delete asset).
+  - Right, top to bottom: level header (id, target capacity, add Tube/Reserve/Giver); `BrushPanel` (👆 select, ten color brushes drawn as ghosts with `count/target` tallies, 🧽 eraser); `SelectionPanel` ("States": **either** the selected ghost's states (color, ❓ Mystery tick box, remove) **or** the selected tube's states (kind, position, capacity, Color tube, Covered, giver queue), never both); the board; validation + solver.
+  - Board (`LevelCanvasDrawer`): the phone frame is the **runtime fit** (`RuntimeFrame`): `BoardLayout.FitBoard` (the same function `BoardFitter` uses) on the level's tubes, with the Game camera (ortho size 7, 9:19.5) and iPhone safe-area insets, mapped back into level space; HUD bands are shaded, the board scale is shown, and a dotted outline shows the refit after the Extra tube. Tubes to scale, Pals drawn as ghost silhouettes (`GhostGlyph`), hover preview of what a click does. One click on a ghost (or an empty slot's disc) applies the brush (empty slot = add on top, ghost = repaint / erase); a click anywhere else inside a tube selects the tube; right-click removes a ghost; drag moves a tube or the extra-tube spot (optional snap); the view fits the content when a level opens.
+  - All edits go through `LevelEdits` on the level's `SerializedObject`. Target tubes always use the level's target capacity; a giver's visible slots always equal its capacity.
 - Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode.
-- Edits go through `SerializedObject` / `Undo.RecordObject` so Unity undo works and assets are marked dirty.
+- Edits go through `SerializedObject` so Unity undo works; the window saves the level asset after each edit (not mid-drag).
 
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
@@ -546,7 +549,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `HudView`, `LevelCompletePopup`, `NoMovesPopup`, `DebugLevelNav`, `SafeAreaFitter` | Presentation | UI |
 | `SelectionFxView` | Presentation | Sparkle + outline layer |
 | `ComponentPool<T>`, `IPoolable` | Presentation | Pooling |
-| `LevelEditorWindow`, `LevelCanvasDrawer`, `PlayLevelOverride`, `PlayModeStartSceneSetter` | Editor | Level tooling |
+| `LevelEditorWindow`, `RosterPanel`, `BrushPanel`, `SelectionPanel`, `LevelCanvasDrawer`, `LevelEdits`, `GhostGlyph`, `PlayLevelOverride`, `PlayModeStartSceneSetter` | Editor | Level tooling |
 
 ## 17. Open Questions / Risks
 | Risk | Mitigation |

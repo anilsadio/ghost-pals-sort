@@ -16,7 +16,6 @@ namespace GhostPalsSort.Editor.LevelEditor
         public const int k_MaxTargetCapacity = 10;
         public const int k_MaxReserveCapacity = 3;
         public const int k_MaxGiverCapacity = 4;
-        public const int k_MaxGiverVisibleSlots = 4;
 
         private const string k_LayoutPath = "Assets/Data/Config/BoardLayoutConfig.asset";
         private const string k_CatalogPath = "Assets/Data/Config/PalCatalog.asset";
@@ -41,18 +40,17 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public SerializedObject LevelSO;
         public int SelectedTube = -1;
+        public int SelectedSlot = -1;
         public bool ExtraSpotSelected;
+        public BrushTool Tool = BrushTool.Paint;
         public PalColor BrushColor = PalColor.Red;
-        public bool BrushMystery;
-        public bool BrushErase;
-
-        public PalColor PaintColor => BrushErase ? PalColor.None : BrushColor;
         public bool SnapEnabled = true;
         public Vector2 Pan = new Vector2(0f, 180f);
         public float Zoom = 60f;
         public int Version;
         public int ContentVersion;
 
+        public BoardLayoutConfig Layout => m_Layout;
         public float SlotHeight { get; private set; } = 0.55f;
         public float TubeWidth { get; private set; } = 0.9f;
         public float BaseHeight { get; private set; } = 0.2f;
@@ -60,6 +58,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public int TubeCount => LevelSO == null ? 0 : LevelSO.FindProperty(k_TubesPath).arraySize;
         public int TargetCapacity => LevelSO == null ? k_MinTargetCapacity : LevelSO.FindProperty(k_TargetCapacityPath).intValue;
+        public bool HasSelectedTube => SelectedTube >= 0 && SelectedTube < TubeCount;
 
         public SerializedProperty GetTube(int index)
         {
@@ -95,12 +94,37 @@ namespace GhostPalsSort.Editor.LevelEditor
             return index >= 0 && index < s_FallbackTints.Length ? s_FallbackTints[index] : Color.magenta;
         }
 
+        public void SelectTube(int tubeIndex, int slot)
+        {
+            SelectedTube = tubeIndex;
+            SelectedSlot = tubeIndex >= 0 ? slot : -1;
+            ExtraSpotSelected = false;
+        }
+
+        public void ClearSelection()
+        {
+            SelectedTube = -1;
+            SelectedSlot = -1;
+            ExtraSpotSelected = false;
+        }
+
         public void ClampSelection()
         {
-            int count = TubeCount;
-            if (SelectedTube >= count)
+            if (SelectedTube >= TubeCount)
             {
-                SelectedTube = count - 1;
+                SelectedTube = TubeCount - 1;
+            }
+
+            if (!HasSelectedTube)
+            {
+                SelectedSlot = -1;
+                return;
+            }
+
+            int entries = LevelEdits.Entries(GetTube(SelectedTube)).arraySize;
+            if (SelectedSlot >= entries)
+            {
+                SelectedSlot = -1;
             }
         }
 

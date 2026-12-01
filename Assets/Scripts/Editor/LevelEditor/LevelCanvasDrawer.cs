@@ -1,9 +1,12 @@
+using System;
 using GhostPalsSort.Logic.Model;
 using UnityEditor;
 using UnityEngine;
 
 namespace GhostPalsSort.Editor.LevelEditor
 {
+    // The board: tubes at their level positions inside a phone frame. One click paints with the brush, a drag moves a
+    // tube (or the extra spot), right-click removes a ghost, right/middle-drag pans and the wheel zooms.
     public sealed class LevelCanvasDrawer
     {
         private const float k_FrameHeightUnits = 12f;
@@ -13,62 +16,128 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_MaxZoom = 200f;
         private const float k_DragThreshold = 4f;
         private const float k_ExtraMarkerRadius = 9f;
+        private const float k_LabelHeight = 16f;
+        private const float k_SlotHitRadius = 0.33f;
 
-        private static readonly Color s_BackgroundColor = new Color(0.16f, 0.16f, 0.18f);
-        private static readonly Color s_GridColor = new Color(1f, 1f, 1f, 0.06f);
-        private static readonly Color s_AxisColor = new Color(1f, 1f, 1f, 0.2f);
-        private static readonly Color s_FrameFill = new Color(0.22f, 0.22f, 0.26f);
-        private static readonly Color s_TargetBody = new Color(0.55f, 0.58f, 0.64f);
-        private static readonly Color s_ReserveBody = new Color(0.35f, 0.62f, 0.85f);
-        private static readonly Color s_GiverBody = new Color(0.65f, 0.45f, 0.8f);
-        private static readonly Color s_Selection = new Color(1f, 0.85f, 0.2f);
+        private static readonly Color s_Background = new Color(0.13f, 0.13f, 0.16f);
+        private static readonly Color s_Grid = new Color(1f, 1f, 1f, 0.035f);
+        private static readonly Color s_Axis = new Color(1f, 1f, 1f, 0.12f);
+        private static readonly Color s_FrameFill = new Color(0.27f, 0.25f, 0.45f);
+        private static readonly Color s_FrameEdge = new Color(1f, 1f, 1f, 0.35f);
+        private static readonly Color s_TargetGlass = new Color(0.62f, 0.72f, 0.95f, 0.28f);
+        private static readonly Color s_ReserveGlass = new Color(0.45f, 0.85f, 0.85f, 0.28f);
+        private static readonly Color s_GiverGlass = new Color(0.72f, 0.52f, 0.92f, 0.32f);
+        private static readonly Color s_TargetEdge = new Color(0.75f, 0.82f, 1f, 0.85f);
+        private static readonly Color s_ReserveEdge = new Color(0.5f, 0.95f, 0.95f, 0.9f);
+        private static readonly Color s_GiverEdge = new Color(0.85f, 0.65f, 1f, 0.9f);
+        private static readonly Color s_Base = new Color(0.1f, 0.1f, 0.14f, 0.9f);
+        private static readonly Color s_EmptySlot = new Color(1f, 1f, 1f, 0.08f);
+        private static readonly Color s_Selection = new Color(1f, 0.84f, 0.2f);
+        private static readonly Color s_Hover = new Color(1f, 1f, 1f, 0.75f);
+        private static readonly Color s_EraseHover = new Color(1f, 0.35f, 0.3f);
         private static readonly Color s_Extra = new Color(0.3f, 0.95f, 0.6f);
+        private static readonly Color s_Cloth = new Color(0.92f, 0.9f, 0.84f, 0.95f);
+        private static readonly Color s_HudBand = new Color(0f, 0f, 0f, 0.22f);
+        private static readonly Color s_ExtraFrame = new Color(0.3f, 0.95f, 0.6f, 0.6f);
 
-        private static GUIStyle s_CenteredLabel;
+        private static GUIStyle s_TubeLabel;
+        private static GUIStyle s_ClothLabel;
 
         private readonly LevelEditorState m_State;
+        private readonly Action m_Repaint;
+        private readonly RuntimeFrame m_Frame = new();
+        private readonly RuntimeFrame m_ExtraFrame = new();
 
         private bool m_Panning;
         private bool m_Dragging;
         private bool m_DragMoved;
-        private bool m_DragWasSelected;
         private bool m_DragIsExtra;
-        private int m_DragTube;
-        private int m_DragSlot;
+        private int m_DragTube = -1;
+        private int m_DragSlot = -1;
         private Vector2 m_DragStartMouse;
         private Vector2 m_DragStartBoardMouse;
         private Vector2 m_DragStartPosition;
+        private int m_HoverTube = -1;
+        private int m_HoverSlot = -1;
+        private bool m_FitPending = true;
 
-        public LevelCanvasDrawer(LevelEditorState state)
+        public LevelCanvasDrawer(LevelEditorState state, Action repaint)
         {
             m_State = state;
+            m_Repaint = repaint;
+        }
+
+        // Zooms and pans so the tubes and the extra spot fill the board (on the next draw, once its size is known).
+        public void FitToContent()
+        {
+            m_FitPending = true;
         }
 
         public void Draw(Rect rect)
         {
             EnsureStyles();
-            int controlId = GUIUtility.GetControlID(FocusType.Passive);
-            GUI.BeginGroup(rect);
-            var local = new Rect(0f, 0f, rect.width, rect.height);
-            if (Event.current.type == EventType.Repaint)
+            // Only on Repaint: during Layout the rect is a placeholder, not the board's real size.
+            if (m_FitPending && Event.current.type == EventType.Repaint && rect.width > 1f && rect.height > 1f)
             {
-                DrawScene(local);
+                m_FitPending = false;
+                Fit(rect.size);
             }
 
-            HandleEvents(local, controlId);
-            GUI.EndGroup();
+            int controlId = GUIUtility.GetControlID(FocusType.Passive);
+            GUI.BeginClip(rect);
+            var view = new Rect(0f, 0f, rect.width, rect.height);
+            if (Event.current.type == EventType.Repaint)
+            {
+                DrawScene(view);
+            }
+
+            HandleEvents(view, controlId);
+            GUI.EndClip();
         }
 
         private static void EnsureStyles()
         {
-            if (s_CenteredLabel != null)
+            if (s_TubeLabel != null)
             {
                 return;
             }
 
-            s_CenteredLabel = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
-            s_CenteredLabel.normal.textColor = Color.white;
+            s_TubeLabel = new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            s_TubeLabel.normal.textColor = new Color(1f, 1f, 1f, 0.8f);
+            s_ClothLabel = new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            s_ClothLabel.normal.textColor = new Color(0.25f, 0.22f, 0.2f);
         }
+
+        private void Fit(Vector2 size)
+        {
+            Vector2 spot = m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
+            float halfWidth = m_State.TubeWidth * 0.5f;
+            Vector2 min = new Vector2(spot.x - halfWidth, spot.y);
+            Vector2 max = new Vector2(spot.x + halfWidth, spot.y + m_State.TubeHeight(m_State.TargetCapacity));
+            for (int tubeIndex = 0; tubeIndex < m_State.TubeCount; tubeIndex++)
+            {
+                SerializedProperty tube = m_State.GetTube(tubeIndex);
+                Vector2 position = LevelEdits.Position(tube);
+                min = Vector2.Min(min, new Vector2(position.x - halfWidth, position.y));
+                max = Vector2.Max(max, new Vector2(position.x + halfWidth, position.y + m_State.TubeHeight(LevelEdits.Capacity(tube))));
+            }
+
+            if (m_Frame.Compute(m_State, false))
+            {
+                min = Vector2.Min(min, m_Frame.Screen.min);
+                max = Vector2.Max(max, m_Frame.Screen.max);
+            }
+
+            // Room for the labels above and below.
+            min.y -= 0.6f;
+            max.y += 0.6f;
+            Vector2 extent = Vector2.Max(max - min, new Vector2(1f, 1f));
+            m_State.Zoom = Mathf.Clamp(Mathf.Min(size.x * 0.85f / extent.x, size.y * 0.85f / extent.y), k_MinZoom, k_MaxZoom);
+            Vector2 center = (min + max) * 0.5f;
+            m_State.Pan = new Vector2(-center.x * m_State.Zoom, center.y * m_State.Zoom);
+        }
+
+        // --- Coordinates ---------------------------------------------------------------------------------------------
 
         private Vector2 ToCanvas(Vector2 board, Rect view)
         {
@@ -84,34 +153,35 @@ namespace GhostPalsSort.Editor.LevelEditor
                 -(canvas.y - view.height * 0.5f - m_State.Pan.y) / m_State.Zoom);
         }
 
-        private Rect BoardRectToCanvas(Vector2 baseCenter, int capacity, Rect view)
+        private Rect TubeRect(Vector2 baseCenter, int capacity, Rect view)
         {
             float height = m_State.TubeHeight(capacity);
             Vector2 topLeft = ToCanvas(new Vector2(baseCenter.x - m_State.TubeWidth * 0.5f, baseCenter.y + height), view);
             return new Rect(topLeft.x, topLeft.y, m_State.TubeWidth * m_State.Zoom, height * m_State.Zoom);
         }
 
-        private Vector2 SlotCenter(Vector2 baseCenter, int slot, Rect view)
+        private Rect SlotRect(Vector2 baseCenter, int slot, Rect view)
         {
-            return ToCanvas(new Vector2(baseCenter.x, baseCenter.y + m_State.BaseHeight + (slot + 0.5f) * m_State.SlotHeight), view);
+            Vector2 center = ToCanvas(new Vector2(baseCenter.x, baseCenter.y + m_State.BaseHeight + (slot + 0.5f) * m_State.SlotHeight), view);
+            float size = Mathf.Min(m_State.TubeWidth * 0.86f, m_State.SlotHeight * 0.98f) * m_State.Zoom;
+            return new Rect(center.x - size * 0.5f, center.y - size * 0.5f, size, size);
         }
 
-        private float SlotRadius()
-        {
-            return Mathf.Min(m_State.TubeWidth, m_State.SlotHeight) * 0.42f * m_State.Zoom;
-        }
+        // --- Drawing -------------------------------------------------------------------------------------------------
 
         private void DrawScene(Rect view)
         {
-            EditorGUI.DrawRect(view, s_BackgroundColor);
+            EditorGUI.DrawRect(view, s_Background);
             DrawGrid(view);
             DrawFrame(view);
             DrawExtraSpot(view);
-            int count = m_State.TubeCount;
-            for (int tubeIndex = 0; tubeIndex < count; tubeIndex++)
+            for (int tubeIndex = 0; tubeIndex < m_State.TubeCount; tubeIndex++)
             {
                 DrawTube(tubeIndex, view);
             }
+
+            GUI.Label(new Rect(8f, view.height - 18f, view.width - 16f, 16f),
+                "Wheel: zoom · right/middle-drag: pan · drag a tube to move it", EditorStyles.miniLabel);
         }
 
         private void DrawGrid(Rect view)
@@ -121,41 +191,76 @@ namespace GhostPalsSort.Editor.LevelEditor
             Handles.BeginGUI();
             for (int x = Mathf.FloorToInt(min.x); x <= Mathf.CeilToInt(max.x); x++)
             {
-                Handles.color = x == 0 ? s_AxisColor : s_GridColor;
-                Vector2 from = ToCanvas(new Vector2(x, min.y), view);
-                Vector2 to = ToCanvas(new Vector2(x, max.y), view);
-                Handles.DrawLine(from, to);
+                Handles.color = x == 0 ? s_Axis : s_Grid;
+                Handles.DrawLine(ToCanvas(new Vector2(x, min.y), view), ToCanvas(new Vector2(x, max.y), view));
             }
 
             for (int y = Mathf.FloorToInt(min.y); y <= Mathf.CeilToInt(max.y); y++)
             {
-                Handles.color = y == 0 ? s_AxisColor : s_GridColor;
-                Vector2 from = ToCanvas(new Vector2(min.x, y), view);
-                Vector2 to = ToCanvas(new Vector2(max.x, y), view);
-                Handles.DrawLine(from, to);
+                Handles.color = y == 0 ? s_Axis : s_Grid;
+                Handles.DrawLine(ToCanvas(new Vector2(min.x, y), view), ToCanvas(new Vector2(max.x, y), view));
             }
 
             Handles.EndGUI();
         }
 
+        // The phone screen as the game will show this board: BoardLayout.FitBoard, the same fit the runtime uses, mapped
+        // back into level space. The dotted outline is the refit after the Extra tube booster adds its tube.
         private void DrawFrame(Rect view)
+        {
+            if (!m_Frame.Compute(m_State, false))
+            {
+                DrawStaticFrame(view);
+                return;
+            }
+
+            Rect screen = BoardToCanvas(m_Frame.Screen, view);
+            float radius = Mathf.Min(screen.width, screen.height) * 0.08f;
+            Fill(screen, s_FrameFill, radius);
+            Fill(BoardToCanvas(m_Frame.HudTop, view), s_HudBand, 4f);
+            Fill(BoardToCanvas(m_Frame.HudBottom, view), s_HudBand, 4f);
+            GUI.Label(BoardToCanvas(m_Frame.HudTop, view), "HUD", EditorStyles.centeredGreyMiniLabel);
+            GUI.Label(BoardToCanvas(m_Frame.HudBottom, view), "HUD", EditorStyles.centeredGreyMiniLabel);
+            Frame(screen, s_FrameEdge, 2f, radius);
+            GUI.Label(new Rect(screen.x - 40f, screen.y - 18f, screen.width + 80f, 18f),
+                $"iPhone at runtime · board ×{m_Frame.Scale:0.00}", EditorStyles.centeredGreyMiniLabel);
+
+            if (m_ExtraFrame.Compute(m_State, true) && m_ExtraFrame.Screen != m_Frame.Screen)
+            {
+                Rect extra = BoardToCanvas(m_ExtraFrame.Screen, view);
+                Handles.BeginGUI();
+                Handles.color = s_ExtraFrame;
+                DrawDottedRect(extra);
+                Handles.EndGUI();
+                GUI.Label(new Rect(extra.x - 40f, extra.yMax + 2f, extra.width + 80f, 16f),
+                    $"after ➕ Extra · ×{m_ExtraFrame.Scale:0.00}", EditorStyles.centeredGreyMiniLabel);
+            }
+        }
+
+        private void DrawStaticFrame(Rect view)
         {
             float width = k_FrameHeightUnits * k_FrameAspect;
             Vector2 topLeft = ToCanvas(new Vector2(-width * 0.5f, k_FrameCenterY + k_FrameHeightUnits * 0.5f), view);
             var frame = new Rect(topLeft.x, topLeft.y, width * m_State.Zoom, k_FrameHeightUnits * m_State.Zoom);
-            Handles.BeginGUI();
-            Handles.DrawSolidRectangleWithOutline(frame, s_FrameFill, new Color(1f, 1f, 1f, 0.5f));
-            Handles.EndGUI();
-            GUI.Label(new Rect(frame.x, frame.y - 18f, frame.width, 18f), "iPhone 9:19.5 safe area", EditorStyles.centeredGreyMiniLabel);
+            float radius = Mathf.Min(frame.width, frame.height) * 0.08f;
+            Fill(frame, s_FrameFill, radius);
+            Frame(frame, s_FrameEdge, 2f, radius);
+            GUI.Label(new Rect(frame.x, frame.y - 18f, frame.width, 18f), "iPhone 9:19.5 (add tubes to see the runtime fit)", EditorStyles.centeredGreyMiniLabel);
+        }
+
+        private Rect BoardToCanvas(Rect board, Rect view)
+        {
+            Vector2 topLeft = ToCanvas(new Vector2(board.xMin, board.yMax), view);
+            return new Rect(topLeft.x, topLeft.y, board.width * m_State.Zoom, board.height * m_State.Zoom);
         }
 
         private void DrawExtraSpot(Rect view)
         {
             Vector2 spot = m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
-            Rect ghost = BoardRectToCanvas(spot, m_State.TargetCapacity, view);
+            Rect area = TubeRect(spot, m_State.TargetCapacity, view);
             Handles.BeginGUI();
             Handles.color = m_State.ExtraSpotSelected ? s_Selection : s_Extra;
-            DrawDottedRect(ghost);
+            DrawDottedRect(area);
             Vector2 marker = ToCanvas(spot, view);
             Vector3[] diamond =
             {
@@ -166,7 +271,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             };
             Handles.DrawSolidRectangleWithOutline(diamond, s_Extra, Color.white);
             Handles.EndGUI();
-            GUI.Label(new Rect(ghost.x - 10f, ghost.yMin - 16f, ghost.width + 20f, 16f), "EXTRA", EditorStyles.centeredGreyMiniLabel);
+            GUI.Label(new Rect(area.x - 20f, area.yMin - k_LabelHeight, area.width + 40f, k_LabelHeight), "➕ EXTRA", s_TubeLabel);
         }
 
         private static void DrawDottedRect(Rect rect)
@@ -180,132 +285,189 @@ namespace GhostPalsSort.Editor.LevelEditor
         private void DrawTube(int tubeIndex, Rect view)
         {
             SerializedProperty tube = m_State.GetTube(tubeIndex);
-            var kind = (TubeKind)tube.FindPropertyRelative("m_Kind").intValue;
-            int capacity = Mathf.Max(1, tube.FindPropertyRelative("m_Capacity").intValue);
-            Vector2 position = tube.FindPropertyRelative("m_Position").vector2Value;
-            Rect body = BoardRectToCanvas(position, capacity, view);
+            TubeKind kind = LevelEdits.Kind(tube);
+            int capacity = LevelEdits.Capacity(tube);
+            Vector2 position = LevelEdits.Position(tube);
+            Rect body = TubeRect(position, capacity, view);
+            float radius = body.width * 0.32f;
+            // A selected ghost is highlighted on its own; its tube is not selected then.
+            bool selected = tubeIndex == m_State.SelectedTube && m_State.SelectedSlot < 0;
 
-            EditorGUI.DrawRect(body, KindColor(kind));
-            DrawBands(tube, body);
-            DrawSlots(tube, kind, capacity, position, view);
-            DrawCover(tube, body);
-            if (kind == TubeKind.Giver)
+            Fill(body, Glass(kind), radius);
+            DrawBase(tube, body, radius);
+            Frame(body, Edge(kind), Mathf.Max(1.5f, m_State.Zoom * 0.03f), radius);
+            DrawSlots(tube, tubeIndex, capacity, position, view);
+            DrawCover(tube, body, radius);
+
+            if (selected)
             {
-                DrawGiverDoor(tube, body);
+                Frame(Grow(body, 4f), s_Selection, 3f, radius + 4f);
+            }
+            else if (tubeIndex == m_HoverTube)
+            {
+                Frame(Grow(body, 3f), new Color(1f, 1f, 1f, 0.35f), 2f, radius + 3f);
             }
 
-            if (tubeIndex == m_State.SelectedTube)
+            string title = TubeTitle(tube, kind);
+            if (title != null)
             {
-                Handles.BeginGUI();
-                Handles.DrawSolidRectangleWithOutline(body, Color.clear, s_Selection);
-                Handles.EndGUI();
+                GUI.Label(new Rect(body.x - 30f, body.yMin - k_LabelHeight - 2f, body.width + 60f, k_LabelHeight), title, s_TubeLabel);
             }
 
-            GUI.Label(new Rect(body.x, body.yMax + 1f, body.width, 16f), tubeIndex.ToString(), EditorStyles.centeredGreyMiniLabel);
+            GUI.Label(new Rect(body.x - 10f, body.yMax + 2f, body.width + 20f, k_LabelHeight), "#" + tubeIndex, s_TubeLabel);
         }
 
-        private static Color KindColor(TubeKind kind)
+        private static string TubeTitle(SerializedProperty tube, TubeKind kind)
+        {
+            switch (kind)
+            {
+                case TubeKind.Reserve:
+                    return "🅿️ Reserve";
+                case TubeKind.Giver:
+                    return "🎁 Giver ×" + tube.FindPropertyRelative(LevelEdits.k_GiverQueue).arraySize;
+                default:
+                    // A plain tube needs no title; a color tube says so (its color rings the glass).
+                    return (PalColor)tube.FindPropertyRelative(LevelEdits.k_BoundColor).intValue != PalColor.None ? "Color tube" : null;
+            }
+        }
+
+        private static Color Glass(TubeKind kind)
         {
             return kind switch
             {
-                TubeKind.Reserve => s_ReserveBody,
-                TubeKind.Giver => s_GiverBody,
-                _ => s_TargetBody
+                TubeKind.Reserve => s_ReserveGlass,
+                TubeKind.Giver => s_GiverGlass,
+                _ => s_TargetGlass
             };
         }
 
-        private void DrawBands(SerializedProperty tube, Rect body)
+        private static Color Edge(TubeKind kind)
         {
-            float baseHeight = m_State.BaseHeight * m_State.Zoom;
-            float rimHeight = m_State.RimHeight * m_State.Zoom;
-            EditorGUI.DrawRect(new Rect(body.x, body.yMax - baseHeight, body.width, baseHeight), new Color(0f, 0f, 0f, 0.35f));
-            EditorGUI.DrawRect(new Rect(body.x, body.y, body.width, rimHeight), new Color(1f, 1f, 1f, 0.25f));
-            var bound = (PalColor)tube.FindPropertyRelative("m_BoundColor").intValue;
+            return kind switch
+            {
+                TubeKind.Reserve => s_ReserveEdge,
+                TubeKind.Giver => s_GiverEdge,
+                _ => s_TargetEdge
+            };
+        }
+
+        private void DrawBase(SerializedProperty tube, Rect body, float radius)
+        {
+            float baseHeight = Mathf.Max(4f, m_State.BaseHeight * m_State.Zoom);
+            var baseRect = new Rect(body.x, body.yMax - baseHeight, body.width, baseHeight);
+            var bound = (PalColor)tube.FindPropertyRelative(LevelEdits.k_BoundColor).intValue;
+            Fill(baseRect, bound != PalColor.None ? m_State.GetTint(bound) : s_Base, Mathf.Min(radius, baseHeight * 0.5f));
             if (bound != PalColor.None)
             {
-                EditorGUI.DrawRect(new Rect(body.x, body.yMax - baseHeight, body.width, baseHeight), m_State.GetTint(bound));
+                // A color tube: its color also rings the glass.
+                Frame(body, m_State.GetTint(bound), 3f, radius);
             }
         }
 
-        private void DrawSlots(SerializedProperty tube, TubeKind kind, int capacity, Vector2 position, Rect view)
+        private void DrawSlots(SerializedProperty tube, int tubeIndex, int capacity, Vector2 position, Rect view)
         {
-            float radius = SlotRadius();
+            SerializedProperty entries = LevelEdits.Entries(tube);
+            int shown = LevelEdits.ShownCount(tube);
+            bool hoverHere = tubeIndex == m_HoverTube && m_HoverSlot >= 0;
             for (int slot = 0; slot < capacity; slot++)
             {
-                DrawDisc(SlotCenter(position, slot, view), radius, new Color(0f, 0f, 0f, 0.3f), false, PalColor.None);
-            }
-
-            if (kind == TubeKind.Giver)
-            {
-                SerializedProperty queue = tube.FindPropertyRelative("m_GiverQueue");
-                int visible = Mathf.Min(tube.FindPropertyRelative("m_GiverVisibleSlots").intValue, Mathf.Min(capacity, queue.arraySize));
-                for (int slot = 0; slot < visible; slot++)
+                Rect rect = SlotRect(position, slot, view);
+                if (slot >= shown)
                 {
-                    DrawEntry(queue.GetArrayElementAtIndex(slot), SlotCenter(position, slot, view), radius);
+                    Fill(Shrink(rect, rect.width * 0.18f), s_EmptySlot, rect.width * 0.32f);
+                    continue;
                 }
 
+                SerializedProperty entry = entries.GetArrayElementAtIndex(slot);
+                DrawPal(rect, entry, 1f);
+                if (tubeIndex == m_State.SelectedTube && slot == m_State.SelectedSlot)
+                {
+                    Frame(Grow(rect, 2f), s_Selection, 2.5f, rect.width * 0.3f);
+                }
+            }
+
+            if (!hoverHere)
+            {
                 return;
             }
 
-            SerializedProperty contents = tube.FindPropertyRelative("m_Contents");
-            int filled = Mathf.Min(capacity, contents.arraySize);
-            for (int slot = 0; slot < filled; slot++)
+            // Hover feedback: what a click would do.
+            if (m_HoverSlot < shown)
             {
-                DrawEntry(contents.GetArrayElementAtIndex(slot), SlotCenter(position, slot, view), radius);
+                Color ring = m_State.Tool == BrushTool.Erase ? s_EraseHover : s_Hover;
+                Frame(Grow(SlotRect(position, m_HoverSlot, view), 1f), ring, 2f, SlotRect(position, m_HoverSlot, view).width * 0.3f);
+            }
+            else if (m_State.Tool == BrushTool.Paint && LevelEdits.CanAdd(tube) && shown < capacity)
+            {
+                GhostGlyph.Draw(SlotRect(position, shown, view), m_State.GetTint(m_State.BrushColor), 0.45f);
             }
         }
 
-        private void DrawEntry(SerializedProperty entry, Vector2 center, float radius)
+        private void DrawPal(Rect rect, SerializedProperty entry, float alpha)
         {
-            var color = (PalColor)entry.FindPropertyRelative("m_Color").intValue;
-            bool mystery = entry.FindPropertyRelative("m_IsMystery").boolValue;
-            DrawDisc(center, radius, mystery ? new Color(0.5f, 0.5f, 0.5f) : m_State.GetTint(color), mystery, color);
-        }
-
-        private void DrawDisc(Vector2 center, float radius, Color fill, bool mystery, PalColor trueColor)
-        {
-            Handles.BeginGUI();
-            Handles.color = fill;
-            Handles.DrawSolidDisc(center, Vector3.forward, radius);
-            if (mystery)
+            PalColor color = LevelEdits.EntryColor(entry);
+            if (LevelEdits.EntryMystery(entry))
             {
-                Handles.color = m_State.GetTint(trueColor);
-                Handles.DrawWireDisc(center, Vector3.forward, radius, 3f);
+                GhostGlyph.DrawMystery(rect, m_State.GetTint(color), alpha);
             }
-
-            Handles.EndGUI();
-            if (mystery)
+            else
             {
-                GUI.Label(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), "?", s_CenteredLabel);
+                GhostGlyph.Draw(rect, m_State.GetTint(color), alpha);
             }
         }
 
-        private void DrawCover(SerializedProperty tube, Rect body)
+        private void DrawCover(SerializedProperty tube, Rect body, float radius)
         {
-            var cover = (PalColor)tube.FindPropertyRelative("m_CoverColor").intValue;
+            var cover = (PalColor)tube.FindPropertyRelative(LevelEdits.k_CoverColor).intValue;
             if (cover == PalColor.None)
             {
                 return;
             }
 
-            EditorGUI.DrawRect(body, new Color(0.9f, 0.9f, 0.85f, 0.85f));
-            float size = Mathf.Min(body.width * 0.6f, 26f);
-            EditorGUI.DrawRect(new Rect(body.center.x - size * 0.5f, body.center.y - size * 0.5f, size, size), m_State.GetTint(cover));
+            // Semi-transparent cloth so the Pals underneath stay editable.
+            Color cloth = s_Cloth;
+            cloth.a = 0.55f;
+            Fill(body, cloth, radius);
+            float size = Mathf.Min(body.width * 0.55f, 26f);
+            var chip = new Rect(body.center.x - size * 0.5f, body.y + 6f, size, size);
+            Fill(chip, m_State.GetTint(cover), size * 0.25f);
+            Frame(chip, new Color(0f, 0f, 0f, 0.5f), 1.5f, size * 0.25f);
+            GUI.Label(new Rect(body.x - 10f, chip.yMax + 1f, body.width + 20f, 14f), "covered", s_ClothLabel);
         }
 
-        private void DrawGiverDoor(SerializedProperty tube, Rect body)
+        private static void Fill(Rect rect, Color color, float radius)
         {
-            float doorHeight = m_State.RimHeight * m_State.Zoom + 6f;
-            EditorGUI.DrawRect(new Rect(body.x, body.y, body.width, doorHeight), new Color(0.25f, 0.15f, 0.35f));
-            int remaining = tube.FindPropertyRelative("m_GiverQueue").arraySize;
-            GUI.Label(new Rect(body.x, body.y - 16f, body.width, 16f), $"x{remaining}", EditorStyles.centeredGreyMiniLabel);
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, radius);
         }
+
+        private static void Frame(Rect rect, Color color, float width, float radius)
+        {
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, width, radius);
+        }
+
+        private static Rect Grow(Rect rect, float amount)
+        {
+            return new Rect(rect.x - amount, rect.y - amount, rect.width + amount * 2f, rect.height + amount * 2f);
+        }
+
+        private static Rect Shrink(Rect rect, float amount)
+        {
+            return Grow(rect, -amount);
+        }
+
+        // --- Input ---------------------------------------------------------------------------------------------------
 
         private void HandleEvents(Rect view, int controlId)
         {
             Event current = Event.current;
             switch (current.type)
             {
+                case EventType.MouseMove:
+                    UpdateHover(current.mousePosition, view);
+                    break;
+                case EventType.MouseLeaveWindow:
+                    SetHover(-1, -1);
+                    break;
                 case EventType.ScrollWheel when view.Contains(current.mousePosition):
                     Zoom(current, view);
                     break;
@@ -321,6 +483,30 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
         }
 
+        private void UpdateHover(Vector2 mouse, Rect view)
+        {
+            if (!view.Contains(mouse))
+            {
+                SetHover(-1, -1);
+                return;
+            }
+
+            int tubeIndex = FindTubeAt(mouse, view);
+            SetHover(tubeIndex, tubeIndex >= 0 ? FindSlotAt(m_State.GetTube(tubeIndex), mouse, view) : -1);
+        }
+
+        private void SetHover(int tubeIndex, int slot)
+        {
+            if (tubeIndex == m_HoverTube && slot == m_HoverSlot)
+            {
+                return;
+            }
+
+            m_HoverTube = tubeIndex;
+            m_HoverSlot = slot;
+            m_Repaint();
+        }
+
         private void Zoom(Event current, Rect view)
         {
             Vector2 before = ToBoard(current.mousePosition, view);
@@ -328,60 +514,121 @@ namespace GhostPalsSort.Editor.LevelEditor
             Vector2 after = ToBoard(current.mousePosition, view);
             m_State.Pan += new Vector2(after.x - before.x, before.y - after.y) * m_State.Zoom;
             current.Use();
-            GUI.changed = true;
+            m_Repaint();
         }
 
         private void OnMouseDown(Event current, Rect view, int controlId)
         {
-            GUIUtility.hotControl = controlId;
             m_DragStartMouse = current.mousePosition;
+            int tubeIndex = FindTubeAt(current.mousePosition, view);
+            int slot = tubeIndex >= 0 ? FindSlotAt(m_State.GetTube(tubeIndex), current.mousePosition, view) : -1;
+
+            if (current.button == 1 && tubeIndex >= 0 && slot >= 0 && slot < LevelEdits.ShownCount(m_State.GetTube(tubeIndex)))
+            {
+                // Right-click a ghost: remove it.
+                LevelEdits.RemoveEntry(m_State, tubeIndex, slot);
+                m_State.SelectTube(tubeIndex, -1);
+                current.Use();
+                m_Repaint();
+                return;
+            }
+
+            GUIUtility.hotControl = controlId;
+            current.Use();
             if (current.button != 0 || current.alt)
             {
                 m_Panning = true;
                 m_Dragging = false;
-                current.Use();
                 return;
             }
 
             m_Panning = false;
             m_Dragging = true;
             m_DragMoved = false;
-            m_DragSlot = -1;
-            m_DragStartBoardMouse = ToBoard(current.mousePosition, view);
-            SelectAt(current.mousePosition, view);
-            current.Use();
-        }
-
-        private void SelectAt(Vector2 mouse, Rect view)
-        {
-            m_DragWasSelected = false;
             m_DragIsExtra = false;
-            m_DragTube = -1;
-            int tubeIndex = FindTubeAt(mouse, view);
+            m_DragTube = tubeIndex;
+            m_DragSlot = slot;
+            m_DragStartBoardMouse = ToBoard(current.mousePosition, view);
             if (tubeIndex >= 0)
             {
-                m_DragWasSelected = m_State.SelectedTube == tubeIndex;
-                m_DragTube = tubeIndex;
-                m_State.SelectedTube = tubeIndex;
-                m_State.ExtraSpotSelected = false;
-                SerializedProperty tube = m_State.GetTube(tubeIndex);
-                m_DragStartPosition = tube.FindPropertyRelative("m_Position").vector2Value;
-                m_DragSlot = FindSlotAt(tube, mouse, view);
+                m_DragStartPosition = LevelEdits.Position(m_State.GetTube(tubeIndex));
                 return;
             }
 
-            if (HitExtra(mouse, view))
+            if (HitExtra(current.mousePosition, view))
             {
                 m_DragIsExtra = true;
-                m_State.SelectedTube = -1;
+                m_State.ClearSelection();
                 m_State.ExtraSpotSelected = true;
                 m_DragStartPosition = m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
                 return;
             }
 
-            m_State.SelectedTube = -1;
-            m_State.ExtraSpotSelected = false;
+            m_State.ClearSelection();
             m_Dragging = false;
+            m_Repaint();
+        }
+
+        private void OnMouseDrag(Event current, Rect view)
+        {
+            current.Use();
+            if (m_Panning)
+            {
+                m_State.Pan += current.delta;
+                m_Repaint();
+                return;
+            }
+
+            if (!m_Dragging || (m_DragTube < 0 && !m_DragIsExtra))
+            {
+                return;
+            }
+
+            if (!m_DragMoved && Vector2.Distance(current.mousePosition, m_DragStartMouse) < k_DragThreshold)
+            {
+                return;
+            }
+
+            if (!m_DragMoved && m_DragTube >= 0)
+            {
+                m_State.SelectTube(m_DragTube, -1);
+            }
+
+            m_DragMoved = true;
+            Vector2 target = LevelEdits.SnapIfNeeded(m_State, m_DragStartPosition + (ToBoard(current.mousePosition, view) - m_DragStartBoardMouse));
+            SerializedProperty property = m_DragIsExtra
+                ? m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath)
+                : m_State.GetTube(m_DragTube).FindPropertyRelative(LevelEdits.k_Position);
+            LevelEdits.SetPosition(m_State, property, target);
+            m_Repaint();
+        }
+
+        private void OnMouseUp(Event current)
+        {
+            GUIUtility.hotControl = 0;
+            bool click = m_Dragging && !m_DragMoved && !m_DragIsExtra && m_DragTube >= 0;
+            m_Dragging = false;
+            m_Panning = false;
+            current.Use();
+            if (click)
+            {
+                ClickTube(m_DragTube, m_DragSlot);
+            }
+
+            m_Repaint();
+        }
+
+        private void ClickTube(int tubeIndex, int slot)
+        {
+            if (slot < 0)
+            {
+                // The rim or the base: just select the tube.
+                m_State.SelectTube(tubeIndex, -1);
+                return;
+            }
+
+            m_State.SelectTube(tubeIndex, -1);
+            m_State.SelectedSlot = LevelEdits.ApplyBrushToSlot(m_State, tubeIndex, slot);
         }
 
         private int FindTubeAt(Vector2 mouse, Rect view)
@@ -389,9 +636,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             for (int tubeIndex = m_State.TubeCount - 1; tubeIndex >= 0; tubeIndex--)
             {
                 SerializedProperty tube = m_State.GetTube(tubeIndex);
-                int capacity = Mathf.Max(1, tube.FindPropertyRelative("m_Capacity").intValue);
-                Rect body = BoardRectToCanvas(tube.FindPropertyRelative("m_Position").vector2Value, capacity, view);
-                if (body.Contains(mouse))
+                if (Grow(TubeRect(LevelEdits.Position(tube), LevelEdits.Capacity(tube), view), 3f).Contains(mouse))
                 {
                     return tubeIndex;
                 }
@@ -400,15 +645,15 @@ namespace GhostPalsSort.Editor.LevelEditor
             return -1;
         }
 
+        // Only the ghost's body (or the empty slot's disc) counts as a slot; anywhere else inside the tube selects the tube.
         private int FindSlotAt(SerializedProperty tube, Vector2 mouse, Rect view)
         {
-            int capacity = Mathf.Max(1, tube.FindPropertyRelative("m_Capacity").intValue);
-            Vector2 position = tube.FindPropertyRelative("m_Position").vector2Value;
-            float reach = m_State.SlotHeight * 0.5f * m_State.Zoom;
+            Vector2 position = LevelEdits.Position(tube);
+            int capacity = LevelEdits.Capacity(tube);
             for (int slot = 0; slot < capacity; slot++)
             {
-                Vector2 center = SlotCenter(position, slot, view);
-                if (Mathf.Abs(mouse.y - center.y) <= reach)
+                Rect rect = SlotRect(position, slot, view);
+                if (Vector2.Distance(mouse, rect.center) <= rect.width * k_SlotHitRadius)
                 {
                     return slot;
                 }
@@ -420,74 +665,8 @@ namespace GhostPalsSort.Editor.LevelEditor
         private bool HitExtra(Vector2 mouse, Rect view)
         {
             Vector2 spot = m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
-            Rect ghost = BoardRectToCanvas(spot, m_State.TargetCapacity, view);
-            return ghost.Contains(mouse) || Vector2.Distance(ToCanvas(spot, view), mouse) <= k_ExtraMarkerRadius * 1.5f;
-        }
-
-        private void OnMouseDrag(Event current, Rect view)
-        {
-            if (m_Panning)
-            {
-                m_State.Pan += current.delta;
-                current.Use();
-                return;
-            }
-
-            if (!m_Dragging)
-            {
-                return;
-            }
-
-            if (!m_DragMoved && Vector2.Distance(current.mousePosition, m_DragStartMouse) < k_DragThreshold)
-            {
-                return;
-            }
-
-            m_DragMoved = true;
-            Vector2 target = m_DragStartPosition + (ToBoard(current.mousePosition, view) - m_DragStartBoardMouse);
-            target = TubeInspectorPanel.SnapIfNeeded(m_State, target);
-            ApplyPosition(target);
-            current.Use();
-        }
-
-        private void ApplyPosition(Vector2 target)
-        {
-            SerializedProperty property = m_DragIsExtra
-                ? m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath)
-                : m_State.GetTube(m_DragTube).FindPropertyRelative("m_Position");
-            if (property.vector2Value == target)
-            {
-                return;
-            }
-
-            property.vector2Value = target;
-            m_State.LevelSO.ApplyModifiedProperties();
-            m_State.MarkModified(false);
-        }
-
-        private void OnMouseUp(Event current)
-        {
-            GUIUtility.hotControl = 0;
-            bool paint = m_Dragging && !m_DragMoved && m_DragWasSelected && m_DragSlot >= 0 && !m_DragIsExtra && m_DragTube >= 0;
-            m_Dragging = false;
-            m_Panning = false;
-            if (paint)
-            {
-                PaintFromBrush();
-            }
-
-            current.Use();
-        }
-
-        private void PaintFromBrush()
-        {
-            SerializedProperty tube = m_State.GetTube(m_DragTube);
-            if ((TubeKind)tube.FindPropertyRelative("m_Kind").intValue == TubeKind.Giver)
-            {
-                return;
-            }
-
-            TubeInspectorPanel.PaintSlot(m_State, m_DragTube, m_DragSlot, m_State.PaintColor, m_State.BrushMystery && !m_State.BrushErase);
+            return TubeRect(spot, m_State.TargetCapacity, view).Contains(mouse)
+                || Vector2.Distance(ToCanvas(spot, view), mouse) <= k_ExtraMarkerRadius * 1.5f;
         }
     }
 }

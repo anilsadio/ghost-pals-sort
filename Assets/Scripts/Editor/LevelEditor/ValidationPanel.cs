@@ -17,7 +17,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_SidePanelWidth = 280f;
 
         private readonly LevelEditorState m_State;
-        private readonly LevelListPanel m_List;
+        private readonly RosterPanel m_List;
 
         private ValidationReport m_Report;
         private string m_Error;
@@ -27,7 +27,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private readonly Stopwatch m_SolveClock = new();
         private Vector2 m_Scroll;
 
-        public ValidationPanel(LevelEditorState state, LevelListPanel list)
+        public ValidationPanel(LevelEditorState state, RosterPanel list)
         {
             m_State = state;
             m_List = list;
@@ -171,8 +171,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             string tube = issue.TubeIndex >= 0 ? $"Tube {issue.TubeIndex}: " : string.Empty;
             if (GUILayout.Button($"{tube}{issue.Message}", EditorStyles.helpBox) && issue.TubeIndex >= 0 && issue.TubeIndex < m_State.TubeCount)
             {
-                m_State.SelectedTube = issue.TubeIndex;
-                m_State.ExtraSpotSelected = false;
+                m_State.SelectTube(issue.TubeIndex, -1);
             }
         }
 
