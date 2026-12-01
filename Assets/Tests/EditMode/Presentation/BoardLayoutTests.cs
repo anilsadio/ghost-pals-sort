@@ -258,5 +258,52 @@ namespace GhostPalsSort.Presentation.Tests
 
             Assert.That((fit.Scale, fit.Offset), Is.EqualTo((1f, Vector2.zero)));
         }
+    
+        // FitBoard
+
+        [Test]
+        public void FitBoard_SmallBoard_CapsAtMaxBoardScale()
+        {
+            Rect board = new Rect(-0.5f, 0f, 1f, 1f);
+
+            FitResult fit = BoardLayout.FitBoard(board, SafeRect(9f / 16f), 0f, 0f, 0f, 0.5f);
+
+            Assert.That(fit.Scale, Is.EqualTo(BoardLayout.k_MaxBoardScale).Within(k_Eps));
+        }
+
+        [Test]
+        public void FitBoard_WideBoard_FitsInsideSidePadding()
+        {
+            Rect safe = SafeRect(9f / 16f);
+            Rect board = new Rect(-10f, 0f, 20f, 2f);
+            const float k_Padding = 0.5f;
+
+            FitResult fit = BoardLayout.FitBoard(board, safe, k_Padding, 0f, 0f, 0.01f);
+
+            Assert.That(board.width * fit.Scale, Is.EqualTo(safe.width - 2f * k_Padding).Within(k_Eps));
+        }
+
+        [Test]
+        public void FitBoard_HugeBoard_FloorsAtMinScale()
+        {
+            Rect board = new Rect(-50f, 0f, 100f, 2f);
+
+            FitResult fit = BoardLayout.FitBoard(board, SafeRect(9f / 16f), 0f, 0f, 0f, 0.5f);
+
+            Assert.That(fit.Scale, Is.EqualTo(0.5f).Within(k_Eps));
+        }
+
+        [Test]
+        public void FitBoard_FlooredBoard_StaysCenteredBetweenHudBands()
+        {
+            Rect safe = SafeRect(9f / 16f);
+            Rect board = new Rect(-50f, 3f, 100f, 2f);
+
+            FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0.1f, 0.2f, 0.5f);
+
+            float availableCenterY = safe.yMin + safe.height * 0.2f + safe.height * 0.7f * 0.5f;
+            Vector2 boardCenter = fit.Offset + board.center * fit.Scale;
+            Assert.That(Vector2.Distance(boardCenter, new Vector2(safe.center.x, availableCenterY)), Is.LessThan(k_Eps));
+        }
     }
 }

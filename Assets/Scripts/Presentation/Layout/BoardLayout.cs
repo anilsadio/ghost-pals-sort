@@ -5,6 +5,34 @@ namespace GhostPalsSort.Presentation.Layout
 {
     public static class BoardLayout
     {
+        // The board never grows past this, however few tubes there are.
+        public const float k_MaxBoardScale = 1.25f;
+
+        // Room above every tube for a lifted Pal, in slots.
+        public const float k_HoverHeadroomSlots = 1.5f;
+
+        public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight)
+        {
+            return new LayoutMetrics(tubeWidth, slotHeight, baseHeight, rimHeight, slotHeight * k_HoverHeadroomSlots);
+        }
+
+        // The runtime board fit: side padding inside the safe area, HUD bands as fractions of its height, capped at
+        // k_MaxBoardScale and floored at minScale (a floored board stays centered where the unfloored one would be).
+        // Shared by BoardFitter and the level editor so the editor shows exactly what the game does.
+        public static FitResult FitBoard(Rect boardBounds, Rect safeWorldRect, float sidePadding, float hudTopFraction,
+            float hudBottomFraction, float minScale)
+        {
+            Rect padded = Rect.MinMaxRect(safeWorldRect.xMin + sidePadding, safeWorldRect.yMin,
+                safeWorldRect.xMax - sidePadding, safeWorldRect.yMax);
+            float hudTop = padded.height * hudTopFraction;
+            float hudBottom = padded.height * hudBottomFraction;
+            FitResult fit = Fit(boardBounds, padded, hudTop, hudBottom, k_MaxBoardScale);
+            float scale = Mathf.Max(fit.Scale, minScale);
+            Vector2 center = boardBounds.center;
+            Vector2 safeCenter = fit.Offset + center * fit.Scale;
+            return new FitResult(scale, safeCenter - center * scale);
+        }
+
         public static float TubeHeight(int capacity, float slotHeight, float baseHeight, float rimHeight)
         {
             return baseHeight + Mathf.Max(0, capacity) * slotHeight + rimHeight;

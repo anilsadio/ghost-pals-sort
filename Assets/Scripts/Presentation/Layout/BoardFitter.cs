@@ -9,8 +9,6 @@ namespace GhostPalsSort.Presentation.Layout
     public sealed class BoardFitter : MonoBehaviour
     {
         private const int k_MaxTubes = 32;
-        private const float k_MaxScale = 1.25f;
-        private const float k_HoverHeadroomSlots = 1.5f;
 
         [SerializeField] private Transform m_BoardRoot;
         [SerializeField] private Camera m_Camera;
@@ -98,30 +96,16 @@ namespace GhostPalsSort.Presentation.Layout
                 m_Capacities[tubeId] = m_Board.GetCapacity(tubeId);
             }
 
-            LayoutMetrics metrics = BuildMetrics();
+            LayoutMetrics metrics = BoardLayout.Metrics(m_Layout.TubeWidth, m_Layout.SlotHeight, m_Layout.TubeBaseHeight, m_Layout.TubeRimHeight);
             Rect bounds = BoardLayout.BoardBounds(
                 new System.ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new System.ReadOnlySpan<int>(m_Capacities, 0, count),
                 metrics);
 
-            Rect safeWorld = GetSafeWorldRect();
-            float hudTop = safeWorld.height * m_Layout.HudTopMarginFraction;
-            float hudBottom = safeWorld.height * m_Layout.HudBottomMarginFraction;
-            FitResult fit = BoardLayout.Fit(bounds, safeWorld, hudTop, hudBottom, k_MaxScale);
-            scale = Mathf.Max(fit.Scale, m_Layout.MinBoardScale);
-            Vector2 center = bounds.center;
-            Vector2 safeCenter = fit.Offset + center * fit.Scale;
-            offset = safeCenter - center * scale;
-        }
-
-        private LayoutMetrics BuildMetrics()
-        {
-            return new LayoutMetrics(
-                m_Layout.TubeWidth,
-                m_Layout.SlotHeight,
-                m_Layout.TubeBaseHeight,
-                m_Layout.TubeRimHeight,
-                m_Layout.SlotHeight * k_HoverHeadroomSlots);
+            FitResult fit = BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
+                m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale);
+            scale = fit.Scale;
+            offset = fit.Offset;
         }
 
         private Rect GetSafeWorldRect()
@@ -131,7 +115,7 @@ namespace GhostPalsSort.Presentation.Layout
             float screenHeight = Mathf.Max(1f, Screen.height);
             Vector3 min = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMin / screenWidth, safe.yMin / screenHeight, 0f));
             Vector3 max = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMax / screenWidth, safe.yMax / screenHeight, 0f));
-            return Rect.MinMaxRect(min.x + m_Layout.SidePadding, min.y, max.x - m_Layout.SidePadding, max.y);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private void ReleaseBlock()
