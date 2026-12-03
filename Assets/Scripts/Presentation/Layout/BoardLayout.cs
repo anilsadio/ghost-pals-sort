@@ -6,7 +6,7 @@ namespace GhostPalsSort.Presentation.Layout
     public static class BoardLayout
     {
         // Fallback cap when no BoardLayoutConfig is at hand; the game uses BoardLayoutConfig.MaxBoardScale.
-        public const float k_DefaultMaxBoardScale = 1.6f;
+        public const float k_DefaultMaxBoardScale = 1.35f;
 
         // Room above every tube for a lifted Pal, in slots.
         public const float k_HoverHeadroomSlots = 1.5f;

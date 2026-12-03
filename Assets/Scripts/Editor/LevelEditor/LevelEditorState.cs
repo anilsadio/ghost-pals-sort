@@ -52,7 +52,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public BoardLayoutConfig Layout => m_Layout;
         public float SlotHeight { get; private set; } = 0.55f;
-        public float TubeWidth { get; private set; } = 0.9f;
+        public float TubeWidth { get; private set; } = 0.612f;
         public float BaseHeight { get; private set; } = 0.2f;
         public float RimHeight { get; private set; } = 0.15f;
 
