@@ -480,7 +480,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 - **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
 - **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework.
 - **Running PlayMode tests:** the editor's play-mode start scene is Boot (`PlayModeStartSceneSetter`), which would replace the test runner's init scene. Run PlayMode tests via *GhostPalsSort → Run PlayMode Tests* (`Assets/Tests/Tooling/Editor/TestResultsFileWriter.cs`): it clears the start scene for the run, restores it afterwards and writes a summary to `Temp/test-results.txt`.
-- **Selection outline:** URP Render Objects feature "SelectedOutline" on `URP_Renderer` draws the `SelectedPal` layer with `Outline.mat` (`GhostPalsSort/Outline`, inverted hull). Selection sparkle: `SelectionFxView` + one scene ParticleSystem.
+- **Selection outline:** URP Render Objects feature "SelectedOutline" on `URP_Renderer` draws the `SelectedPal` layer with `Outline.mat` (`GhostPalsSort/Outline`, inverted hull extruded in world units, so the imported mesh scale does not change the width). Selection sparkle: `SelectionFxView` plays one copy of the scene ParticleSystem per lifted Pal (copies made on demand and reused).
 - **Release builds:** `Editor/Build/StripDebugCanvas` removes `Canvas_Debug` from non-development builds.
 
 ## 15. Design Patterns Summary

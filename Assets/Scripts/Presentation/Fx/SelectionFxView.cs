@@ -1,11 +1,15 @@
+using System.Collections.Generic;
 using GhostPalsSort.Presentation.Tube;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Fx
 {
+    // One sparkle per lifted Pal. m_Sparkle is the first one and the template; copies are made on demand and reused.
     public sealed class SelectionFxView : MonoBehaviour
     {
         [SerializeField] private ParticleSystem m_Sparkle;
+
+        private readonly List<ParticleSystem> m_Sparkles = new List<ParticleSystem>();
 
         public void ShowAt(TubeView tube, int groupCount)
         {
@@ -14,23 +18,44 @@ namespace GhostPalsSort.Presentation.Fx
                 return;
             }
 
-            float centerIndex = Mathf.Max(0, groupCount - 1) * 0.5f;
-            Vector3 hover = tube.GetHoverLocalPosition(0);
-            Vector3 stacked = tube.GetHoverLocalPosition(1);
-            Vector3 local = Vector3.LerpUnclamped(hover, stacked, centerIndex);
-            Transform target = m_Sparkle.transform;
-            target.position = tube.PalAnchor.TransformPoint(local);
-            m_Sparkle.Play(true);
+            EnsureSparkles(groupCount);
+            for (int index = 0; index < m_Sparkles.Count; index++)
+            {
+                ParticleSystem sparkle = m_Sparkles[index];
+                if (index >= groupCount)
+                {
+                    sparkle.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    continue;
+                }
+
+                sparkle.transform.position = tube.PalAnchor.TransformPoint(tube.GetHoverLocalPosition(index));
+                sparkle.Play(true);
+            }
         }
 
         public void Hide()
         {
-            if (m_Sparkle == null)
+            for (int index = 0; index < m_Sparkles.Count; index++)
             {
-                return;
+                m_Sparkles[index].Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
+        private void EnsureSparkles(int count)
+        {
+            if (m_Sparkles.Count == 0)
+            {
+                m_Sparkles.Add(m_Sparkle);
             }
 
-            m_Sparkle.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            Transform parent = m_Sparkle.transform.parent;
+            while (m_Sparkles.Count < count)
+            {
+                ParticleSystem copy = Instantiate(m_Sparkle, parent);
+                copy.name = m_Sparkle.name + " " + m_Sparkles.Count;
+                copy.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                m_Sparkles.Add(copy);
+            }
         }
     }
 }
