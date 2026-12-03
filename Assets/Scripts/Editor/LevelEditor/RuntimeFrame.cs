@@ -78,7 +78,9 @@ namespace GhostPalsSort.Editor.LevelEditor
             FitResult fit = BoardLayout.FitBoard(bounds, safeWorld,
                 layout != null ? layout.SidePadding : k_DefaultSidePadding,
                 hudTopFraction, hudBottomFraction,
-                layout != null ? layout.MinBoardScale : k_DefaultMinScale);
+                layout != null ? layout.MinBoardScale : k_DefaultMinScale,
+                layout != null ? layout.MaxBoardScale : BoardLayout.k_DefaultMaxBoardScale,
+                metrics.HoverHeadroom);
 
             Scale = fit.Scale;
             Screen = ToBoard(screenWorld, fit);

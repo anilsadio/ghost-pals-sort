@@ -103,7 +103,8 @@ namespace GhostPalsSort.Presentation.Layout
                 metrics);
 
             FitResult fit = BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
-                m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale);
+                m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale, m_Layout.MaxBoardScale,
+                metrics.HoverHeadroom);
             scale = fit.Scale;
             offset = fit.Offset;
         }

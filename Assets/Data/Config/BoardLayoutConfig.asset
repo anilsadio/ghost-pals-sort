@@ -20,4 +20,5 @@ MonoBehaviour:
   m_HudTopMarginFraction: 0.12
   m_HudBottomMarginFraction: 0.12
   m_MinBoardScale: 0.5
+  m_MaxBoardScale: 1.6
   m_SidePadding: 0.35

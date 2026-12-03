@@ -13,6 +13,8 @@ namespace GhostPalsSort.Config
         [SerializeField, Range(0f, 0.5f)] private float m_HudTopMarginFraction = 0.12f;
         [SerializeField, Range(0f, 0.5f)] private float m_HudBottomMarginFraction = 0.12f;
         [SerializeField, Range(0.05f, 1f)] private float m_MinBoardScale = 0.5f;
+        // Cap for boards with few tubes, so an early level is not blown up to fill the screen.
+        [SerializeField, Range(1f, 3f)] private float m_MaxBoardScale = 1.6f;
 
         [SerializeField, Min(0f)] private float m_SidePadding = 0.35f;
 
@@ -25,5 +27,6 @@ namespace GhostPalsSort.Config
         public float HudTopMarginFraction => m_HudTopMarginFraction;
         public float HudBottomMarginFraction => m_HudBottomMarginFraction;
         public float MinBoardScale => m_MinBoardScale;
+        public float MaxBoardScale => m_MaxBoardScale;
     }
 }

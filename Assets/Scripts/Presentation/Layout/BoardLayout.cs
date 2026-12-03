@@ -5,8 +5,8 @@ namespace GhostPalsSort.Presentation.Layout
 {
     public static class BoardLayout
     {
-        // The board never grows past this, however few tubes there are.
-        public const float k_MaxBoardScale = 1.25f;
+        // Fallback cap when no BoardLayoutConfig is at hand; the game uses BoardLayoutConfig.MaxBoardScale.
+        public const float k_DefaultMaxBoardScale = 1.6f;
 
         // Room above every tube for a lifted Pal, in slots.
         public const float k_HoverHeadroomSlots = 1.5f;
@@ -17,20 +17,35 @@ namespace GhostPalsSort.Presentation.Layout
         }
 
         // The runtime board fit: side padding inside the safe area, HUD bands as fractions of its height, capped at
-        // k_MaxBoardScale and floored at minScale (a floored board stays centered where the unfloored one would be).
+        // maxScale and floored at minScale (a floored board stays centered where the unfloored one would be).
+        // boardBounds includes topHeadroom (room for a lifted Pal above the tallest tube): it counts for the scale,
+        // but the tubes themselves are what gets centered, unless that would push the headroom into the top HUD band.
         // Shared by BoardFitter and the level editor so the editor shows exactly what the game does.
         public static FitResult FitBoard(Rect boardBounds, Rect safeWorldRect, float sidePadding, float hudTopFraction,
-            float hudBottomFraction, float minScale)
+            float hudBottomFraction, float minScale, float maxScale, float topHeadroom = 0f)
         {
             Rect padded = Rect.MinMaxRect(safeWorldRect.xMin + sidePadding, safeWorldRect.yMin,
                 safeWorldRect.xMax - sidePadding, safeWorldRect.yMax);
             float hudTop = padded.height * hudTopFraction;
             float hudBottom = padded.height * hudBottomFraction;
-            FitResult fit = Fit(boardBounds, padded, hudTop, hudBottom, k_MaxBoardScale);
-            float scale = Mathf.Max(fit.Scale, minScale);
-            Vector2 center = boardBounds.center;
-            Vector2 safeCenter = fit.Offset + center * fit.Scale;
-            return new FitResult(scale, safeCenter - center * scale);
+            FitResult fit = Fit(boardBounds, padded, hudTop, hudBottom, maxScale);
+            float fitScale = fit.Scale;
+
+            float headroom = Mathf.Clamp(topHeadroom, 0f, boardBounds.height);
+            Vector2 tubesCenter = new Vector2(boardBounds.center.x, (boardBounds.yMin + boardBounds.yMax - headroom) * 0.5f);
+            float availableTop = padded.yMax - Mathf.Max(0f, hudTop);
+            float availableBottom = padded.yMin + Mathf.Max(0f, hudBottom);
+            float offsetY = (availableTop + availableBottom) * 0.5f - tubesCenter.y * fitScale;
+            float overTop = boardBounds.yMax * fitScale + offsetY - availableTop;
+            if (overTop > 0f)
+            {
+                offsetY -= overTop;
+            }
+
+            Vector2 fitOffset = new Vector2(fit.Offset.x, offsetY);
+            float scale = Mathf.Max(fitScale, minScale);
+            Vector2 safeCenter = fitOffset + tubesCenter * fitScale;
+            return new FitResult(scale, safeCenter - tubesCenter * scale);
         }
 
         public static float TubeHeight(int capacity, float slotHeight, float baseHeight, float rimHeight)

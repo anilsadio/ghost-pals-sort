@@ -8,6 +8,7 @@ namespace GhostPalsSort.Presentation.Tests
     public sealed class BoardLayoutTests
     {
         private const float k_Eps = 0.0001f;
+        private const float k_MaxScale = 1.6f;
         private const float k_SafeHalfHeight = 5f;
         private const float k_HudTop = 1f;
         private const float k_HudBottom = 1.5f;
@@ -262,13 +263,13 @@ namespace GhostPalsSort.Presentation.Tests
         // FitBoard
 
         [Test]
-        public void FitBoard_SmallBoard_CapsAtMaxBoardScale()
+        public void FitBoard_SmallBoard_CapsAtMaxScale()
         {
             Rect board = new Rect(-0.5f, 0f, 1f, 1f);
 
-            FitResult fit = BoardLayout.FitBoard(board, SafeRect(9f / 16f), 0f, 0f, 0f, 0.5f);
+            FitResult fit = BoardLayout.FitBoard(board, SafeRect(9f / 16f), 0f, 0f, 0f, 0.5f, k_MaxScale);
 
-            Assert.That(fit.Scale, Is.EqualTo(BoardLayout.k_MaxBoardScale).Within(k_Eps));
+            Assert.That(fit.Scale, Is.EqualTo(k_MaxScale).Within(k_Eps));
         }
 
         [Test]
@@ -278,7 +279,7 @@ namespace GhostPalsSort.Presentation.Tests
             Rect board = new Rect(-10f, 0f, 20f, 2f);
             const float k_Padding = 0.5f;
 
-            FitResult fit = BoardLayout.FitBoard(board, safe, k_Padding, 0f, 0f, 0.01f);
+            FitResult fit = BoardLayout.FitBoard(board, safe, k_Padding, 0f, 0f, 0.01f, k_MaxScale);
 
             Assert.That(board.width * fit.Scale, Is.EqualTo(safe.width - 2f * k_Padding).Within(k_Eps));
         }
@@ -288,7 +289,7 @@ namespace GhostPalsSort.Presentation.Tests
         {
             Rect board = new Rect(-50f, 0f, 100f, 2f);
 
-            FitResult fit = BoardLayout.FitBoard(board, SafeRect(9f / 16f), 0f, 0f, 0f, 0.5f);
+            FitResult fit = BoardLayout.FitBoard(board, SafeRect(9f / 16f), 0f, 0f, 0f, 0.5f, k_MaxScale);
 
             Assert.That(fit.Scale, Is.EqualTo(0.5f).Within(k_Eps));
         }
@@ -299,11 +300,36 @@ namespace GhostPalsSort.Presentation.Tests
             Rect safe = SafeRect(9f / 16f);
             Rect board = new Rect(-50f, 3f, 100f, 2f);
 
-            FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0.1f, 0.2f, 0.5f);
+            FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0.1f, 0.2f, 0.5f, k_MaxScale);
 
             float availableCenterY = safe.yMin + safe.height * 0.2f + safe.height * 0.7f * 0.5f;
             Vector2 boardCenter = fit.Offset + board.center * fit.Scale;
             Assert.That(Vector2.Distance(boardCenter, new Vector2(safe.center.x, availableCenterY)), Is.LessThan(k_Eps));
+        }
+
+        [Test]
+        public void FitBoard_WithHeadroom_CentersTubesNotHeadroom()
+        {
+            Rect safe = SafeRect(9f / 16f);
+            Rect board = new Rect(-0.5f, 0f, 1f, 2f);
+            const float k_Headroom = 0.5f;
+
+            FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0f, 0f, 0.5f, k_MaxScale, k_Headroom);
+
+            float tubesCenterY = (board.yMin + board.yMax - k_Headroom) * 0.5f;
+            Assert.That(fit.Offset.y + tubesCenterY * fit.Scale, Is.EqualTo(safe.center.y).Within(k_Eps));
+        }
+
+        [Test]
+        public void FitBoard_WithHeadroom_KeepsHeadroomBelowTopHud()
+        {
+            Rect safe = SafeRect(9f / 16f);
+            Rect board = new Rect(-0.5f, 0f, 1f, 8f);
+
+            FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0f, 0f, 0.5f, k_MaxScale, 2f);
+
+            Assert.That(fit.Offset.y + board.yMax * fit.Scale, Is.EqualTo(safe.yMax).Within(k_Eps));
+            Assert.That(fit.Offset.y + board.yMin * fit.Scale, Is.GreaterThanOrEqualTo(safe.yMin - k_Eps));
         }
     }
 }
