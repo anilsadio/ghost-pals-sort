@@ -17,7 +17,7 @@ MonoBehaviour:
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -0.75, y: 3}
+    m_Position: {x: -0.55, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -31,7 +31,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0.75, y: 3}
+    m_Position: {x: 0.55, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
