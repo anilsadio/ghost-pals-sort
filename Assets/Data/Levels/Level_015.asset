@@ -65,7 +65,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -1.5, y: -1.0999999}
+    m_Position: {x: -1.5, y: -0.75}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -77,7 +77,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0, y: -1.0999999}
+    m_Position: {x: -0, y: -0.75}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -85,7 +85,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 1.5, y: -1.0999999}
+    m_Position: {x: 1.5, y: -0.75}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
