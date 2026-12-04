@@ -1,8 +1,13 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.0
-**Date:** 2026-11-28
+**Version:** 1.2
+**Date:** 2026-12-04
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
+
+> **v1.1 (2026-12-03):** Final tube and ghost art arrive (glass tube sprite drawn in front of the Pals, rigged ghost with Idle/Lift/Land clips), and level designers can place decorative **shelves** under tubes (5.4.1, 5.9, 7.4, 8).
+
+>
+> **v1.2 (2026-12-04):** Selected Pals rise a little inside their tube (no hover above the rim). A moving Pal leaves through the top of its tube and drops into the target through its top. The top Pal of a group lands first, in the lowest free slot. A revealed Mystery also reveals the hidden Pals directly below it while they share its color. Boosters unlock at level 5; levels 1–4 are onboarding with no boosters. Ghosts are tilted 15° so they read as seen slightly from above, matching the tube art.
 
 ---
 
@@ -98,10 +103,17 @@ Fail → Restart → same level from its initial state
 | Look | Standard tube | Standard tube + reserve indicator (distinct base/badge, final look by Art) |
 
 - **Position:** Each tube's position is set freely in the level editor (dragged with the mouse). There is no fixed grid. **[Jam decision]**
-- **Capacity scaling:** The tube mesh grows with capacity (height = capacity × slot height). Large boards (tall tubes, many tubes) are scaled down as a whole by the board fit (5.9), so they never overflow the safe area.
+- **Capacity scaling:** The tube grows with capacity (height = capacity × slot height). *(v1.1: the tube is the `Tube.png` art, 9-sliced: gold base and rim keep their size, the glass column stretches.)* Large boards (tall tubes, many tubes) are scaled down as a whole by the board fit (5.9), so they never overflow the safe area.
 - **Pal count rule:** Each color has exactly `TargetCapacity` Pals in the level (counting tube contents, Mystery Pals and Pal Giver queues).
 - **Target count rule:** Number of target tubes ≥ number of colors (usually +1–2, rarely +3, can be equal). Any color can fill any normal target. Which targets stay empty depends on play.
 - **Colors:** The game ships with 10 Pal colors/characters. A level uses up to 10.
+- **Glass in front (v1.1):** The tube's glass is drawn in front of the Pals inside it, so they read as sitting in the tube. The gold base covers the bottom of the lowest Pal. Lifted, hovering and traveling Pals are drawn in front of every tube, so a flight never goes behind another tube's glass.
+
+#### 5.4.1 Shelves (v1.1)
+- A shelf is **decoration**: a grey shelf (`Shelf.png`) the level designer places under tubes in the level editor. It is never added automatically.
+- **Fixed size:** about 1.5 tube widths wide (the art's own proportions, 366×154); it does not stretch. A level can have any number of shelves (usually 0–4).
+- **Position:** free, dragged like tubes. The shelf's position is the middle of its top edge, so a tube placed at the same height stands on it.
+- **No gameplay:** shelves can't be tapped, don't block taps, and don't matter to moves, validation or the solver. They are drawn behind tubes and Pals.
 
 ### 5.5 Completion, locking, level end
 
@@ -124,6 +136,8 @@ A tube does **not** lock if it is a reserve tube, if it holds one color below ca
 - The check uses the true state, including hidden Mystery colors. A move is valid regardless of what the player can see.
 
 ### 5.6 Boosters
+
+**Unlock (v1.2):** Levels 1–4 are onboarding: the Undo and Extra tube buttons are hidden and the boosters do nothing. They unlock at level 5 (`LevelSequence.BoosterUnlockLevel`). The onboarding flow (hand pointer, red cross, green checkmark) is being prepared; those three assets are pending with Art.
 
 Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited (Undo) or once per level (Extra tube); there is no booster economy. Boosters are **not** offered on the fail screen.
 
@@ -148,6 +162,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 #### 5.7.1 Mystery Pal
 - A Pal whose color is hidden: colorless silhouette + question mark.
 - **Reveal:** When it becomes the top Pal of its tube, i.e. when the last Pal above it lands in another tube. A glow effect plays as it changes to its color.
+- **Reveal chain (v1.2):** Hidden Pals directly below it that share its color reveal at the same moment (and at level start). The chain stops at the first Pal of another color or a revealed Pal; the revealed run is one group.
 - At level start, Mystery Pals that are already on top are shown revealed. Level data should avoid this.
 - **Selectability:** A hidden Mystery Pal is never part of a group and can never be selected. A group stops at the first hidden Pal.
 - **Partial placement:** If part of the group returns to the source, the Mystery Pal below stays hidden.
@@ -184,9 +199,9 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 | State | What happens | Asynchrony rule |
 |---|---|---|
 | Idle | Shared idle motion set (final set by Art; ideas: hem ripple, blink/eye roll, gentle float) | Random start phase per Pal + small random speed variation |
-| Lift | Group rises above the tube | Top Pal first, the rest follow one by one after `StaggerDelay` |
+| Lift | Group rises a little inside its tube (`SelectLift`; v1.2, was above the rim) | Top Pal first, the rest follow one by one after `StaggerDelay` |
 | Hover | Outline + sparkle + "selected" animation | Random phase per Pal |
-| Travel | Arc flight to the target | Lift order kept; Pals travel one after another |
+| Travel | Up out of the source, across above both rims, straight down into the target (v1.2) | The top Pal leaves first and lands in the lowest free slot; the rest follow one by one |
 | Land / settle | Drop in, small squash, back to idle | Each landed Pal gets a new random phase |
 | Return | Drop back into the source (deselect or overflow) | Same as land |
 | Completion | Falling asleep | Pals fall asleep one by one at short intervals |
@@ -200,7 +215,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 ### 5.9 Board fit and camera
 
 - Orthographic camera, portrait. Level positions are in board units.
-- **Board fit:** Board bounds = union of all tube bounds (including tall tubes). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated).
+- **Board fit:** Board bounds = union of all tube bounds (including tall tubes) and all shelf bounds (v1.1). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated).
 
 ## 6. Game Systems
 
@@ -263,6 +278,7 @@ Product will keep using it after the jam, so it must be easy to use.
 - Brush row: select, one brush per color (shown as a ghost with how many the level holds / target capacity) and an eraser. One click paints: an empty slot adds a ghost on top, a ghost is repainted; right-click removes a ghost. *(2026-12-01)*
 - Selecting a ghost shows only its states (color, a **Mystery** tick box, remove); selecting a tube shows only the tube's states: type (Target / Reserve / Pal Giver), position, capacity, Color tube color (optional), Covered required color (optional), giver queue. *(2026-12-01)*
 - Draggable **Extra tube spot** marker.
+- **Shelves (v1.1):** an "Add shelf" button in the level header places a shelf under the selected tube (or at the view center). On the board, shelves are drawn with the shelf art and dragged like tubes (snap applies). Selecting a shelf shows its states (position, remove); Delete removes it.
 - Level settings: target capacity, color count (derived), id/name.
 - **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4.
 - **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
@@ -276,9 +292,10 @@ Product will keep using it after the jam, so it must be easy to use.
 
 - **Style:** Stylized, cute 3D ghosts. Soft shapes, readable silhouettes at small size, strong color identity. Final style by the Art candidate.
 - **Pals:** 10 characters (concept has 6, 4 new needed). One color each, plus a distinct accessory/pose/gaze for colorblind support. Shared rig and shared animation clips: idle (motion set), hover/selected, land, sleep (completion), sleep-idle. Mystery silhouette variant.
-- **Tubes:** Tube mesh that scales cleanly from capacity 1 to 10. Reserve indicator base/badge. Color tube tint/symbol with glow. Covered tube cloth with symbol + lift animation. Pal Giver body with door, counter and checkmark.
+- **Tubes:** *(v1.1: delivered as `Tube.png`, a glass cylinder on a gold base.)* Tube art that scales cleanly from capacity 1 to 10. Reserve indicator base/badge. Color tube tint/symbol with glow. Covered tube cloth with symbol + lift animation. Pal Giver body with door, counter and checkmark.
 - **FX:** Selection outline + sparkle, Mystery reveal glow, landing puff, completion/sleep FX, win celebration.
-- **Placeholders:** Until art arrives, cylinder tubes, using the same prefab structure so final art drops in. *(2026-12-01: Pals now use the ghost model, one mesh tinted per color through its material.)*
+- **Placeholders:** Until art arrives, cylinder tubes, using the same prefab structure so final art drops in. *(2026-12-01: Pals now use the ghost model, one mesh tinted per color through its material.)* *(v1.1, 2026-12-03: the ghost is rigged: Idle, Lift (used for Hover) and Land clips are final; Sleep, Sleep-idle and Reveal stay placeholders until Art delivers them. Eyes are a second, shared dark material.)*
+- **Shelves (v1.1):** `Shelf.png`, a grey bevelled shelf, decoration under tubes (5.4.1).
 - **Pending with Art:** Items 1–12 of the product GDD's "Decisions pending: art and animation" (character set, idle motion set, poses/gazes, hover look, travel arc/squash, stagger value, completion animation, locked look, reserve indicator, tube design, end screens).
 
 ## 9. Audio Design
