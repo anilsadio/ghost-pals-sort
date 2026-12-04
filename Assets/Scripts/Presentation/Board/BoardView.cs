@@ -238,7 +238,7 @@ namespace GhostPalsSort.Presentation.Board
             m_Director.Lift(m_Mirror.GetPals(message.TubeId), m_Tubes[message.TubeId], message.Count);
             if (m_SelectionFx != null)
             {
-                m_SelectionFx.ShowAt(m_Tubes[message.TubeId], message.Count);
+                m_SelectionFx.ShowAt(m_Tubes[message.TubeId], m_Mirror.GetPals(message.TubeId).Count - 1, message.Count, m_Feel.SelectLift);
             }
         }
 
@@ -254,15 +254,19 @@ namespace GhostPalsSort.Presentation.Board
             FastForward();
             HideSelectionFx();
             m_Mirror.MoveTop(message.FromTube, message.ToTube, message.MovedCount);
+            // The top Pal of the group leaves first and settles in the lowest free slot (v1.2).
+            m_Mirror.ReverseTopKeepingIds(message.ToTube, message.MovedCount);
 
             List<PalView> targetPals = m_Mirror.GetPals(message.ToTube);
+            TubeView sourceTube = m_Tubes[message.FromTube];
             TubeView targetTube = m_Tubes[message.ToTube];
+            int baseSlot = targetPals.Count - message.MovedCount;
             for (int orderIndex = 0; orderIndex < message.MovedCount; orderIndex++)
             {
-                int slot = targetPals.Count - 1 - orderIndex;
+                int slot = baseSlot + orderIndex;
                 m_PendingDepartures[message.FromTube]++;
                 m_PendingArrivals[message.ToTube]++;
-                m_Director.Travel(targetPals[slot], message.FromTube, targetTube, slot, orderIndex);
+                m_Director.Travel(targetPals[slot], sourceTube, targetTube, slot, orderIndex);
             }
 
             if (message.ReturnedCount > 0)
@@ -609,7 +613,7 @@ namespace GhostPalsSort.Presentation.Board
             palTransform.localPosition = hoverIndex >= 0 ? tube.GetHoverLocalPosition(hoverIndex) : tube.GetSlotLocalPosition(slot);
             palTransform.localRotation = Quaternion.identity;
             pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets);
-            pal.SetAirborne(hoverIndex >= 0);
+            pal.SetAirborne(false);
             pal.PalId = data.PalId;
             pal.Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden, m_Catalog);
             pal.SetDimmed(m_Reader.IsLocked(tubeId));

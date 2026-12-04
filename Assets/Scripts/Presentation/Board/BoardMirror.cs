@@ -67,6 +67,25 @@ namespace GhostPalsSort.Presentation.Board
             source.RemoveRange(start, count);
         }
 
+        // Reverses the order of the top `count` views but keeps each slot's PalId, so the mirror still matches
+        // the model. The moved Pals share one revealed color, so only which view instance sits where changes.
+        public void ReverseTopKeepingIds(int tubeId, int count)
+        {
+            List<PalView> pals = GetPals(tubeId);
+            int low = pals.Count - count;
+            int high = pals.Count - 1;
+            while (low < high)
+            {
+                PalView lower = pals[low];
+                PalView upper = pals[high];
+                (lower.PalId, upper.PalId) = (upper.PalId, lower.PalId);
+                pals[low] = upper;
+                pals[high] = lower;
+                low++;
+                high--;
+            }
+        }
+
         public PalView FindPal(int tubeId, int palId)
         {
             List<PalView> pals = GetPals(tubeId);

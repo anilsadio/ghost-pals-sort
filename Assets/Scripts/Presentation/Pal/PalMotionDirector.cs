@@ -58,13 +58,14 @@ namespace GhostPalsSort.Presentation.Pal
             int liftCount = Mathf.Min(count, pals.Count);
             for (int orderIndex = 0; orderIndex < liftCount; orderIndex++)
             {
-                PalView pal = pals[pals.Count - 1 - orderIndex];
-                pal.SetAirborne(true);
+                int slot = pals.Count - 1 - orderIndex;
+                PalView pal = pals[slot];
+                pal.SetAirborne(false);
                 PalMotion motion = GetMotion(pal);
                 Sequence sequence = Begin(
                     motion,
                     orderIndex * m_Feel.StaggerDelay,
-                    tube.GetHoverLocalPosition(liftCount - 1 - orderIndex),
+                    tube.GetLiftLocalPosition(slot, m_Feel.SelectLift),
                     0f,
                     m_Feel.LiftDuration,
                     Ease.OutQuad);
@@ -78,7 +79,7 @@ namespace GhostPalsSort.Presentation.Pal
             for (int orderIndex = 0; orderIndex < returnCount; orderIndex++)
             {
                 int slot = pals.Count - 1 - orderIndex;
-                pals[slot].SetAirborne(true);
+                pals[slot].SetAirborne(false);
                 PalMotion motion = GetMotion(pals[slot]);
                 Sequence sequence = Begin(
                     motion,
@@ -94,20 +95,26 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
-        public void Travel(PalView pal, int sourceTube, TubeView target, int slot, int orderIndex)
+        // Up out of the source, across above both rims, then straight down into the target (v1.2).
+        public void Travel(PalView pal, TubeView source, TubeView target, int slot, int orderIndex)
         {
             PalMotion motion = GetMotion(pal);
             motion.Cancel();
             pal.transform.SetParent(target.PalAnchor, true);
+            Vector3 sourceRimWorld = source.PalAnchor.TransformPoint(new Vector3(0f, source.RimTopLocalY, 0f));
+            float exitRim = target.PalAnchor.InverseTransformPoint(sourceRimWorld).y;
+            float enterRim = target.RimTopLocalY;
+            Vector3 start = pal.transform.localPosition;
+            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Feel.TravelClearance);
             Sequence sequence = Begin(
                 motion,
                 orderIndex * m_Feel.StaggerDelay,
                 target.GetSlotLocalPosition(slot),
-                m_Feel.ArcHeight,
+                0f,
                 m_Feel.TravelDuration,
                 Ease.InOutSine);
-            motion.RequestAirborne();
-            motion.SourceTube = sourceTube;
+            motion.SetRoute(cruise, exitRim, enterRim);
+            motion.SourceTube = source.TubeId;
             motion.TargetTube = target.TubeId;
             AppendLanding(sequence, motion);
             motion.ExpectSettled();

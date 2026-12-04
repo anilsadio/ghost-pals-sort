@@ -66,6 +66,16 @@ namespace GhostPalsSort.Presentation.Tube
             return new Vector3(0f, m_Metrics.BaseHeight + (slot + 0.5f) * m_Metrics.SlotHeight, 0f);
         }
 
+        public float RimTopLocalY => m_Metrics.BaseHeight + m_Capacity * m_Metrics.SlotHeight + m_Metrics.RimHeight;
+
+        // A selected Pal rises a little from its own slot and stays inside the tube (v1.2).
+        public Vector3 GetLiftLocalPosition(int slot, float lift)
+        {
+            Vector3 position = GetSlotLocalPosition(slot);
+            position.y += lift;
+            return position;
+        }
+
         public Vector3 GetHoverLocalPosition(int indexFromTop)
         {
             float rimTop = m_Metrics.BaseHeight + m_Capacity * m_Metrics.SlotHeight + m_Metrics.RimHeight;
