@@ -1,4 +1,5 @@
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
 
@@ -189,6 +190,44 @@ namespace GhostPalsSort.Editor.LevelEditor
             SerializedProperty position = tubes.GetArrayElementAtIndex(tubeIndex + 1).FindPropertyRelative(k_Position);
             position.vector2Value = SnapIfNeeded(state, position.vector2Value + new Vector2(state.TubeWidth + k_NewTubeGap, 0f));
             state.SelectTube(tubeIndex + 1, -1);
+            Commit(state);
+        }
+
+        public static Vector2 ShelfPosition(SerializedProperty shelf)
+        {
+            return shelf.vector2Value;
+        }
+
+        public static void AddShelf(LevelEditorState state, Vector2 position)
+        {
+            SerializedProperty shelves = state.LevelSO.FindProperty(LevelEditorState.k_ShelvesPath);
+            int newIndex = shelves.arraySize;
+            if (newIndex >= BoardLayout.k_MaxShelves)
+            {
+                return;
+            }
+
+            shelves.arraySize = newIndex + 1;
+            shelves.GetArrayElementAtIndex(newIndex).vector2Value = SnapIfNeeded(state, position);
+            state.SelectShelf(newIndex);
+            Commit(state);
+        }
+
+        public static void MoveShelf(LevelEditorState state, int shelfIndex, Vector2 position)
+        {
+            SetPosition(state, state.GetShelf(shelfIndex), position);
+        }
+
+        public static void RemoveShelf(LevelEditorState state, int shelfIndex)
+        {
+            SerializedProperty shelves = state.LevelSO.FindProperty(LevelEditorState.k_ShelvesPath);
+            if (shelfIndex < 0 || shelfIndex >= shelves.arraySize)
+            {
+                return;
+            }
+
+            shelves.DeleteArrayElementAtIndex(shelfIndex);
+            state.ClearSelection();
             Commit(state);
         }
 

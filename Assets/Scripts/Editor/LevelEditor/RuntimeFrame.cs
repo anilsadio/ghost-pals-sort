@@ -25,6 +25,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private Vector2[] m_Positions = new Vector2[16];
         private int[] m_Capacities = new int[16];
+        private Vector2[] m_ShelfPositions = new Vector2[8];
 
         public Rect Screen { get; private set; }
         public Rect Safe { get; private set; }
@@ -60,11 +61,25 @@ namespace GhostPalsSort.Editor.LevelEditor
                 m_Capacities[count - 1] = state.TargetCapacity;
             }
 
+            SerializedProperty shelves = state.LevelSO.FindProperty(LevelEditorState.k_ShelvesPath);
+            int shelfCount = shelves != null ? shelves.arraySize : 0;
+            if (m_ShelfPositions.Length < shelfCount)
+            {
+                m_ShelfPositions = new Vector2[shelfCount * 2];
+            }
+
+            for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
+            {
+                m_ShelfPositions[shelfIndex] = shelves.GetArrayElementAtIndex(shelfIndex).vector2Value;
+            }
+
             LayoutMetrics metrics = BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight);
             Rect bounds = BoardLayout.BoardBounds(
                 new ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new ReadOnlySpan<int>(m_Capacities, 0, count),
-                metrics);
+                metrics,
+                new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
+                state.ShelfWidthRatio);
 
             float halfWidth = k_CameraHalfHeight * k_ScreenAspect;
             var screenWorld = Rect.MinMaxRect(-halfWidth, -k_CameraHalfHeight, halfWidth, k_CameraHalfHeight);

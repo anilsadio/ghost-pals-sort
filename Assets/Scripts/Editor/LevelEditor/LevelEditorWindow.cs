@@ -1,5 +1,6 @@
 using GhostPalsSort.Config.Levels;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
 
@@ -192,6 +193,17 @@ namespace GhostPalsSort.Editor.LevelEditor
                 if (GUILayout.Button("➕ Giver", EditorStyles.miniButtonRight, GUILayout.Width(70f)))
                 {
                     LevelEdits.AddTube(m_State, TubeKind.Giver);
+                }
+
+                GUILayout.Space(12f);
+                GUILayout.Label($"Shelves ({m_State.ShelfCount})", GUILayout.Width(80f));
+                using (new EditorGUI.DisabledScope(m_State.ShelfCount >= BoardLayout.k_MaxShelves))
+                {
+                    if (GUILayout.Button("+ Shelf", EditorStyles.miniButton, GUILayout.Width(70f)))
+                    {
+                        LevelEdits.AddShelf(m_State, m_Canvas.NewShelfPosition());
+                        GUIUtility.ExitGUI();
+                    }
                 }
 
                 GUILayout.FlexibleSpace();
