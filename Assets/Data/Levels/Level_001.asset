@@ -80,3 +80,9 @@ MonoBehaviour:
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 0, y: -3.3000002}
+  m_Shelves:
+  - {x: -3, y: 1.1}
+  - {x: -1.5, y: 1.1}
+  - {x: 0, y: 1.1}
+  - {x: 1.5, y: 1.1}
+  - {x: 3, y: 1.1}
