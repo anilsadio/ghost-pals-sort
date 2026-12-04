@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Logic.Rules;
 using GhostPalsSort.Logic.Rules.Tube;
 
 namespace GhostPalsSort.Logic.Session
@@ -14,7 +15,7 @@ namespace GhostPalsSort.Logic.Session
                 throw new ArgumentNullException(nameof(level));
             }
 
-            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY);
+            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY, level.Shelves);
             var seenColors = new bool[256];
             int nextPalId = 0;
 
@@ -118,7 +119,9 @@ namespace GhostPalsSort.Logic.Session
                     continue;
                 }
 
-                tube.SetAt(tube.Count - 1, tube.Top.WithRevealed());
+                Pal top = tube.Top.WithRevealed();
+                tube.SetAt(tube.Count - 1, top);
+                MoveExecutor.RevealSameColorBelow(tube, tube.Count - 1, top.Color, null);
             }
         }
 

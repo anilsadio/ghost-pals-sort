@@ -81,7 +81,7 @@ namespace GhostPalsSort.App.Flow
             m_AdvancedOnWin = false;
             int index = m_Progression.Current;
             LevelData data = LevelDataConverter.Convert(m_Sequence.Get(index));
-            m_Session.Start(data, index);
+            m_Session.Start(data, index, m_Sequence.AreBoostersUnlocked(index));
         }
 
         private void OnLevelWon(LevelWonMessage message)

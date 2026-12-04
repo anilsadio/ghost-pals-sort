@@ -22,6 +22,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
 | Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics | `ISaveService`, `IAudioService`, `IHapticsService` | App |
 | BoardView + BoardMirror | Builds board from pools; mirrors stacks; reacts to messages | — | Presentation |
+| ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
 | PalView / PalMotionDirector | Pal animator states, DOTween sequences, fast-forward | — | Presentation |
 | TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit | — | Presentation |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
@@ -69,6 +70,7 @@ Assets/
 - **Rendering:** ortho camera, per-color shared materials (normal + dimmed), **no MaterialPropertyBlock** (keeps SRP Batcher). Outline = layer swap to `SelectedPal` + URP Render Objects feature.
 - **Animation:** shared Animator controller; every spawn/land/return/lock plays at a random normalized time and speed (no two Pals in sync).
 - **Scenes:** Boot (RootLifetimeScope: config, save, audio, haptics) loads Game additively (GameLifetimeScope). Levels rebuild from pools, with no scene reload. Play from Game boots via Boot (editor setter).
+- **Depth:** shelves behind, then resting Pals, then the tube glass sprite (in front of its Pals), then airborne Pals in front of everything.
 - Hit testing uses tube rects, not physics. Persisted enums (`PalColor`, `TubeKind`, `SfxId`) are append-only.
 
 ## Active Skills

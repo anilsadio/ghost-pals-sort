@@ -1,5 +1,6 @@
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     public sealed class LevelEditorState
     {
         public const string k_TubesPath = "m_Tubes";
+        public const string k_ShelvesPath = "m_Shelves";
         public const string k_ExtraSpotPath = "m_ExtraTubeSpot";
         public const string k_TargetCapacityPath = "m_TargetCapacity";
         public const string k_IdPath = "m_Id";
@@ -41,6 +43,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         public SerializedObject LevelSO;
         public int SelectedTube = -1;
         public int SelectedSlot = -1;
+        public int SelectedShelf = -1;
         public bool ExtraSpotSelected;
         public BrushTool Tool = BrushTool.Paint;
         public PalColor BrushColor = PalColor.Red;
@@ -55,14 +58,37 @@ namespace GhostPalsSort.Editor.LevelEditor
         public float TubeWidth { get; private set; } = 0.612f;
         public float BaseHeight { get; private set; } = 0.2f;
         public float RimHeight { get; private set; } = 0.15f;
+        public float ShelfWidthRatio { get; private set; } = BoardLayoutConfig.k_DefaultShelfWidthRatio;
 
         public int TubeCount => LevelSO == null ? 0 : LevelSO.FindProperty(k_TubesPath).arraySize;
         public int TargetCapacity => LevelSO == null ? k_MinTargetCapacity : LevelSO.FindProperty(k_TargetCapacityPath).intValue;
+        public int ShelfCount
+        {
+            get
+            {
+                SerializedProperty shelves = LevelSO?.FindProperty(k_ShelvesPath);
+                return shelves == null ? 0 : shelves.arraySize;
+            }
+        }
+
+        public bool HasSelectedShelf => SelectedShelf >= 0 && SelectedShelf < ShelfCount;
         public bool HasSelectedTube => SelectedTube >= 0 && SelectedTube < TubeCount;
 
         public SerializedProperty GetTube(int index)
         {
             return LevelSO.FindProperty(k_TubesPath).GetArrayElementAtIndex(index);
+        }
+
+        public SerializedProperty GetShelf(int index)
+        {
+            return LevelSO.FindProperty(k_ShelvesPath).GetArrayElementAtIndex(index);
+        }
+
+        public LayoutMetrics LayoutMetrics => BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight);
+
+        public Rect ShelfBounds(Vector2 position)
+        {
+            return BoardLayout.ShelfBounds(position, LayoutMetrics, ShelfWidthRatio);
         }
 
         public float TubeHeight(int capacity)
@@ -80,6 +106,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 TubeWidth = m_Layout.TubeWidth;
                 BaseHeight = m_Layout.TubeBaseHeight;
                 RimHeight = m_Layout.TubeRimHeight;
+                ShelfWidthRatio = m_Layout.ShelfWidthRatio;
             }
         }
 
@@ -99,6 +126,13 @@ namespace GhostPalsSort.Editor.LevelEditor
             SelectedTube = tubeIndex;
             SelectedSlot = tubeIndex >= 0 ? slot : -1;
             ExtraSpotSelected = false;
+            SelectedShelf = -1;
+        }
+
+        public void SelectShelf(int shelfIndex)
+        {
+            ClearSelection();
+            SelectedShelf = shelfIndex;
         }
 
         public void ClearSelection()
@@ -106,10 +140,16 @@ namespace GhostPalsSort.Editor.LevelEditor
             SelectedTube = -1;
             SelectedSlot = -1;
             ExtraSpotSelected = false;
+            SelectedShelf = -1;
         }
 
         public void ClampSelection()
         {
+            if (SelectedShelf >= ShelfCount)
+            {
+                SelectedShelf = ShelfCount - 1;
+            }
+
             if (SelectedTube >= TubeCount)
             {
                 SelectedTube = TubeCount - 1;

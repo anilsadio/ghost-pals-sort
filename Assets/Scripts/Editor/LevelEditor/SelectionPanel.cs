@@ -30,6 +30,12 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
+            if (m_State.HasSelectedShelf)
+            {
+                DrawShelf();
+                return;
+            }
+
             if (!m_State.HasSelectedTube)
             {
                 GUILayout.Label("👆 Click a ghost to edit the ghost, or click inside a tube next to the ghosts to edit the tube "
@@ -71,6 +77,32 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 LevelEdits.SetPosition(m_State, spot, value);
             }
+        }
+
+        private void DrawShelf()
+        {
+            int shelfIndex = m_State.SelectedShelf;
+            SerializedProperty shelf = m_State.GetShelf(shelfIndex);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label("Shelf #" + shelfIndex, EditorStyles.miniBoldLabel, GUILayout.Width(60f));
+                EditorGUI.BeginChangeCheck();
+                Vector2 typed = EditorGUILayout.Vector2Field(GUIContent.none, LevelEdits.ShelfPosition(shelf), GUILayout.Width(150f));
+                if (EditorGUI.EndChangeCheck())
+                {
+                    LevelEdits.MoveShelf(m_State, shelfIndex, typed);
+                }
+
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("🗑️ Remove", EditorStyles.miniButton, GUILayout.Width(80f)))
+                {
+                    LevelEdits.RemoveShelf(m_State, shelfIndex);
+                    GUIUtility.ExitGUI();
+                }
+            }
+
+            GUILayout.Label("Decoration under the tubes: the top-center sits at this position. Drag it on the board to move.",
+                EditorStyles.wordWrappedMiniLabel);
         }
 
         private void DrawTubeHeader(int tubeIndex, SerializedProperty tube)

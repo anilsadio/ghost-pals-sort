@@ -5,6 +5,9 @@ namespace GhostPalsSort.Config
     [CreateAssetMenu(menuName = "GhostPalsSort/BoardLayoutConfig", fileName = "BoardLayoutConfig")]
     public sealed class BoardLayoutConfig : ScriptableObject
     {
+        // Shelf art is 366 px wide, a tube 251 px.
+        public const float k_DefaultShelfWidthRatio = 366f / 251f;
+
         [SerializeField, Min(0.01f)] private float m_SlotHeight = 0.55f;
         [SerializeField, Min(0.01f)] private float m_TubeWidth = 0.612f;
         [SerializeField, Min(0f)] private float m_TubeBaseHeight = 0.2f;
@@ -19,7 +22,17 @@ namespace GhostPalsSort.Config
 
         [SerializeField, Min(0f)] private float m_SidePadding = 0.35f;
 
+        // Board-local depth. The camera looks down +z, so a negative z is closer to it (drawn in front).
+        [SerializeField, Min(0.01f)] private float m_ShelfWidthRatio = k_DefaultShelfWidthRatio;
+        [SerializeField] private float m_ShelfZ = 0.5f;
+        [SerializeField] private float m_TubeFrontZ = 0.3f;
+        [SerializeField] private float m_AirborneZ = 0.6f;
+
         public float SidePadding => m_SidePadding;
+        public float ShelfWidthRatio => m_ShelfWidthRatio;
+        public float ShelfZ => m_ShelfZ;
+        public float TubeFrontZ => m_TubeFrontZ;
+        public float AirborneZ => m_AirborneZ;
         public float SlotHeight => m_SlotHeight;
         public float TubeWidth => m_TubeWidth;
         public float TubeBaseHeight => m_TubeBaseHeight;

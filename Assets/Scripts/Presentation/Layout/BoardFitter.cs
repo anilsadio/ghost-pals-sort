@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Session;
@@ -15,6 +16,7 @@ namespace GhostPalsSort.Presentation.Layout
 
         private readonly Vector2[] m_Positions = new Vector2[k_MaxTubes];
         private readonly int[] m_Capacities = new int[k_MaxTubes];
+        private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
 
         private IBoardReader m_Board;
         private BoardLayoutConfig m_Layout;
@@ -22,6 +24,7 @@ namespace GhostPalsSort.Presentation.Layout
         private IInputGate m_Gate;
         private Sequence m_RefitTween;
         private bool m_Blocking;
+        private bool m_ShelfCapWarned;
         private Rect m_LastSafeArea;
         private Vector2Int m_LastResolution;
 
@@ -87,6 +90,18 @@ namespace GhostPalsSort.Presentation.Layout
             m_RefitTween.OnKill(ReleaseBlock);
         }
 
+        [Conditional("UNITY_EDITOR")]
+        private void WarnShelfCap(int shelfCount)
+        {
+            if (m_ShelfCapWarned)
+            {
+                return;
+            }
+
+            m_ShelfCapWarned = true;
+            UnityEngine.Debug.LogWarning($"Level has {shelfCount} shelves; only the first {BoardLayout.k_MaxShelves} are drawn and fitted.");
+        }
+
         private void FitResultTarget(out float scale, out Vector2 offset)
         {
             int count = Mathf.Min(m_Board.TubeCount, k_MaxTubes);
@@ -96,11 +111,25 @@ namespace GhostPalsSort.Presentation.Layout
                 m_Capacities[tubeId] = m_Board.GetCapacity(tubeId);
             }
 
+            int shelfCount = m_Board.ShelfCount;
+            if (shelfCount > BoardLayout.k_MaxShelves)
+            {
+                WarnShelfCap(shelfCount);
+                shelfCount = BoardLayout.k_MaxShelves;
+            }
+
+            for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
+            {
+                m_ShelfPositions[shelfIndex] = new Vector2(m_Board.GetShelfX(shelfIndex), m_Board.GetShelfY(shelfIndex));
+            }
+
             LayoutMetrics metrics = BoardLayout.Metrics(m_Layout.TubeWidth, m_Layout.SlotHeight, m_Layout.TubeBaseHeight, m_Layout.TubeRimHeight);
             Rect bounds = BoardLayout.BoardBounds(
                 new System.ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new System.ReadOnlySpan<int>(m_Capacities, 0, count),
-                metrics);
+                metrics,
+                new System.ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
+                m_Layout.ShelfWidthRatio);
 
             FitResult fit = BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
                 m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale, m_Layout.MaxBoardScale,

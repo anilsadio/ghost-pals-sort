@@ -1,7 +1,7 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.3
-**Date:** 2026-12-01
-**Based on:** GDD v1.0
+**Version:** 1.5
+**Date:** 2026-12-04
+**Based on:** GDD v1.2
 **Status:** Complete — Ready for Workflow Planning
 
 > **v1.1 (2026-11-29):** Tube behavior moved from `TubeKind` branches into composed rule strategies (`IAccessRule`, `ILockRule`, `ISupplyRule`; see §8.2). Pals stay plain color data (`Pal` struct + `PalCatalog`).
@@ -9,6 +9,14 @@
 > **v1.2 (2026-12-01):** The capsule placeholder is replaced by the ghost model `Assets/Art/Pals/Ghost/Ghost.fbx` (static mesh, one material slot; see §8.11).
 >
 > **v1.3 (2026-12-01):** Level editor reworked into a roster desk: roster / not-in-roster list, brush row with an eraser, Mystery as a tick box in the ghost's states, phone frame from the runtime board fit (`BoardLayout.FitBoard`, shared with `BoardFitter`), separate ghost and tube states, ghost-shaped Pals on the board (§8.17).
+>
+> **v1.4 (2026-12-03):** Final art: `Tube.png` as one 9-sliced sprite drawn in front of the Pals (§8.12, §13), rigged `Ghost.fbx` with Idle/Hover/Land clips and a shared eyes material (§8.11). Decorative **shelves**: `LevelDefinition.m_Shelves` → `LevelData.Shelves` → `IBoardReader` → pooled `ShelfView`, in the board fit and the level editor (§8.1, §8.10, §8.14, §8.17).
+>
+> **v1.5 (2026-12-04):**
+> - `MoveExecutor.RevealSameColorBelow` reveals the hidden same-color run under a revealed top (moves, cover-open top reveal and `LevelBuilder.RevealTops`), one `PalRevealedMessage` per Pal.
+> - `GameSession.Start(level, index, boostersUnlocked)` + `BoosterState.Reset(unlocked)` lock Undo/Extra; `BoosterStateChangedMessage.Unlocked` hides the HUD buttons. `LevelFlowController` asks `LevelSequence.AreBoostersUnlocked(index)` (`m_BoosterUnlockLevel` = 5, 1-based).
+> - Motion: `Lift` goes to `TubeView.GetLiftLocalPosition(slot, GameFeelConfig.SelectLift)` and stays grounded (behind the glass). `Travel(pal, source, target, slot, order)` uses `PalMotion.SetRoute(cruise, exitRim, enterRim)`: rise to `max(rims) + TravelClearance`, cross, drop, by arc length; airborne z only above the rims. `BoardMirror.ReverseTopKeepingIds` makes the group's top Pal land first in the lowest free slot. `TravelDuration` 0.42.
+> - View angle: `PalView/Visual` is rotated −15° on X (the ghost is seen slightly from above). The camera stays orthographic at identity: a tilted ortho camera would shift Pals on screen whenever their z changes (glass front/back) and break the plane-based fit and hit tests.
 
 ---
 
@@ -230,7 +238,8 @@ Plain `switch` expressions on enums. No generic FSM framework; the four machines
   - Behavior: `Access` (`IAccessRule`), `Lock` (`ILockRule`), `Supply` (`ISupplyRule`). See §8.2.
 - `Pal` (struct): PalId, Color, IsHidden. **There is no Pal class hierarchy.** Every Pal follows the same rules, and color is the only difference. Mystery is the `IsHidden` flag. Per-color visuals come from `PalCatalog` (color → mesh, materials, symbol), so a new character is a catalog entry, not code. A future Pal-level obstacle (e.g. frozen) would be a `PalModifier` flag read by the rules, not a subclass.
 - **LevelBuilder:** assigns PalIds, copies stacks, composes each tube's rules through `TubeRuleComposer`, fills giver visible slots from the queue head, and reveals top Mystery Pals (GDD 5.7.1).
-- `IBoardReader` gives the view read-only access: tube count, kind, capacity, `GetPal(tube, slot)`, IsLocked, IsCovered, BoundColor, CoverColor, giver remaining. Hidden Pals and covered contents read as `PalColor.Hidden`.
+- **Shelves (v1.4):** `LevelData.Shelves` (`IReadOnlyList<ShelfData>`, `ShelfData` = readonly struct X, Y in board units: middle of the shelf's top edge) is an `init` property defaulting to empty, so existing `LevelData` constructor calls are unchanged. `LevelBuilder` hands the list to `BoardModel` (kept as a reference; `BoardModel.Copy` shares it, the solver never reads it). Shelves are decoration: no rule, validator or solver reads them.
+- `IBoardReader` gives the view read-only access: tube count, kind, capacity, `GetPal(tube, slot)`, IsLocked, IsCovered, BoundColor, CoverColor, giver remaining, `ShelfCount`, `GetShelfX(i)`, `GetShelfY(i)` (v1.4). Hidden Pals and covered contents read as `PalColor.Hidden`.
 
 ### 8.2 Tube Rules (composition) & MoveRules
 
@@ -346,6 +355,8 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 - **Reveal timing:** reveals wait until the tube has no departing or arriving Pals. If the revealed Pal is already moving (the player lifted it quickly), only its color/material is swapped and its current motion continues.
 - **Hover order:** the top Pal of a lifted group hovers highest (lift order kept, no crossing paths).
 - **Cover opening:** on `CoverOpened` the true colors of every Pal in the tube are applied at once (they are hidden behind the cloth), and only the cloth lift waits for running lock completions. Pals moved out of a just-opened tube therefore never keep the mystery look.
+- **Shelves (v1.4):** on level build `BoardView` despawns old `ShelfView`s and spawns one per `IBoardReader` shelf from a `ComponentPool<ShelfView>` under `ShelvesRoot` (child of the board root, so shelves scale and move with the board fit). They never move after build.
+- **Depth order (v1.4):** board-local z: shelves `+ShelfZ` (back) → Pals at rest `0` → tube sprite `−TubeFrontZ` (glass in front) → Pals that are lifted, hovering or traveling `−AirborneZ` (in front of every tube). `PalMotionDirector` sets the airborne z when a Pal leaves its slot and returns it to 0 on landing. Values live in `BoardLayoutConfig`.
 - **Giver refill:** refilled Pals are spawned from the pool, take their ids/colors from the reader, and drop in from above; the counter shows the message's `Remaining`, then a checkmark when closed.
 
 ### 8.11 PalView
@@ -353,11 +364,16 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 - `PlayState(hash)` → `animator.Play(hash, 0, Random.value)`; `animator.speed = Random.Range(IdleSpeedRange)`. Called on spawn, land, return and lock (GDD asynchrony rule).
 - Selection: sets the layer to `SelectedPal` (outline drawn by a URP Render Objects feature) and hover state; reverts on drop or land.
 - Animator: `cullingMode = CullUpdateTransforms`; Optimize Game Objects on the FBX.
-- Model: `Assets/Art/Pals/Ghost/Ghost.fbx`, one static mesh shared by every color and by Mystery (no rig, no animation, no imported materials). It sits on the `Visual/Mesh` child (`MeshFilter` + `MeshRenderer`) at rotation (90, 0, 0), uniform scale 17.5 and a small offset that centers it on the pivot, so it fills the same ~0.5-unit slot as the old capsule and faces the camera. Every `PalCatalog` entry and `MysteryMesh` point at this mesh; color comes only from the shared `Pal_<Color>` / `Pal_<Color>_Dimmed` / `Pal_Mystery` materials.
-- Animation is still the placeholder controller (scale-bob clips on `Visual`) until rigged art arrives.
+- Model (v1.4): `Assets/Art/Pals/Ghost/Ghost.fbx` (same GUID as v1.2), **rigged**: `Armature` + `SkinnedMeshRenderer` on mesh `Circle.006` with two material slots, body (slot 0) and eyes (slot 1). Generic rig, one Avatar from this FBX, Optimize Game Objects on, Read/Write off, imported materials off. The model child is placed (rotation/scale/offset) so the ghost fills the ~0.5-unit slot and faces the ortho camera.
+- Materials: slot 0 = `Pal_<Color>` / `Pal_<Color>_Dimmed` / `Pal_Mystery`; slot 1 = shared `Pal_Eyes` (dark, from the FBX's `EyesDark`). `PalView` caches one `Material[2]` per (color, normal/dimmed) and Mystery at warm-up and assigns it with `sharedMaterials` (no per-call allocation, no MaterialPropertyBlock, no `.material`). The static `MeshFilter` path is removed from the prefab; `m_MeshFilter` stays serialized but unused.
+- Clips: only `Armature|Idle..` → **Idle**, `Armature|Lift..` → **Hover**, `Armature|Land..` → **Land** are imported (clip list in the FBX importer, renamed, loop on Idle/Hover, Land non-looping). The other 13 takes are not imported. **Sleep, SleepIdle, Reveal** stay on the placeholder clips in `Assets/Art/Pals/Placeholder`, re-bound so their curves target the transform the Animator now sits on (they must not move bones). `PalAnimatorHashes` and the state names are unchanged.
+- Prefab (v1.4, as built): `PalView` root (no Animator) → `Visual` (fit: scale 0.168, offset −model center × scale, so the ghost is ~0.5 units tall and centered on the pivot) → `Ghost` (FBX instance with the `Animator`, Avatar from the FBX, `CullUpdateTransforms`) → `Armature` + skinned `Circle.004`. `PalView.m_Animator` points at `Ghost`'s Animator. The placeholder clips animate the Animator root (path `""`), relative to `Visual`'s fit.
+- `Editor/Tools/GhostMeshPostprocessor` flips the body submesh (index 0) of `Ghost.fbx` on import: the FBX body is wound inward, so back-face culling hid it. Remove it when Art re-exports with outward normals.
+- Tube sprite import: PPU 251/0.9 (tube = 0.9 units wide), borders bottom 137 px / top 45 px, so `TubeBaseHeight` = 0.491 and `TubeRimHeight` = 0.161 in `BoardLayoutConfig`. Sprite packer mode = Sprite Atlas V2 (`BoardAtlas.spriteatlasv2`).
 
 ### 8.12 TubeView
-- Parts: body (base + stretched middle + rim, height = capacity × SlotHeight), reserve badge, color symbol (glows while `count(boundColor) > 0`), cover cloth (lift anim), giver door + TMP counter (world-space TMP, shared font material) + checkmark.
+- Body (v1.4): one `SpriteRenderer` (`m_BodySprite`), sprite `Tube` from `Tube.png`, `drawMode = Sliced` (bottom border = gold base, top border = rim, the glass column stretches). `Setup` sets `size = (TubeWidth, TubeHeight(capacity))`, pivot bottom-center, z = `−TubeFrontZ`. `LayoutMetrics.BaseHeight` / `RimHeight` / `TubeWidth` are set in `BoardLayoutConfig` to match the sprite's borders at its world scale, so slot positions sit inside the glass. The old placeholder `m_BodyBase/m_BodyMiddle/m_Rim` fields stay serialized (null-safe) but the prefab no longer uses them.
+- Parts: body (height = capacity × SlotHeight + base + rim), reserve badge, color symbol (glows while `count(boundColor) > 0`), cover cloth (lift anim), giver door + TMP counter (world-space TMP, shared font material) + checkmark.
 - Hit rect: body bounds + `TouchMargin` in board space. It is used by `TubeHitTester`; no physics colliders.
 
 ### 8.13 Input
@@ -374,6 +390,7 @@ scale = min(safe.w / bounds.w, safe.h / bounds.h, 1 / MinBoardScale cap)
 root.localScale = scale; root.position = safe.center − bounds.center × scale
 Refit(animated): DOScale + DOMove on the root over RefitDuration
 ```
+v1.4: `bounds` also includes every shelf rect (`BoardLayout.ShelfBounds(position, metrics, shelfWidthRatio)`: width `TubeWidth × ShelfWidthRatio` (366/251), height `width × 154/366`, hanging down from the position). `BoardLayout.BoardBounds` gets an overload taking shelf positions; `BoardFitter` and the editor's `RuntimeFrame` both use it.
 Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recomputed on load, on Extra tube and on safe-area or resolution change (checked on `OnRectTransformDimensionsChange` of a HUD helper; not polled).
 
 ### 8.15 Audio & Haptics
@@ -392,6 +409,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
   - Left (`RosterPanel`): **Roster** = `LevelSequence` in play order (Up/Down reorder, add new, duplicate, remove from roster) and **Not in roster** = other `LevelDefinition` assets in `Assets/Data/Levels` (add to roster, delete asset).
   - Right, top to bottom: level header (id, target capacity, add Tube/Reserve/Giver); `BrushPanel` (👆 select, ten color brushes drawn as ghosts with `count/target` tallies, 🧽 eraser); `SelectionPanel` ("States": **either** the selected ghost's states (color, ❓ Mystery tick box, remove) **or** the selected tube's states (kind, position, capacity, Color tube, Covered, giver queue), never both); the board; validation + solver.
   - Board (`LevelCanvasDrawer`): the phone frame is the **runtime fit** (`RuntimeFrame`): `BoardLayout.FitBoard` (the same function `BoardFitter` uses) on the level's tubes, with the Game camera (ortho size 7, 9:19.5) and iPhone safe-area insets, mapped back into level space; HUD bands are shaded, the board scale is shown, and a dotted outline shows the refit after the Extra tube. Tubes to scale, Pals drawn as ghost silhouettes (`GhostGlyph`), hover preview of what a click does. One click on a ghost (or an empty slot's disc) applies the brush (empty slot = add on top, ghost = repaint / erase); a click anywhere else inside a tube selects the tube; right-click removes a ghost; drag moves a tube or the extra-tube spot (optional snap); the view fits the content when a level opens.
+  - **Shelves (v1.4):** "+ Shelf" in the level header adds a shelf under the selected tube (tube position) or at the view center. `LevelCanvasDrawer` draws shelves first (behind tubes) with the `Shelf.png` texture at `BoardLayout.ShelfBounds`; click selects, drag moves (snap applies), Delete / "Remove" deletes. `SelectionPanel` shows a third mutually exclusive state set: shelf position + remove. Shelf hit testing comes after tubes and Pals (a tube on a shelf wins the click).
   - All edits go through `LevelEdits` on the level's `SerializedObject`. Target tubes always use the level's target capacity; a giver's visible slots always equal its capacity.
 - Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode.
 - Edits go through `SerializedObject` so Unity undo works; the window saves the level asset after each edit (not mid-drag).
@@ -406,6 +424,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 ## 10. Data Architecture
 - **Save:** PlayerPrefs `gps.level_index` (int). Nothing else persists.
 - **Runtime flow:** `LevelDefinition (SO)` → `LevelDataConverter` → `LevelData (record)` → `LevelBuilder` → `BoardModel` → events → views.
+- **Shelves (v1.4):** `LevelDefinition` gains `[SerializeField] private List<Vector2> m_Shelves = new();` (new field: existing level assets load it empty; no rename, no migration). `LevelDataConverter` maps it to `ShelfData`; `LevelAssetWriter` writes it back.
 - **Serialization:** SO fields `[SerializeField] private`; nested `[Serializable]` structs for tubes and Pal entries (depth < 7). Enums with explicit values, append-only.
 - **Migration:** None needed for v1. If the save key format changes, add a new key and fall back to 0.
 
@@ -418,13 +437,13 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 GameLifetimeScope
 Main Camera (orthographic, URP, no post) · Directional Light
 Board (BoardView, BoardFitter)
-  ├─ TubesRoot · PalsRoot(pool parent) · FxRoot
+  ├─ ShelvesRoot (v1.4) · TubesRoot · PalsRoot(pool parent) · FxRoot
 InputView
 Canvas_Hud (HudView, SafeAreaFitter)
 Canvas_Popups (LevelCompletePopup, NoMovesPopup)
 Canvas_Debug (DebugLevelNav) [dev]
 ```
-**Prefabs:** PalView, TubeView, SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, HudButton.
+**Prefabs:** PalView, TubeView, ShelfView (v1.4), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, HudButton.
 **Setup checklist:** both scenes in Build Settings (Boot = 0); Layers `Pal`, `SelectedPal`; the URP renderer has a Render Objects (outline) feature on `SelectedPal`; camera culling includes both.
 
 ## 12. Performance Budget
@@ -439,12 +458,13 @@ Canvas_Debug (DebugLevelNav) [dev]
 
 - **Pipeline:** URP Forward, **SRP Batcher on**, HDR off, MSAA 4x, no shadows (a blob shadow quad under each Pal is optional, on the Pal material), no post-processing.
 - **Shaders:** One toon/unlit-lit Shader Graph (`PalToon`) for Pals and tubes (the color tube tint and symbol glow are material properties). One outline shader (inverted hull) used only by the Render Objects override. Additive/alpha particle shader for FX. Keyword-free to avoid variants.
-- **Materials (shared):** `Pal_<Color>` ×10, `Pal_<Color>_Dimmed` ×10, `Pal_Mystery`, `Tube_Glass`, `Tube_Base`, `Tube_Reserve`, `Tube_Color_<Color>` ×10 (only as used), `Cover_<Color>`, `Giver`, `Fx_*`. State changes swap `sharedMaterial`; no `renderer.material` and no MaterialPropertyBlock (it breaks SRP Batcher compatibility).
+- **Board sprites (v1.4):** `Tube.png` and `Shelf.png` packed into `Assets/Art/Atlases/BoardAtlas.spriteatlas` (2048 max, no rotation and no tight packing: sliced sprites need rect packing); both renderers share one material, `Board_Sprite` (URP `Sprite-Unlit-Default`), so all tubes and shelves batch. Tube sprites are transparent and drawn after the opaque Pals, in front of them by z.
+- **Materials (shared):** `Pal_<Color>` ×10, `Pal_<Color>_Dimmed` ×10, `Pal_Mystery`, `Pal_Eyes` (v1.4), `Tube_Glass`, `Tube_Base` (v1.4: no longer used by the tube body), `Tube_Reserve`, `Tube_Color_<Color>` ×10 (only as used), `Cover_<Color>`, `Giver`, `Fx_*`. State changes swap `sharedMaterial`; no `renderer.material` and no MaterialPropertyBlock (it breaks SRP Batcher compatibility).
 - **Batching:** SRP Batcher handles skinned and static meshes sharing `PalToon`. GPU instancing is not used for skinned meshes. Tube bodies share meshes and materials.
 - **Draw calls:** Target ≤ 150 batches and ≤ 15 SetPass calls on the largest level (100 Pals + 17 tubes). Outline draws only the selected group (≤ 10).
 - **Atlases:** `UIAtlas` (HUD buttons, popup frames, icons, checkmark) 2048 max. Color symbols as one `SymbolAtlas` if they're sprites (or meshes in the Pal shader).
 - **UI canvas split:** Hud / Popups / Debug (see 9). `Raycast Target` off on all non-interactive graphics.
-- **Overdraw risk:** transparent glass tubes over Pals. Mitigation: render the glass as a thin front rim + opaque back, with Pals opaque; keep FX particles few and small. Check with the Overdraw view on the largest level.
+- **Overdraw risk:** transparent glass tubes over Pals. v1.4: the glass is one sliced sprite over the opaque Pals; the column is ~5% alpha, so overdraw is one transparent layer per tube (at most 17 full-height quads). Sliced sprites need Mesh Type = Full Rect, so the sprite is trimmed to its art bounds before import to keep the empty margin small; keep FX particles few and small. Check with the Overdraw view on the largest level.
 - **Text:** World TMP counters share one font material; UI TMP shares one.
 
 ### 13.1 Setup Steps (in order)
@@ -457,7 +477,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 5. ✅ **Layers:** `Pal` (8), `SelectedPal` (9).
    ⏳ **URP_Renderer:** Render Objects feature "SelectedOutline" (Event: AfterRenderingOpaques, Layer: SelectedPal, Override Material: `Outline`). Done in the phase that creates the outline material.
 6. ⏳ **Scenes:** Build Settings → `Boot` (0), `Game` (1). Done when the scenes are created.
-7. **Pal art import (when it arrives):** FBX Rig = Generic, one shared Avatar, Optimize Game Objects on, Animation Compression = Optimal, Read/Write off, Mesh Compression Medium. Clips named `Idle`, `Hover`, `Land`, `Sleep`, `SleepIdle`, `Reveal`, all loop-correct.
+7. **Pal art import (v1.4, done in the art phase):** FBX Rig = Generic, one shared Avatar, Optimize Game Objects on, Animation Compression = Optimal, Read/Write off, Mesh Compression Medium. Clips named `Idle`, `Hover`, `Land`, `Sleep`, `SleepIdle`, `Reveal`, all loop-correct.
 8. **Textures:** ASTC 6x6 (iOS), Max 1024 for Pal textures, mipmaps off for UI.
 9. **UIAtlas:** *Create → 2D → Sprite Atlas* → `Assets/Art/Atlases/UIAtlas` → pack folder `Assets/Art/UI`, Max 2048, Tight Packing off for UI (9-slice), Allow Rotation off.
 
@@ -476,7 +496,8 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
   - Progression wrap; Validator rules; Solver on known solvable/unsolvable fixtures and budget behavior.
   - Events: `RecordingEventSink` asserts causal order.
 - **EditMode Config:** every `LevelDefinition` in `LevelSequence` converts, validates and is solvable (solver budget per level), which makes level QA a test.
-- **EditMode Presentation:** `BoardLayout` fit math; mirror bookkeeping helper.
+- **EditMode Presentation:** `BoardLayout` fit math; mirror bookkeeping helper. v1.4: `ShelfBounds` size/anchor, `BoardBounds` with shelves (a shelf outside the tubes widens the bounds; no shelves = old result).
+- **EditMode Logic/Config (v1.4):** `LevelData` default `Shelves` is empty; `LevelBuilder` → `IBoardReader` exposes shelves in order; `BoardModel.Copy` keeps them; `LevelDataConverter` maps `m_Shelves`; a level asset without the field converts with zero shelves; validator and solver results don't change when shelves are added.
 - **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
 - **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework.
 - **Running PlayMode tests:** the editor's play-mode start scene is Boot (`PlayModeStartSceneSetter`), which would replace the test runner's init scene. Run PlayMode tests via *GhostPalsSort → Run PlayMode Tests* (`Assets/Tests/Tooling/Editor/TestResultsFileWriter.cs`): it clears the start scene for the run, restores it afterwards and writes a summary to `Temp/test-results.txt`.
@@ -505,7 +526,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `Pal` | Logic | PalId, color, hidden flag (struct) |
 | `TubeModel` | Logic | Tube state, stack, giver queue |
 | `BoardModel` | Logic | All tubes + counters |
-| `LevelData`, `TubeData`, `PalData` | Logic | Immutable level records |
+| `LevelData`, `TubeData`, `PalData`, `ShelfData` | Logic | Immutable level records (`ShelfData` v1.4) |
 | `LevelBuilder` | Logic | LevelData → BoardModel |
 | `IAccessRule`, `OpenAccess`, `CoveredAccess` | Logic | Selection/receive/open behavior |
 | `ILockRule`, `AnyColorLock`, `BoundColorLock`, `NeverLock` | Logic | Lock behavior |
@@ -543,6 +564,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `PalView` | Presentation | Pal visuals/animator/state |
 | `PalMotionDirector` | Presentation | DOTween sequences, fast-forward |
 | `TubeView`, `GiverVisual`, `CoverVisual` | Presentation | Tube visuals |
+| `ShelfView` | Presentation | Pooled decorative shelf sprite (v1.4) |
 | `TubeHitTester` | Presentation | Point → tube id |
 | `BoardLayout`, `BoardFitter` | Presentation | Fit math + animated refit |
 | `InputView` | Presentation | Owns GameControls, forwards taps |
@@ -559,5 +581,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | DOTween callback allocations during rapid taps | Accepted per tap (not per frame); verify in the profiler at the checkpoint |
 | Solver budget for 10 colors × capacity 8+ | Symmetry folding + heuristics; "Unknown" result shown honestly in the editor; designers keep big levels moderately open |
 | Loop detection deferred (GDD jam decision) | Unlimited Undo + HUD Restart; can be added later with the Solver ("no progress reachable") |
-| Glass transparency overdraw | Opaque-backed tube design (Art brief) |
+| Glass transparency overdraw | v1.4: ~5% alpha glass sprite in front of Pals; measure batches/overdraw on the largest level |
+| Placeholder clips (Sleep/SleepIdle/Reveal) on a Generic rig controller (v1.4) | Re-bind their curves to the Animator's transform; replace when Art delivers the clips |
+| Two material slots per Pal double the Pal draws (v1.4) | SRP Batcher keeps SetPass low; re-measure against ≤150 batches on Level 18 |
 | Render Objects feature setup via MCP | Manual step 13.1-5 if needed |

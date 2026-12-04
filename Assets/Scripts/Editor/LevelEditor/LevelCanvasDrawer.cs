@@ -18,6 +18,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_ExtraMarkerRadius = 9f;
         private const float k_LabelHeight = 16f;
         private const float k_SlotHitRadius = 0.33f;
+        private const string k_ShelfTexturePath = "Assets/Art/Board/Shelf.png";
 
         private static readonly Color s_Background = new Color(0.13f, 0.13f, 0.16f);
         private static readonly Color s_Grid = new Color(1f, 1f, 1f, 0.035f);
@@ -40,6 +41,9 @@ namespace GhostPalsSort.Editor.LevelEditor
         private static readonly Color s_HudBand = new Color(0f, 0f, 0f, 0.22f);
         private static readonly Color s_ExtraFrame = new Color(0.3f, 0.95f, 0.6f, 0.6f);
 
+        private static readonly Color s_ShelfFallback = new Color(0.5f, 0.5f, 0.5f, 1f);
+
+        private static Texture2D s_ShelfTexture;
         private static GUIStyle s_TubeLabel;
         private static GUIStyle s_ClothLabel;
 
@@ -54,6 +58,8 @@ namespace GhostPalsSort.Editor.LevelEditor
         private bool m_DragIsExtra;
         private int m_DragTube = -1;
         private int m_DragSlot = -1;
+        private int m_DragShelf = -1;
+        private Rect m_LastView;
         private Vector2 m_DragStartMouse;
         private Vector2 m_DragStartBoardMouse;
         private Vector2 m_DragStartPosition;
@@ -73,6 +79,17 @@ namespace GhostPalsSort.Editor.LevelEditor
             m_FitPending = true;
         }
 
+        // Where "+ Shelf" puts a new one: under the selected tube, else at the middle of the view.
+        public Vector2 NewShelfPosition()
+        {
+            if (m_State.HasSelectedTube)
+            {
+                return LevelEdits.Position(m_State.GetTube(m_State.SelectedTube));
+            }
+
+            return ToBoard(m_LastView.center, m_LastView);
+        }
+
         public void Draw(Rect rect)
         {
             EnsureStyles();
@@ -86,6 +103,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             int controlId = GUIUtility.GetControlID(FocusType.Passive);
             GUI.BeginClip(rect);
             var view = new Rect(0f, 0f, rect.width, rect.height);
+            m_LastView = view;
             if (Event.current.type == EventType.Repaint)
             {
                 DrawScene(view);
@@ -120,6 +138,13 @@ namespace GhostPalsSort.Editor.LevelEditor
                 Vector2 position = LevelEdits.Position(tube);
                 min = Vector2.Min(min, new Vector2(position.x - halfWidth, position.y));
                 max = Vector2.Max(max, new Vector2(position.x + halfWidth, position.y + m_State.TubeHeight(LevelEdits.Capacity(tube))));
+            }
+
+            for (int shelfIndex = 0; shelfIndex < m_State.ShelfCount; shelfIndex++)
+            {
+                Rect shelf = m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value);
+                min = Vector2.Min(min, shelf.min);
+                max = Vector2.Max(max, shelf.max);
             }
 
             if (m_Frame.Compute(m_State, false))
@@ -174,6 +199,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             EditorGUI.DrawRect(view, s_Background);
             DrawGrid(view);
             DrawFrame(view);
+            DrawShelves(view);
             DrawExtraSpot(view);
             for (int tubeIndex = 0; tubeIndex < m_State.TubeCount; tubeIndex++)
             {
@@ -181,7 +207,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             GUI.Label(new Rect(8f, view.height - 18f, view.width - 16f, 16f),
-                "Wheel: zoom · right/middle-drag: pan · drag a tube to move it", EditorStyles.miniLabel);
+                "Wheel: zoom · right/middle-drag: pan · drag a tube or shelf to move it", EditorStyles.miniLabel);
         }
 
         private void DrawGrid(Rect view)
@@ -252,6 +278,37 @@ namespace GhostPalsSort.Editor.LevelEditor
         {
             Vector2 topLeft = ToCanvas(new Vector2(board.xMin, board.yMax), view);
             return new Rect(topLeft.x, topLeft.y, board.width * m_State.Zoom, board.height * m_State.Zoom);
+        }
+
+        private Rect ShelfRect(int shelfIndex, Rect view)
+        {
+            return BoardToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value), view);
+        }
+
+        private void DrawShelves(Rect view)
+        {
+            if (s_ShelfTexture == null)
+            {
+                s_ShelfTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(k_ShelfTexturePath);
+            }
+
+            for (int shelfIndex = 0; shelfIndex < m_State.ShelfCount; shelfIndex++)
+            {
+                Rect rect = ShelfRect(shelfIndex, view);
+                if (s_ShelfTexture != null)
+                {
+                    GUI.DrawTexture(rect, s_ShelfTexture, ScaleMode.StretchToFill, true);
+                }
+                else
+                {
+                    Fill(rect, s_ShelfFallback, 0f);
+                }
+
+                if (shelfIndex == m_State.SelectedShelf)
+                {
+                    Frame(Grow(rect, 4f), s_Selection, 3f, 4f);
+                }
+            }
         }
 
         private void DrawExtraSpot(Rect view)
@@ -471,6 +528,12 @@ namespace GhostPalsSort.Editor.LevelEditor
                 case EventType.ScrollWheel when view.Contains(current.mousePosition):
                     Zoom(current, view);
                     break;
+                case EventType.KeyDown when m_State.HasSelectedShelf && !EditorGUIUtility.editingTextField
+                    && (current.keyCode == KeyCode.Delete || current.keyCode == KeyCode.Backspace):
+                    LevelEdits.RemoveShelf(m_State, m_State.SelectedShelf);
+                    current.Use();
+                    m_Repaint();
+                    break;
                 case EventType.MouseDown when view.Contains(current.mousePosition):
                     OnMouseDown(current, view, controlId);
                     break;
@@ -546,6 +609,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             m_Dragging = true;
             m_DragMoved = false;
             m_DragIsExtra = false;
+            m_DragShelf = -1;
             m_DragTube = tubeIndex;
             m_DragSlot = slot;
             m_DragStartBoardMouse = ToBoard(current.mousePosition, view);
@@ -564,9 +628,32 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
+            int shelfIndex = FindShelfAt(current.mousePosition, view);
+            if (shelfIndex >= 0)
+            {
+                m_DragShelf = shelfIndex;
+                m_State.SelectShelf(shelfIndex);
+                m_DragStartPosition = LevelEdits.ShelfPosition(m_State.GetShelf(shelfIndex));
+                m_Repaint();
+                return;
+            }
+
             m_State.ClearSelection();
             m_Dragging = false;
             m_Repaint();
+        }
+
+        private int FindShelfAt(Vector2 mouse, Rect view)
+        {
+            for (int shelfIndex = m_State.ShelfCount - 1; shelfIndex >= 0; shelfIndex--)
+            {
+                if (ShelfRect(shelfIndex, view).Contains(mouse))
+                {
+                    return shelfIndex;
+                }
+            }
+
+            return -1;
         }
 
         private void OnMouseDrag(Event current, Rect view)
@@ -579,7 +666,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            if (!m_Dragging || (m_DragTube < 0 && !m_DragIsExtra))
+            if (!m_Dragging || (m_DragTube < 0 && !m_DragIsExtra && m_DragShelf < 0))
             {
                 return;
             }
@@ -596,6 +683,13 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             m_DragMoved = true;
             Vector2 target = LevelEdits.SnapIfNeeded(m_State, m_DragStartPosition + (ToBoard(current.mousePosition, view) - m_DragStartBoardMouse));
+            if (m_DragShelf >= 0)
+            {
+                LevelEdits.MoveShelf(m_State, m_DragShelf, target);
+                m_Repaint();
+                return;
+            }
+
             SerializedProperty property = m_DragIsExtra
                 ? m_State.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath)
                 : m_State.GetTube(m_DragTube).FindPropertyRelative(LevelEdits.k_Position);

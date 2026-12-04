@@ -20,5 +20,8 @@ namespace GhostPalsSort.Logic.Session
         int GetVisibleSlots(int tubeId);
         float GetTubeX(int tubeId);
         float GetTubeY(int tubeId);
+        int ShelfCount { get; }
+        float GetShelfX(int index);
+        float GetShelfY(int index);
     }
 }

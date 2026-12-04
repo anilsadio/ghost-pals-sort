@@ -7,6 +7,10 @@ namespace GhostPalsSort.Config
     {
         [SerializeField, Min(0f)] private float m_StaggerDelay = 0.05f;
         [SerializeField, Min(0f)] private float m_LiftHeight = 0.6f;
+        [Tooltip("How far a selected Pal rises from its slot (it stays inside the tube).")]
+        [SerializeField, Min(0f)] private float m_SelectLift = 0.3f;
+        [Tooltip("Height above the higher rim that a traveling Pal clears before it drops into the target.")]
+        [SerializeField, Min(0f)] private float m_TravelClearance = 0.25f;
         [SerializeField, Min(0f)] private float m_LiftDuration = 0.15f;
         [SerializeField, Min(0f)] private float m_TravelDuration = 0.28f;
         [SerializeField, Min(0f)] private float m_ArcHeight = 0.8f;
@@ -25,6 +29,8 @@ namespace GhostPalsSort.Config
 
         public float StaggerDelay => m_StaggerDelay;
         public float LiftHeight => m_LiftHeight;
+        public float SelectLift => m_SelectLift;
+        public float TravelClearance => m_TravelClearance;
         public float LiftDuration => m_LiftDuration;
         public float TravelDuration => m_TravelDuration;
         public float ArcHeight => m_ArcHeight;

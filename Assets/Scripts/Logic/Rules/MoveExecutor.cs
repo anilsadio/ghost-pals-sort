@@ -73,7 +73,25 @@ namespace GhostPalsSort.Logic.Rules
             Pal revealed = src.Top.WithRevealed();
             src.SetAt(src.Count - 1, revealed);
             sink?.OnPalRevealed(new PalRevealedMessage(srcId, revealed.PalId, revealed.Color));
+            RevealSameColorBelow(src, src.Count - 1, revealed.Color, sink);
             return revealed.PalId;
+        }
+
+        // Hidden Pals directly below a revealed Pal open with it while they share its color (GDD 5.7.1, v1.2).
+        internal static void RevealSameColorBelow(TubeModel tube, int revealedSlot, PalColor color, IGameEventSink sink)
+        {
+            for (int slot = revealedSlot - 1; slot >= 0; slot--)
+            {
+                Pal below = tube.PeekAt(slot);
+                if (!below.IsHidden || below.Color != color)
+                {
+                    return;
+                }
+
+                Pal revealed = below.WithRevealed();
+                tube.SetAt(slot, revealed);
+                sink?.OnPalRevealed(new PalRevealedMessage(tube.Id, revealed.PalId, revealed.Color));
+            }
         }
 
         private static bool TryLock(BoardModel board, TubeModel dst, PalColor color, IGameEventSink sink, out bool coverOpened)

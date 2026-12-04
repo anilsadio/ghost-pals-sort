@@ -10,10 +10,12 @@ namespace GhostPalsSort.Config.Levels
         [SerializeField] private int m_TargetCapacity = 4;
         [SerializeField] private List<TubeDefinition> m_Tubes = new();
         [SerializeField] private Vector2 m_ExtraTubeSpot;
+        [SerializeField] private List<Vector2> m_Shelves = new();
 
         public string Id => m_Id;
         public int TargetCapacity => m_TargetCapacity;
         public IReadOnlyList<TubeDefinition> Tubes => m_Tubes;
         public Vector2 ExtraTubeSpot => m_ExtraTubeSpot;
+        public IReadOnlyList<Vector2> Shelves => m_Shelves;
     }
 }

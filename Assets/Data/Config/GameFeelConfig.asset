@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.GameFeelConfig
   m_StaggerDelay: 0.05
   m_LiftHeight: 0.6
+  m_SelectLift: 0.3
+  m_TravelClearance: 0.25
   m_LiftDuration: 0.15
-  m_TravelDuration: 0.28
+  m_TravelDuration: 0.42
   m_ArcHeight: 0.8
   m_LandSquash: 0.15
   m_ReturnDuration: 0.18

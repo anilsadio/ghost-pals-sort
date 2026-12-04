@@ -1,3 +1,4 @@
+using System;
 using GhostPalsSort.Presentation.Layout;
 using NUnit.Framework;
 using UnityEngine;
@@ -139,6 +140,89 @@ namespace GhostPalsSort.Presentation.Tests
             Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics);
 
             Assert.That(bounds.xMax, Is.EqualTo(0.5f).Within(k_Eps));
+        }
+
+        // ShelfBounds
+
+        [Test]
+        public void ShelfBounds_Width_IsTubeWidthTimesRatio()
+        {
+            Rect bounds = BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f);
+
+            Assert.That(bounds.width, Is.EqualTo(2f).Within(k_Eps));
+        }
+
+        [Test]
+        public void ShelfBounds_Height_KeepsShelfAspect()
+        {
+            Rect bounds = BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f);
+
+            Assert.That(bounds.height, Is.EqualTo(2f * 154f / 366f).Within(k_Eps));
+        }
+
+        [Test]
+        public void ShelfBounds_IsCenteredOnPositionX()
+        {
+            Rect bounds = BoardLayout.ShelfBounds(new Vector2(3f, 4f), s_Metrics, 2f);
+
+            Assert.That(bounds.center.x, Is.EqualTo(3f).Within(k_Eps));
+        }
+
+        [Test]
+        public void ShelfBounds_HangsDownFromPositionY()
+        {
+            Rect bounds = BoardLayout.ShelfBounds(new Vector2(3f, 4f), s_Metrics, 2f);
+
+            Assert.That(bounds.yMax, Is.EqualTo(4f).Within(k_Eps));
+        }
+
+        // BoardBounds with shelves
+
+        [Test]
+        public void BoardBounds_EmptyShelves_EqualsTubeOnlyBounds()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
+            var capacities = new[] { 4, 2 };
+
+            Rect withShelves = BoardLayout.BoardBounds(positions, capacities, s_Metrics, ReadOnlySpan<Vector2>.Empty, 0.5f);
+
+            Assert.That(withShelves, Is.EqualTo(BoardLayout.BoardBounds(positions, capacities, s_Metrics)));
+        }
+
+        [Test]
+        public void BoardBounds_ShelfOutsideTubes_WidensBoundsToShelf()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
+            var capacities = new[] { 4, 2 };
+            var shelves = new[] { new Vector2(10f, 0f) };
+
+            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 1f);
+
+            Assert.That(bounds.xMax, Is.EqualTo(10.5f).Within(k_Eps));
+        }
+
+        [Test]
+        public void BoardBounds_ShelfBelowTubes_ExtendsYMin()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
+            var capacities = new[] { 4, 2 };
+            var shelves = new[] { new Vector2(0f, -5f) };
+
+            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 1f);
+
+            Assert.That(bounds.yMin, Is.EqualTo(-5f - 154f / 366f).Within(k_Eps));
+        }
+
+        [Test]
+        public void BoardBounds_ShelfInsideTubes_LeavesBoundsUnchanged()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
+            var capacities = new[] { 4, 2 };
+            var shelves = new[] { new Vector2(0.5f, 1f) };
+
+            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 0.5f);
+
+            Assert.That(bounds, Is.EqualTo(BoardLayout.BoardBounds(positions, capacities, s_Metrics)));
         }
 
         // Fit

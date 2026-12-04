@@ -22,6 +22,8 @@ namespace GhostPalsSort.Presentation.Pal
         private float m_SpeedMin = 1f;
         private float m_SpeedMax = 1f;
         private float m_BaseScale = 1f;
+        private float m_AirborneZ;
+        private PalMaterialSets m_MaterialSets;
 
         public int PalId { get; set; } = -1;
         public PalColor Color { get; private set; } = PalColor.None;
@@ -33,8 +35,10 @@ namespace GhostPalsSort.Presentation.Pal
 
         internal PalMotion Motion { get; set; }
 
-        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale)
+        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale, float airborneZ = 0f, PalMaterialSets materialSets = null)
         {
+            m_MaterialSets = materialSets;
+            m_AirborneZ = airborneZ;
             m_SpeedMin = idleSpeedMin;
             m_SpeedMax = idleSpeedMax;
             m_BaseScale = baseScale;
@@ -53,13 +57,13 @@ namespace GhostPalsSort.Presentation.Pal
 
             if (hidden)
             {
-                SetVisual(catalog.MysteryMesh, catalog.MysteryMaterial);
+                SetVisual(catalog.MysteryMesh, catalog.MysteryMaterial, GetMysterySet());
                 return;
             }
 
             if (catalog.TryGet(color, out PalCatalog.ColorVisual visual))
             {
-                SetVisual(visual.Mesh, visual.Material);
+                SetVisual(visual.Mesh, visual.Material, GetSet(color, false));
             }
         }
 
@@ -70,8 +74,14 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
-            Material material = dimmed && visual.DimmedMaterial != null ? visual.DimmedMaterial : visual.Material;
-            SetVisual(null, material);
+            bool useDimmed = dimmed && visual.DimmedMaterial != null;
+            SetVisual(null, useDimmed ? visual.DimmedMaterial : visual.Material, GetSet(Color, useDimmed));
+        }
+
+        public void SetAirborne(bool airborne)
+        {
+            Vector3 position = transform.localPosition;
+            transform.localPosition = new Vector3(position.x, position.y, airborne ? -m_AirborneZ : 0f);
         }
 
         public void SetSelected(bool selected)
@@ -139,18 +149,28 @@ namespace GhostPalsSort.Presentation.Pal
             return m_SkinnedRenderer != null ? m_SkinnedRenderer : m_Renderer;
         }
 
-        private void SetVisual(Mesh mesh, Material material)
+        private Material[] GetSet(PalColor color, bool dimmed)
         {
-            if (mesh != null)
+            return m_SkinnedRenderer != null && m_MaterialSets != null ? m_MaterialSets.Get(color, dimmed) : null;
+        }
+
+        private Material[] GetMysterySet()
+        {
+            return m_SkinnedRenderer != null && m_MaterialSets != null ? m_MaterialSets.Mystery : null;
+        }
+
+        private void SetVisual(Mesh mesh, Material material, Material[] materialSet)
+        {
+            // The rigged model shares one mesh; only the MeshFilter path swaps meshes.
+            if (mesh != null && m_SkinnedRenderer == null && m_MeshFilter != null)
             {
-                if (m_SkinnedRenderer != null)
-                {
-                    m_SkinnedRenderer.sharedMesh = mesh;
-                }
-                else if (m_MeshFilter != null)
-                {
-                    m_MeshFilter.sharedMesh = mesh;
-                }
+                m_MeshFilter.sharedMesh = mesh;
+            }
+
+            if (materialSet != null)
+            {
+                m_SkinnedRenderer.sharedMaterials = materialSet;
+                return;
             }
 
             Renderer renderer = GetRenderer();

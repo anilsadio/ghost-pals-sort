@@ -94,7 +94,19 @@ namespace GhostPalsSort.Logic.Session
             return RequireBoard().GetTubeY(tubeId);
         }
 
-        public void Start(LevelData level, int levelIndex)
+        public int ShelfCount => m_Board == null ? 0 : m_Board.ShelfCount;
+
+        public float GetShelfX(int index)
+        {
+            return RequireBoard().GetShelfX(index);
+        }
+
+        public float GetShelfY(int index)
+        {
+            return RequireBoard().GetShelfY(index);
+        }
+
+        public void Start(LevelData level, int levelIndex, bool boostersUnlocked = true)
         {
             if (level == null)
             {
@@ -105,7 +117,7 @@ namespace GhostPalsSort.Logic.Session
             m_LevelIndex = levelIndex;
             m_Selection.Clear();
             m_History.Clear();
-            m_Booster.Reset();
+            m_Booster.Reset(boostersUnlocked);
             m_HasMoves = true;
             IsFinished = false;
 
@@ -143,7 +155,7 @@ namespace GhostPalsSort.Logic.Session
 
         public void Undo()
         {
-            if (m_Board == null || IsFinished || m_History.Count == 0)
+            if (m_Board == null || IsFinished || !m_Booster.Unlocked || m_History.Count == 0)
             {
                 return;
             }
@@ -161,7 +173,7 @@ namespace GhostPalsSort.Logic.Session
 
         public void UseExtraTube()
         {
-            if (m_Board == null || IsFinished || m_Board.ExtraTubeUsed)
+            if (m_Board == null || IsFinished || !m_Booster.Unlocked || m_Board.ExtraTubeUsed)
             {
                 return;
             }
@@ -238,7 +250,7 @@ namespace GhostPalsSort.Logic.Session
 
         private void EmitBoosterState()
         {
-            m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(m_Booster.CanUndo, m_Booster.CanExtraTube));
+            m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(m_Booster.CanUndo, m_Booster.CanExtraTube, m_Booster.Unlocked));
         }
 
         private void EmitLifted(int tubeId)

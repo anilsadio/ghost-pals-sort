@@ -20,6 +20,11 @@ namespace GhostPalsSort.Presentation.Pal
         private Vector3 m_End;
         private float m_Arc;
         private float m_Progress;
+        private bool m_HasRoute;
+        private bool m_InAir;
+        private float m_Cruise;
+        private float m_ExitRim;
+        private float m_EnterRim;
         private PendingKind m_Pending;
 
         public PalMotion(PalView view, PalMotionDirector owner)
@@ -64,6 +69,18 @@ namespace GhostPalsSort.Presentation.Pal
             m_End = end;
             m_Arc = arc;
             m_Progress = 0f;
+            m_HasRoute = false;
+            m_InAir = start.z < 0f;
+        }
+
+        // Turns the motion into a rise → cross → drop route at the cruise height. The Pal is drawn in front
+        // of the glass only above the rims, so it stays inside both tubes while rising and dropping.
+        public void SetRoute(float cruise, float exitRim, float enterRim)
+        {
+            m_HasRoute = true;
+            m_Cruise = cruise;
+            m_ExitRim = exitRim;
+            m_EnterRim = enterRim;
         }
 
         public void ExpectSettled()
@@ -112,9 +129,58 @@ namespace GhostPalsSort.Presentation.Pal
         private void SetProgress(float progress)
         {
             m_Progress = progress;
+            if (m_HasRoute)
+            {
+                SetRouteProgress(progress);
+                return;
+            }
+
             Vector3 position = Vector3.LerpUnclamped(m_Start, m_End, progress);
             position.y += m_Arc * 4f * progress * (1f - progress);
+            position.z = m_Start.z;
             View.transform.localPosition = position;
+        }
+
+        private void SetRouteProgress(float progress)
+        {
+            float rise = Mathf.Abs(m_Cruise - m_Start.y);
+            float cross = Mathf.Abs(m_End.x - m_Start.x);
+            float drop = Mathf.Abs(m_Cruise - m_End.y);
+            float total = rise + cross + drop;
+            float distance = Mathf.Clamp01(progress) * total;
+
+            float x;
+            float y;
+            bool inAir;
+            if (total <= 0f || distance <= rise)
+            {
+                float t = rise > 0f ? distance / rise : 1f;
+                x = m_Start.x;
+                y = Mathf.Lerp(m_Start.y, m_Cruise, t);
+                inAir = y > m_ExitRim;
+            }
+            else if (distance <= rise + cross)
+            {
+                float t = cross > 0f ? (distance - rise) / cross : 1f;
+                x = Mathf.Lerp(m_Start.x, m_End.x, t);
+                y = m_Cruise;
+                inAir = true;
+            }
+            else
+            {
+                float t = drop > 0f ? (distance - rise - cross) / drop : 1f;
+                x = m_End.x;
+                y = Mathf.Lerp(m_Cruise, m_End.y, t);
+                inAir = y > m_EnterRim;
+            }
+
+            Transform target = View.transform;
+            target.localPosition = new Vector3(x, y, target.localPosition.z);
+            if (inAir != m_InAir)
+            {
+                m_InAir = inAir;
+                View.SetAirborne(inAir);
+            }
         }
 
         private void EndSequence()
@@ -132,6 +198,7 @@ namespace GhostPalsSort.Presentation.Pal
 
         private void OnLanded()
         {
+            View.SetAirborne(false);
             View.SetSelected(false);
             View.PlayState(PalVisualState.Land);
             m_Owner.NotifyLanded(TargetTube);

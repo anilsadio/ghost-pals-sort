@@ -13,12 +13,15 @@ MonoBehaviour:
   m_Name: BoardLayoutConfig
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.BoardLayoutConfig
   m_SlotHeight: 0.55
-  m_TubeWidth: 0.612
-  m_TubeBaseHeight: 0.2
-  m_TubeRimHeight: 0.15
+  m_TubeWidth: 0.9
+  m_TubeBaseHeight: 0.49123508
+  m_TubeRimHeight: 0.16135459
   m_PalScale: 1
   m_HudTopMarginFraction: 0.12
   m_HudBottomMarginFraction: 0.12
   m_MinBoardScale: 0.5
-  m_MaxBoardScale: 1.35
   m_SidePadding: 0.35
+  m_ShelfWidthRatio: 1.4581673
+  m_ShelfZ: 0.5
+  m_TubeFrontZ: 0.3
+  m_AirborneZ: 0.6
