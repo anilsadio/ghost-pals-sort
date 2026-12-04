@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GhostPalsSort.Logic.Session;
 
 namespace GhostPalsSort.Logic.Model
@@ -6,8 +7,9 @@ namespace GhostPalsSort.Logic.Model
     public sealed class BoardModel : IBoardReader
     {
         private readonly TubeModel[] m_Tubes;
+        private readonly IReadOnlyList<ShelfData> m_Shelves;
 
-        public BoardModel(int maxTubes, int targetCapacity, float extraTubeSpotX, float extraTubeSpotY)
+        public BoardModel(int maxTubes, int targetCapacity, float extraTubeSpotX, float extraTubeSpotY, IReadOnlyList<ShelfData> shelves)
         {
             if (maxTubes <= 0)
             {
@@ -15,6 +17,7 @@ namespace GhostPalsSort.Logic.Model
             }
 
             m_Tubes = new TubeModel[maxTubes];
+            m_Shelves = shelves ?? Array.Empty<ShelfData>();
             TargetCapacity = targetCapacity;
             ExtraTubeSpotX = extraTubeSpotX;
             ExtraTubeSpotY = extraTubeSpotY;
@@ -27,10 +30,11 @@ namespace GhostPalsSort.Logic.Model
         public int ColorCount { get; internal set; }
         public int LockedColorCount { get; internal set; }
         public bool ExtraTubeUsed { get; internal set; }
+        public int ShelfCount => m_Shelves.Count;
 
         internal BoardModel Clone()
         {
-            var copy = new BoardModel(m_Tubes.Length, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY);
+            var copy = new BoardModel(m_Tubes.Length, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY, m_Shelves);
             for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
             {
                 copy.AddTube(m_Tubes[tubeIndex].Clone());
@@ -162,6 +166,16 @@ namespace GhostPalsSort.Logic.Model
         public float GetTubeY(int tubeId)
         {
             return GetTube(tubeId).Y;
+        }
+
+        public float GetShelfX(int index)
+        {
+            return m_Shelves[index].X;
+        }
+
+        public float GetShelfY(int index)
+        {
+            return m_Shelves[index].Y;
         }
     }
 }

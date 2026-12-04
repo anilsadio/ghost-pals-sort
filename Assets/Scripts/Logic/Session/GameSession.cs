@@ -94,6 +94,18 @@ namespace GhostPalsSort.Logic.Session
             return RequireBoard().GetTubeY(tubeId);
         }
 
+        public int ShelfCount => m_Board == null ? 0 : m_Board.ShelfCount;
+
+        public float GetShelfX(int index)
+        {
+            return RequireBoard().GetShelfX(index);
+        }
+
+        public float GetShelfY(int index)
+        {
+            return RequireBoard().GetShelfY(index);
+        }
+
         public void Start(LevelData level, int levelIndex)
         {
             if (level == null)

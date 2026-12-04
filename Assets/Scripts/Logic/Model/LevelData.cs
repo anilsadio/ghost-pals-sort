@@ -7,5 +7,8 @@ namespace GhostPalsSort.Logic.Model
         int TargetCapacity,
         IReadOnlyList<TubeData> Tubes,
         float ExtraTubeSpotX,
-        float ExtraTubeSpotY);
+        float ExtraTubeSpotY)
+    {
+        public IReadOnlyList<ShelfData> Shelves { get; init; } = System.Array.Empty<ShelfData>();
+    }
 }

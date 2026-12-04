@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GhostPalsSort.Logic.Model;
+using UnityEngine;
 
 namespace GhostPalsSort.Config.Levels
 {
@@ -26,7 +27,23 @@ namespace GhostPalsSort.Config.Levels
                 definition.TargetCapacity,
                 tubes,
                 definition.ExtraTubeSpot.x,
-                definition.ExtraTubeSpot.y);
+                definition.ExtraTubeSpot.y)
+            {
+                Shelves = ConvertShelves(definition.Shelves)
+            };
+        }
+
+        private static ShelfData[] ConvertShelves(IReadOnlyList<Vector2> source)
+        {
+            int count = source != null ? source.Count : 0;
+            var shelves = new ShelfData[count];
+            for (int shelfIndex = 0; shelfIndex < count; shelfIndex++)
+            {
+                Vector2 position = source[shelfIndex];
+                shelves[shelfIndex] = new ShelfData(position.x, position.y);
+            }
+
+            return shelves;
         }
 
         private static TubeData ConvertTube(TubeDefinition tube)

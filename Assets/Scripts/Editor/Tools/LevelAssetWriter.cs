@@ -83,6 +83,8 @@ namespace GhostPalsSort.Editor.Tools
             serialized.FindProperty("m_TargetCapacity").intValue = level.TargetCapacity;
             serialized.FindProperty("m_ExtraTubeSpot").vector2Value = new Vector2(level.ExtraTubeSpotX, level.ExtraTubeSpotY);
 
+            FillShelves(serialized.FindProperty("m_Shelves"), level.Shelves);
+
             SerializedProperty tubes = serialized.FindProperty("m_Tubes");
             tubes.arraySize = level.Tubes.Count;
             for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
@@ -92,6 +94,16 @@ namespace GhostPalsSort.Editor.Tools
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
+        }
+
+        private static void FillShelves(SerializedProperty list, IReadOnlyList<ShelfData> shelves)
+        {
+            int count = shelves == null ? 0 : shelves.Count;
+            list.arraySize = count;
+            for (int shelfIndex = 0; shelfIndex < count; shelfIndex++)
+            {
+                list.GetArrayElementAtIndex(shelfIndex).vector2Value = new Vector2(shelves[shelfIndex].X, shelves[shelfIndex].Y);
+            }
         }
 
         private static void FillTube(SerializedProperty tube, TubeData data)

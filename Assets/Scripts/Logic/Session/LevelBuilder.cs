@@ -14,7 +14,7 @@ namespace GhostPalsSort.Logic.Session
                 throw new ArgumentNullException(nameof(level));
             }
 
-            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY);
+            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY, level.Shelves);
             var seenColors = new bool[256];
             int nextPalId = 0;
 
