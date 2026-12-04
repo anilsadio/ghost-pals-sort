@@ -6,7 +6,7 @@ namespace GhostPalsSort.Logic.Session
     {
         bool IsFinished { get; }
 
-        void Start(LevelData level, int levelIndex);
+        void Start(LevelData level, int levelIndex, bool boostersUnlocked = true);
         void Tap(int tubeId);
         void Undo();
         void UseExtraTube();

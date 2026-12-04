@@ -78,6 +78,8 @@ namespace GhostPalsSort.Presentation.Ui
 
         private void OnBoosterStateChanged(BoosterStateChangedMessage message)
         {
+            m_UndoButton.gameObject.SetActive(message.Unlocked);
+            m_ExtraButton.gameObject.SetActive(message.Unlocked);
             m_UndoButton.interactable = message.CanUndo;
             m_ExtraButton.interactable = message.CanExtraTube;
         }
