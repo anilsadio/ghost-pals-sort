@@ -59,6 +59,7 @@ namespace GhostPalsSort.Presentation.Pal
             for (int orderIndex = 0; orderIndex < liftCount; orderIndex++)
             {
                 PalView pal = pals[pals.Count - 1 - orderIndex];
+                pal.SetAirborne(true);
                 PalMotion motion = GetMotion(pal);
                 Sequence sequence = Begin(
                     motion,
@@ -77,6 +78,7 @@ namespace GhostPalsSort.Presentation.Pal
             for (int orderIndex = 0; orderIndex < returnCount; orderIndex++)
             {
                 int slot = pals.Count - 1 - orderIndex;
+                pals[slot].SetAirborne(true);
                 PalMotion motion = GetMotion(pals[slot]);
                 Sequence sequence = Begin(
                     motion,
@@ -104,6 +106,7 @@ namespace GhostPalsSort.Presentation.Pal
                 m_Feel.ArcHeight,
                 m_Feel.TravelDuration,
                 Ease.InOutSine);
+            motion.RequestAirborne();
             motion.SourceTube = sourceTube;
             motion.TargetTube = target.TubeId;
             AppendLanding(sequence, motion);
@@ -121,6 +124,7 @@ namespace GhostPalsSort.Presentation.Pal
 
             for (int orderIndex = 0; orderIndex < count; orderIndex++)
             {
+                pals[orderIndex].SetAirborne(false);
                 PalMotion motion = GetMotion(pals[orderIndex]);
                 Vector3 sunk = new Vector3(0f, -m_Feel.LockedSinkDepth, 0f);
                 Sequence sequence = Begin(

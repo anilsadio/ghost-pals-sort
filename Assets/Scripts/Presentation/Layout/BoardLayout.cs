@@ -11,6 +11,12 @@ namespace GhostPalsSort.Presentation.Layout
         // Room above every tube for a lifted Pal, in slots.
         public const float k_HoverHeadroomSlots = 1.5f;
 
+        // Hard cap on shelves per level: BoardView pool size and BoardFitter buffer.
+        public const int k_MaxShelves = 16;
+
+        // Shelf.png is 366x154 px; a shelf keeps that aspect whatever its width.
+        public const float k_ShelfAspect = 154f / 366f;
+
         public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight)
         {
             return new LayoutMetrics(tubeWidth, slotHeight, baseHeight, rimHeight, slotHeight * k_HoverHeadroomSlots);
@@ -42,6 +48,43 @@ namespace GhostPalsSort.Presentation.Layout
         {
             float height = TubeHeight(capacity, metrics.SlotHeight, metrics.BaseHeight, metrics.RimHeight) + metrics.HoverHeadroom;
             return new Rect(position.x - metrics.TubeWidth * 0.5f, position.y, metrics.TubeWidth, height);
+        }
+
+        public static float ShelfWidth(LayoutMetrics metrics, float shelfWidthRatio)
+        {
+            return metrics.TubeWidth * shelfWidthRatio;
+        }
+
+        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio)
+        {
+            float width = ShelfWidth(metrics, shelfWidthRatio);
+            float height = width * k_ShelfAspect;
+            return new Rect(position.x - width * 0.5f, position.y - height, width, height);
+        }
+
+        public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics,
+            ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio)
+        {
+            Rect bounds = BoardBounds(positions, capacities, metrics);
+            if (Mathf.Min(positions.Length, capacities.Length) == 0)
+            {
+                return bounds;
+            }
+
+            float minX = bounds.xMin;
+            float minY = bounds.yMin;
+            float maxX = bounds.xMax;
+            float maxY = bounds.yMax;
+            for (int shelfIndex = 0; shelfIndex < shelfPositions.Length; shelfIndex++)
+            {
+                Rect shelf = ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio);
+                minX = Mathf.Min(minX, shelf.xMin);
+                minY = Mathf.Min(minY, shelf.yMin);
+                maxX = Mathf.Max(maxX, shelf.xMax);
+                maxY = Mathf.Max(maxY, shelf.yMax);
+            }
+
+            return Rect.MinMaxRect(minX, minY, maxX, maxY);
         }
 
         public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics)

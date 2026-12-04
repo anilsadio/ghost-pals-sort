@@ -20,6 +20,7 @@ namespace GhostPalsSort.Presentation.Pal
         private Vector3 m_End;
         private float m_Arc;
         private float m_Progress;
+        private bool m_AirbornePending;
         private PendingKind m_Pending;
 
         public PalMotion(PalView view, PalMotionDirector owner)
@@ -64,6 +65,13 @@ namespace GhostPalsSort.Presentation.Pal
             m_End = end;
             m_Arc = arc;
             m_Progress = 0f;
+            m_AirbornePending = false;
+        }
+
+        // The Pal leaves the ground when it actually starts moving, not during its stagger delay.
+        public void RequestAirborne()
+        {
+            m_AirbornePending = true;
         }
 
         public void ExpectSettled()
@@ -112,8 +120,16 @@ namespace GhostPalsSort.Presentation.Pal
         private void SetProgress(float progress)
         {
             m_Progress = progress;
+            if (m_AirbornePending)
+            {
+                m_AirbornePending = false;
+                View.SetAirborne(true);
+                m_Start.z = View.transform.localPosition.z;
+            }
+
             Vector3 position = Vector3.LerpUnclamped(m_Start, m_End, progress);
             position.y += m_Arc * 4f * progress * (1f - progress);
+            position.z = m_Start.z;
             View.transform.localPosition = position;
         }
 
@@ -132,6 +148,7 @@ namespace GhostPalsSort.Presentation.Pal
 
         private void OnLanded()
         {
+            View.SetAirborne(false);
             View.SetSelected(false);
             View.PlayState(PalVisualState.Land);
             m_Owner.NotifyLanded(TargetTube);

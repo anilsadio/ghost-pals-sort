@@ -33,12 +33,14 @@ namespace GhostPalsSort.Config
         [SerializeField] private List<ColorVisual> m_Entries = new();
         [SerializeField] private Mesh m_MysteryMesh;
         [SerializeField] private Material m_MysteryMaterial;
+        [SerializeField] private Material m_EyesMaterial;
 
         private ColorVisual[] m_Lookup;
         private bool[] m_Present;
 
         public Mesh MysteryMesh => m_MysteryMesh;
         public Material MysteryMaterial => m_MysteryMaterial;
+        public Material EyesMaterial => m_EyesMaterial;
 
         public bool TryGet(PalColor color, out ColorVisual entry)
         {

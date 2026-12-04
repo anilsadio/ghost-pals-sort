@@ -8,6 +8,7 @@ namespace GhostPalsSort.Presentation.Tube
 {
     public sealed class TubeView : MonoBehaviour, IPoolable
     {
+        [SerializeField] private SpriteRenderer m_BodySprite;
         [SerializeField] private Transform m_BodyBase;
         [SerializeField] private Transform m_BodyMiddle;
         [SerializeField] private Transform m_Rim;
@@ -24,12 +25,18 @@ namespace GhostPalsSort.Presentation.Tube
         public int TubeId { get; private set; } = -1;
         public Transform PalAnchor => m_PalAnchor;
 
-        public void Setup(int tubeId, TubeKind kind, int capacity, Vector2 boardPosition, LayoutMetrics metrics)
+        public void Setup(int tubeId, TubeKind kind, int capacity, Vector2 boardPosition, LayoutMetrics metrics, float frontZ = 0f)
         {
             TubeId = tubeId;
             m_Capacity = capacity;
             m_Metrics = metrics;
             transform.localPosition = new Vector3(boardPosition.x, boardPosition.y, 0f);
+
+            if (m_BodySprite != null)
+            {
+                m_BodySprite.size = new Vector2(metrics.TubeWidth, BoardLayout.TubeHeight(capacity, metrics.SlotHeight, metrics.BaseHeight, metrics.RimHeight));
+                m_BodySprite.transform.localPosition = new Vector3(0f, 0f, -frontZ);
+            }
 
             float slotsHeight = capacity * metrics.SlotHeight;
             SetLocalY(m_BodyBase, 0f);
