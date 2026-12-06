@@ -14,91 +14,170 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelDefinition
   m_Id: level_006
   m_TargetCapacity: 4
-  m_Difficulty: 0
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -2.25, y: 1.1}
+    m_Position: {x: -2.275, y: 2.0400002}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 6
-      m_IsMystery: 1
     - m_Color: 2
-      m_IsMystery: 0
-    - m_Color: 3
       m_IsMystery: 0
     - m_Color: 5
       m_IsMystery: 0
-    m_GiverVisibleSlots: 0
-    m_GiverQueue: []
-  - m_Kind: 0
-    m_Capacity: 4
-    m_Position: {x: -0.75, y: 1.1}
-    m_BoundColor: 0
-    m_CoverColor: 0
-    m_Contents:
-    - m_Color: 8
+    - m_Color: 1
       m_IsMystery: 0
-    - m_Color: 3
-      m_IsMystery: 1
-    - m_Color: 6
-      m_IsMystery: 0
-    - m_Color: 2
-      m_IsMystery: 0
-    m_GiverVisibleSlots: 0
-    m_GiverQueue: []
-  - m_Kind: 0
-    m_Capacity: 4
-    m_Position: {x: 0.75, y: 1.1}
-    m_BoundColor: 0
-    m_CoverColor: 0
-    m_Contents:
-    - m_Color: 5
-      m_IsMystery: 0
-    - m_Color: 8
-      m_IsMystery: 1
-    - m_Color: 2
-      m_IsMystery: 0
-    - m_Color: 3
-      m_IsMystery: 0
-    m_GiverVisibleSlots: 0
-    m_GiverQueue: []
-  - m_Kind: 0
-    m_Capacity: 4
-    m_Position: {x: 2.25, y: 1.1}
-    m_BoundColor: 0
-    m_CoverColor: 0
-    m_Contents:
-    - m_Color: 3
-      m_IsMystery: 0
-    - m_Color: 6
-      m_IsMystery: 0
-    - m_Color: 5
-      m_IsMystery: 1
     - m_Color: 8
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -2.25, y: -3.3000002}
+    m_Position: {x: -1.365, y: 2.0400002}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 2
-      m_IsMystery: 1
     - m_Color: 5
       m_IsMystery: 0
-    - m_Color: 8
+    - m_Color: 3
       m_IsMystery: 0
-    - m_Color: 6
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 8
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -0.75, y: -3.3000002}
+    m_Position: {x: -0.455, y: 2.0400002}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 9
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 0.455, y: 2.0400002}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 10
+      m_IsMystery: 0
+    - m_Color: 10
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 1.365, y: 2.0400002}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 10
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 2.275, y: 2.0400002}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 8
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -2.275, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 10
+      m_IsMystery: 0
+    - m_Color: 9
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -1.365, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -0.455, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 8
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 0.455, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 9
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 0
+    - m_Color: 9
+      m_IsMystery: 0
+    - m_Color: 1
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 1.365, y: -2}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -106,11 +185,18 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0.75, y: -3.3000002}
+    m_Position: {x: 2.275, y: -2}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
-  m_ExtraTubeSpot: {x: 2.25, y: -3.3000002}
-  m_Shelves: []
+  m_ExtraTubeSpot: {x: 0, y: -5.6400003}
+  m_Shelves:
+  - {x: -1.8112167, y: 2.3605127}
+  - {x: 0, y: 2.3605127}
+  - {x: 1.8112167, y: 2.3605127}
+  - {x: -1.8112167, y: -1.6794872}
+  - {x: 0, y: -1.6794872}
+  - {x: 1.8112167, y: -1.6794872}
+  m_TubeScale: 0.78

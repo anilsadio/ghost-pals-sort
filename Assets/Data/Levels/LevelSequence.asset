@@ -14,11 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelSequence
   m_Levels:
   - {fileID: 11400000, guid: 682d451ee09634bde928a34053cb0750, type: 2}
-  - {fileID: 11400000, guid: e8346976784874fffad6970413fb3d2e, type: 2}
   - {fileID: 11400000, guid: 1821ea254905d47588b5477c482bcf20, type: 2}
   - {fileID: 11400000, guid: 23a7a0f215bf04b0782917036aa38ede, type: 2}
-  - {fileID: 11400000, guid: c5a7f36c82cb24ffea1ba7c48dca6034, type: 2}
-  - {fileID: 11400000, guid: aa01db45de353411081d9cc859b672b2, type: 2}
+  - {fileID: 11400000, guid: 09b9cd592b5b94b8baf3d0e22344b8f2, type: 2}
+  - {fileID: 11400000, guid: 4c176ede8c4fc4ddf8af4853f53e4836, type: 2}
+  - {fileID: 11400000, guid: 962c6b51b123a4ce390eca2d3f2c4bf9, type: 2}
+  - {fileID: 11400000, guid: 3066a6f7cdabb4f28bc92d659b3e2e9c, type: 2}
+  - {fileID: 11400000, guid: b44b0dcbe460a422ebe32842df792466, type: 2}
+  - {fileID: 11400000, guid: 3e879d43992f340c7ab2265f0cca496a, type: 2}
+  - {fileID: 11400000, guid: 39d3a49cf4f7d464cbb1c6e3a21e34b5, type: 2}
   - {fileID: 11400000, guid: 09bd6418ecfe6472a9add0734c7d1e97, type: 2}
   - {fileID: 11400000, guid: d69d90aeb8b4a475cbf71012e100d2f9, type: 2}
   - {fileID: 11400000, guid: dbd05d7306d1443169810a33c51217ec, type: 2}
@@ -27,7 +31,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b655ae975e831448a8c4872c346a023d, type: 2}
   - {fileID: 11400000, guid: 81ba0874b6475433a88024ff4dcf52ed, type: 2}
   - {fileID: 11400000, guid: 15c33bc531f804cdaa5b2a9cc005abba, type: 2}
+  - {fileID: 11400000, guid: c5a7f36c82cb24ffea1ba7c48dca6034, type: 2}
+  - {fileID: 11400000, guid: aa01db45de353411081d9cc859b672b2, type: 2}
   - {fileID: 11400000, guid: 25c85dc69908842248c61c2cc42dfe5d, type: 2}
   - {fileID: 11400000, guid: a34c6b873500247bea1c71e4eb3696ce, type: 2}
   - {fileID: 11400000, guid: 04bf35b4333e24f29807ab5d94231a00, type: 2}
   - {fileID: 11400000, guid: 07230d1ffc9f14f28ad9c86809ac6f44, type: 2}
+  m_BoosterUnlockLevel: 5
