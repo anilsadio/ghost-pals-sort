@@ -23,5 +23,9 @@ namespace GhostPalsSort.Logic.Session
         int ShelfCount { get; }
         float GetShelfX(int index);
         float GetShelfY(int index);
+        float GetShelfWidthScale(int index);
+
+        // The level's tube size as a fraction of the shared board scale cap (1 = the usual size).
+        float TubeScale { get; }
     }
 }

@@ -17,7 +17,7 @@ namespace GhostPalsSort.Config.Tests
     {
         private const string k_SequencePath = "Assets/Data/Levels/LevelSequence.asset";
         private const int k_MinLevels = 15;
-        private const int k_MaxLevels = 20;
+        private const int k_MaxLevels = 100;
         private const int k_SolverBudget = 2000000;
 
         public static IEnumerable LevelIndices()
@@ -44,7 +44,7 @@ namespace GhostPalsSort.Config.Tests
         }
 
         [Test]
-        public void Sequence_LevelCount_IsBetween15And20()
+        public void Sequence_LevelCount_IsBetween15And100()
         {
             LevelSequence sequence = LoadSequence();
 

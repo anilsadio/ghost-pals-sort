@@ -157,7 +157,7 @@ namespace GhostPalsSort.Presentation.Tests
         {
             Rect bounds = BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f);
 
-            Assert.That(bounds.height, Is.EqualTo(2f * 154f / 366f).Within(k_Eps));
+            Assert.That(bounds.height, Is.EqualTo(2f * 125f / 265f).Within(k_Eps));
         }
 
         [Test]
@@ -210,7 +210,7 @@ namespace GhostPalsSort.Presentation.Tests
 
             Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 1f);
 
-            Assert.That(bounds.yMin, Is.EqualTo(-5f - 154f / 366f).Within(k_Eps));
+            Assert.That(bounds.yMin, Is.EqualTo(-5f - 125f / 265f).Within(k_Eps));
         }
 
         [Test]
@@ -414,6 +414,15 @@ namespace GhostPalsSort.Presentation.Tests
 
             Assert.That(fit.Offset.y + board.yMax * fit.Scale, Is.EqualTo(safe.yMax).Within(k_Eps));
             Assert.That(fit.Offset.y + board.yMin * fit.Scale, Is.GreaterThanOrEqualTo(safe.yMin - k_Eps));
+        }
+
+        [Test]
+        public void ShelfBounds_WidthScale_StretchesWidthOnly()
+        {
+            Rect bounds = BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f, 3f);
+
+            Assert.That(bounds.width, Is.EqualTo(6f).Within(k_Eps));
+            Assert.That(bounds.height, Is.EqualTo(2f * 125f / 265f).Within(k_Eps));
         }
     }
 }

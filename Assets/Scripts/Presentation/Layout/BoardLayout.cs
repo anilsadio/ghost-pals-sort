@@ -14,8 +14,8 @@ namespace GhostPalsSort.Presentation.Layout
         // Hard cap on shelves per level: BoardView pool size and BoardFitter buffer.
         public const int k_MaxShelves = 16;
 
-        // Shelf.png is 366x154 px; a shelf keeps that aspect whatever its width.
-        public const float k_ShelfAspect = 154f / 366f;
+        // Shelf.png is 394x154 px; a shelf keeps that aspect whatever its width.
+        public const float k_ShelfAspect = 125f / 265f;
 
         public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight)
         {
@@ -70,15 +70,23 @@ namespace GhostPalsSort.Presentation.Layout
             return metrics.TubeWidth * shelfWidthRatio;
         }
 
-        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio)
+        // widthScale stretches the shelf sideways (9-sliced); the height stays that of a standard shelf.
+        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio, float widthScale = 1f)
         {
-            float width = ShelfWidth(metrics, shelfWidthRatio);
-            float height = width * k_ShelfAspect;
+            float standardWidth = ShelfWidth(metrics, shelfWidthRatio);
+            float width = standardWidth * (widthScale > 0f ? widthScale : 1f);
+            float height = standardWidth * k_ShelfAspect;
             return new Rect(position.x - width * 0.5f, position.y - height, width, height);
         }
 
         public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics,
             ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio)
+        {
+            return BoardBounds(positions, capacities, metrics, shelfPositions, shelfWidthRatio, ReadOnlySpan<float>.Empty);
+        }
+
+        public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics,
+            ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio, ReadOnlySpan<float> shelfWidthScales)
         {
             Rect bounds = BoardBounds(positions, capacities, metrics);
             if (Mathf.Min(positions.Length, capacities.Length) == 0)
@@ -92,7 +100,8 @@ namespace GhostPalsSort.Presentation.Layout
             float maxY = bounds.yMax;
             for (int shelfIndex = 0; shelfIndex < shelfPositions.Length; shelfIndex++)
             {
-                Rect shelf = ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio);
+                Rect shelf = ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio,
+                    shelfIndex < shelfWidthScales.Length ? shelfWidthScales[shelfIndex] : 1f);
                 minX = Mathf.Min(minX, shelf.xMin);
                 minY = Mathf.Min(minY, shelf.yMin);
                 maxX = Mathf.Max(maxX, shelf.xMax);

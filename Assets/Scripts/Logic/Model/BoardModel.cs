@@ -8,9 +8,12 @@ namespace GhostPalsSort.Logic.Model
     {
         private readonly TubeModel[] m_Tubes;
         private readonly IReadOnlyList<ShelfData> m_Shelves;
+        private int[] m_ColorTotals;
 
-        public BoardModel(int maxTubes, int targetCapacity, float extraTubeSpotX, float extraTubeSpotY, IReadOnlyList<ShelfData> shelves)
+        public BoardModel(int maxTubes, int targetCapacity, float extraTubeSpotX, float extraTubeSpotY, IReadOnlyList<ShelfData> shelves,
+            float tubeScale = 1f)
         {
+            TubeScale = tubeScale > 0f ? tubeScale : 1f;
             if (maxTubes <= 0)
             {
                 throw new ArgumentException("Board needs at least one tube slot", nameof(maxTubes));
@@ -31,16 +34,18 @@ namespace GhostPalsSort.Logic.Model
         public int LockedColorCount { get; internal set; }
         public bool ExtraTubeUsed { get; internal set; }
         public int ShelfCount => m_Shelves.Count;
+        public float TubeScale { get; }
 
         internal BoardModel Clone()
         {
-            var copy = new BoardModel(m_Tubes.Length, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY, m_Shelves);
+            var copy = new BoardModel(m_Tubes.Length, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY, m_Shelves, TubeScale);
             for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
             {
                 copy.AddTube(m_Tubes[tubeIndex].Clone());
             }
 
             copy.ColorCount = ColorCount;
+            copy.m_ColorTotals = m_ColorTotals;
             copy.LockedColorCount = LockedColorCount;
             copy.ExtraTubeUsed = ExtraTubeUsed;
             return copy;
@@ -176,6 +181,22 @@ namespace GhostPalsSort.Logic.Model
         public float GetShelfY(int index)
         {
             return m_Shelves[index].Y;
+        }
+
+        public float GetShelfWidthScale(int index)
+        {
+            return m_Shelves[index].WidthScale;
+        }
+
+        // Total Pals of a color in the level (tubes and giver queues); 0 when the board was not built from level data.
+        public int GetColorTotal(PalColor color)
+        {
+            return m_ColorTotals == null ? 0 : m_ColorTotals[(int)color];
+        }
+
+        internal void SetColorTotals(int[] totals)
+        {
+            m_ColorTotals = totals;
         }
     }
 }

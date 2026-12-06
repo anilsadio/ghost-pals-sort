@@ -68,9 +68,11 @@ namespace GhostPalsSort.Editor.LevelEditor
                 m_ShelfPositions = new Vector2[shelfCount * 2];
             }
 
+            var widthScales = new float[shelfCount];
             for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
             {
                 m_ShelfPositions[shelfIndex] = shelves.GetArrayElementAtIndex(shelfIndex).vector2Value;
+                widthScales[shelfIndex] = state.ShelfWidthScale(shelfIndex);
             }
 
             LayoutMetrics metrics = BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight);
@@ -79,7 +81,8 @@ namespace GhostPalsSort.Editor.LevelEditor
                 new ReadOnlySpan<int>(m_Capacities, 0, count),
                 metrics,
                 new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
-                state.ShelfWidthRatio);
+                state.LevelShelfWidthRatio,
+                new ReadOnlySpan<float>(widthScales));
 
             float halfWidth = k_CameraHalfHeight * k_ScreenAspect;
             var screenWorld = Rect.MinMaxRect(-halfWidth, -k_CameraHalfHeight, halfWidth, k_CameraHalfHeight);
@@ -94,7 +97,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 layout != null ? layout.SidePadding : k_DefaultSidePadding,
                 hudTopFraction, hudBottomFraction,
                 layout != null ? layout.MinBoardScale : k_DefaultMinScale,
-                layout != null ? layout.MaxBoardScale : BoardLayout.k_DefaultMaxBoardScale,
+                (layout != null ? layout.MaxBoardScale : BoardLayout.k_DefaultMaxBoardScale) * state.LevelTubeScale,
                 metrics.HoverHeadroom);
 
             Scale = fit.Scale;

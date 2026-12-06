@@ -17,6 +17,7 @@ namespace GhostPalsSort.Presentation.Layout
         private readonly Vector2[] m_Positions = new Vector2[k_MaxTubes];
         private readonly int[] m_Capacities = new int[k_MaxTubes];
         private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
+        private readonly float[] m_ShelfWidthScales = new float[BoardLayout.k_MaxShelves];
 
         private IBoardReader m_Board;
         private BoardLayoutConfig m_Layout;
@@ -121,6 +122,7 @@ namespace GhostPalsSort.Presentation.Layout
             for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
             {
                 m_ShelfPositions[shelfIndex] = new Vector2(m_Board.GetShelfX(shelfIndex), m_Board.GetShelfY(shelfIndex));
+                m_ShelfWidthScales[shelfIndex] = m_Board.GetShelfWidthScale(shelfIndex);
             }
 
             LayoutMetrics metrics = BoardLayout.Metrics(m_Layout.TubeWidth, m_Layout.SlotHeight, m_Layout.TubeBaseHeight, m_Layout.TubeRimHeight);
@@ -129,11 +131,12 @@ namespace GhostPalsSort.Presentation.Layout
                 new System.ReadOnlySpan<int>(m_Capacities, 0, count),
                 metrics,
                 new System.ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
-                m_Layout.ShelfWidthRatio);
+                m_Board.TubeScale > 0f ? m_Layout.ShelfWidthRatio / m_Board.TubeScale : m_Layout.ShelfWidthRatio,
+                new System.ReadOnlySpan<float>(m_ShelfWidthScales, 0, shelfCount));
 
             FitResult fit = BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
-                m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale, m_Layout.MaxBoardScale,
-                metrics.HoverHeadroom);
+                m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale,
+                m_Layout.MaxBoardScale * m_Board.TubeScale, metrics.HoverHeadroom);
             scale = fit.Scale;
             offset = fit.Offset;
         }

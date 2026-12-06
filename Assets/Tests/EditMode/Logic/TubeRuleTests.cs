@@ -366,5 +366,23 @@ namespace GhostPalsSort.Logic.Tests
 
             Assert.That(giver.IsClosed, Is.True);
         }
+
+        // Tall tubes: a tube completes only with every Pal of its color
+
+        [Test]
+        public void CanLock_AnyColorTallTubeHoldingAllPalsOfColor_ReturnsTrue()
+        {
+            BoardModel board = TestBoards.Build("cap=4 T10:RRRRRRRRRR|T4:");
+
+            Assert.That(AnyColorLock.Instance.CanLock(board.GetTube(0), board), Is.True);
+        }
+
+        [Test]
+        public void CanLock_AnyColorFullTubeHoldingPartOfTallColor_ReturnsFalse()
+        {
+            BoardModel board = TestBoards.Build("cap=4 T4:RRRR|T10:RRRRRR");
+
+            Assert.That(AnyColorLock.Instance.CanLock(board.GetTube(0), board), Is.False);
+        }
     }
 }

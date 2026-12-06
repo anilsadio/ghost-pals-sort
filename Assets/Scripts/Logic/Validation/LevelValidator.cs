@@ -7,7 +7,7 @@ namespace GhostPalsSort.Logic.Validation
     public static class LevelValidator
     {
         private const int k_MinTargetCapacity = 4;
-        private const int k_MaxTargetCapacity = 10;
+        private const int k_MaxTargetCapacity = 12;
         private const int k_MinReserveCapacity = 1;
         private const int k_MaxReserveCapacity = 3;
         private const int k_MinGiverSlots = 1;
@@ -38,6 +38,7 @@ namespace GhostPalsSort.Logic.Validation
             }
 
             CheckColors(report, level, colorTotals, targetCount);
+            CheckTallTargets(report, level, colorTotals);
             CheckBoundAndCover(report, level, colorTotals);
             if (float.IsNaN(level.ExtraTubeSpotX) || float.IsNaN(level.ExtraTubeSpotY))
             {
@@ -95,11 +96,6 @@ namespace GhostPalsSort.Logic.Validation
 
         private static void CheckTarget(ValidationReport report, LevelData level, TubeData tube, int tubeIndex)
         {
-            if (tube.Capacity != level.TargetCapacity)
-            {
-                report.Add(ValidationIssueKind.TargetCapacityMismatch, tubeIndex, $"Target tube {tubeIndex} capacity {tube.Capacity} differs from level target capacity {level.TargetCapacity}");
-            }
-
             if (tube.Capacity < k_MinTargetCapacity || tube.Capacity > k_MaxTargetCapacity)
             {
                 report.Add(ValidationIssueKind.TargetCapacityOutOfRange, tubeIndex, $"Target tube {tubeIndex} capacity {tube.Capacity} is outside {k_MinTargetCapacity}-{k_MaxTargetCapacity}");
@@ -130,7 +126,7 @@ namespace GhostPalsSort.Logic.Validation
                 }
 
                 colorCount++;
-                if (colorTotals[color] != level.TargetCapacity)
+                if (colorTotals[color] != level.TargetCapacity && !HasTallTarget(level, colorTotals[color]))
                 {
                     report.Add(ValidationIssueKind.ColorTotalMismatch, -1, $"Color {(PalColor)color} has {colorTotals[color]} Pals, expected {level.TargetCapacity}");
                 }
@@ -140,6 +136,58 @@ namespace GhostPalsSort.Logic.Validation
             {
                 report.Add(ValidationIssueKind.NotEnoughTargets, -1, $"Level has {targetCount} target tubes for {colorCount} colors");
             }
+        }
+
+        // A target tube taller than the level's target capacity (e.g. 10) is allowed when that many tall tubes are matched by
+        // colors with exactly that many Pals; it completes only with all Pals of one such color.
+        private static void CheckTallTargets(ValidationReport report, LevelData level, int[] colorTotals)
+        {
+            for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
+            {
+                TubeData tube = level.Tubes[tubeIndex];
+                if (tube.Kind != TubeKind.Target || tube.Capacity == level.TargetCapacity)
+                {
+                    continue;
+                }
+
+                int tubesOfCapacity = 0;
+                for (int other = 0; other < level.Tubes.Count; other++)
+                {
+                    TubeData candidate = level.Tubes[other];
+                    if (candidate.Kind == TubeKind.Target && candidate.Capacity == tube.Capacity)
+                    {
+                        tubesOfCapacity++;
+                    }
+                }
+
+                int colorsOfTotal = 0;
+                for (int color = 1; color < (int)PalColor.Hidden; color++)
+                {
+                    if (colorTotals[color] == tube.Capacity)
+                    {
+                        colorsOfTotal++;
+                    }
+                }
+
+                if (colorsOfTotal == 0 || colorsOfTotal > tubesOfCapacity)
+                {
+                    report.Add(ValidationIssueKind.TargetCapacityMismatch, tubeIndex, $"Target tube {tubeIndex} capacity {tube.Capacity} differs from level target capacity {level.TargetCapacity} and is not matched by a color with {tube.Capacity} Pals");
+                }
+            }
+        }
+
+        private static bool HasTallTarget(LevelData level, int capacity)
+        {
+            for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
+            {
+                TubeData tube = level.Tubes[tubeIndex];
+                if (tube.Kind == TubeKind.Target && tube.Capacity == capacity)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void CheckBoundAndCover(ValidationReport report, LevelData level, int[] colorTotals)

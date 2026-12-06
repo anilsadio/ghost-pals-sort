@@ -182,5 +182,13 @@ namespace GhostPalsSort.Logic.Tests
         {
             Assert.Throws<ArgumentNullException>(() => Solver.Solve(null));
         }
+
+        [Test]
+        public void Solve_TallTube_SolvesByFillingItWithTheTallColor()
+        {
+            SolverResult result = Solve("cap=4 T4:RRBB|T4:RRBB|T10:RRRRRR|T4:");
+
+            Assert.That(result.Status, Is.EqualTo(SolverStatus.Solvable));
+        }
     }
 }

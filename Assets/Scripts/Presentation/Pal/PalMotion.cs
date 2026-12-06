@@ -22,9 +22,14 @@ namespace GhostPalsSort.Presentation.Pal
         private float m_Progress;
         private bool m_HasRoute;
         private bool m_InAir;
-        private float m_Cruise;
+        private float m_ExitTop;
+        private float m_EnterTop;
+        private float m_ControlY;
         private float m_ExitRim;
         private float m_EnterRim;
+        private float m_RiseLength;
+        private float m_ArcLength;
+        private float m_DropLength;
         private PendingKind m_Pending;
 
         public PalMotion(PalView view, PalMotionDirector owner)
@@ -73,14 +78,39 @@ namespace GhostPalsSort.Presentation.Pal
             m_InAir = start.z < 0f;
         }
 
-        // Turns the motion into a rise → cross → drop route at the cruise height. The Pal is drawn in front
-        // of the glass only above the rims, so it stays inside both tubes while rising and dropping.
-        public void SetRoute(float cruise, float exitRim, float enterRim)
+        // Turns the motion into a rise → arc → drop route: straight up out of the source to exitTop, a curve that
+        // peaks at arcPeak and comes down onto enterTop above the target, then straight down into the target. The
+        // Pal is drawn in front of the glass only above the rims, so it stays inside both tubes while rising and dropping.
+        public void SetRoute(float exitTop, float enterTop, float arcPeak, float exitRim, float enterRim)
         {
             m_HasRoute = true;
-            m_Cruise = cruise;
+            m_ExitTop = Mathf.Max(exitTop, m_Start.y);
+            m_EnterTop = enterTop;
+            // Quadratic Bezier control point whose curve reaches arcPeak halfway.
+            float peak = Mathf.Max(arcPeak, Mathf.Max(m_ExitTop, m_EnterTop));
+            m_ControlY = 2f * peak - (m_ExitTop + m_EnterTop) * 0.5f;
             m_ExitRim = exitRim;
             m_EnterRim = enterRim;
+            m_RiseLength = m_ExitTop - m_Start.y;
+            m_DropLength = Mathf.Max(0f, m_EnterTop - m_End.y);
+            m_ArcLength = 0f;
+            Vector2 previous = ArcPoint(0f);
+            for (int step = 1; step <= k_ArcSamples; step++)
+            {
+                Vector2 point = ArcPoint(step / (float)k_ArcSamples);
+                m_ArcLength += Vector2.Distance(previous, point);
+                previous = point;
+            }
+        }
+
+        private const int k_ArcSamples = 12;
+
+        private Vector2 ArcPoint(float t)
+        {
+            float u = 1f - t;
+            float x = Mathf.Lerp(m_Start.x, m_End.x, t);
+            float y = u * u * m_ExitTop + 2f * u * t * m_ControlY + t * t * m_EnterTop;
+            return new Vector2(x, y);
         }
 
         public void ExpectSettled()
@@ -143,10 +173,10 @@ namespace GhostPalsSort.Presentation.Pal
 
         private void SetRouteProgress(float progress)
         {
-            float rise = Mathf.Abs(m_Cruise - m_Start.y);
-            float cross = Mathf.Abs(m_End.x - m_Start.x);
-            float drop = Mathf.Abs(m_Cruise - m_End.y);
-            float total = rise + cross + drop;
+            float rise = m_RiseLength;
+            float arc = m_ArcLength;
+            float drop = m_DropLength;
+            float total = rise + arc + drop;
             float distance = Mathf.Clamp01(progress) * total;
 
             float x;
@@ -156,21 +186,21 @@ namespace GhostPalsSort.Presentation.Pal
             {
                 float t = rise > 0f ? distance / rise : 1f;
                 x = m_Start.x;
-                y = Mathf.Lerp(m_Start.y, m_Cruise, t);
+                y = Mathf.Lerp(m_Start.y, m_ExitTop, t);
                 inAir = y > m_ExitRim;
             }
-            else if (distance <= rise + cross)
+            else if (distance <= rise + arc)
             {
-                float t = cross > 0f ? (distance - rise) / cross : 1f;
-                x = Mathf.Lerp(m_Start.x, m_End.x, t);
-                y = m_Cruise;
+                Vector2 point = ArcPoint(arc > 0f ? (distance - rise) / arc : 1f);
+                x = point.x;
+                y = point.y;
                 inAir = true;
             }
             else
             {
-                float t = drop > 0f ? (distance - rise - cross) / drop : 1f;
+                float t = drop > 0f ? (distance - rise - arc) / drop : 1f;
                 x = m_End.x;
-                y = Mathf.Lerp(m_Cruise, m_End.y, t);
+                y = Mathf.Lerp(m_EnterTop, m_End.y, t);
                 inAir = y > m_EnterRim;
             }
 

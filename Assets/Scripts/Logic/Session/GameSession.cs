@@ -96,6 +96,8 @@ namespace GhostPalsSort.Logic.Session
 
         public int ShelfCount => m_Board == null ? 0 : m_Board.ShelfCount;
 
+        public float TubeScale => m_Board == null ? 1f : m_Board.TubeScale;
+
         public float GetShelfX(int index)
         {
             return RequireBoard().GetShelfX(index);
@@ -104,6 +106,11 @@ namespace GhostPalsSort.Logic.Session
         public float GetShelfY(int index)
         {
             return RequireBoard().GetShelfY(index);
+        }
+
+        public float GetShelfWidthScale(int index)
+        {
+            return RequireBoard().GetShelfWidthScale(index);
         }
 
         public void Start(LevelData level, int levelIndex, bool boostersUnlocked = true)

@@ -544,10 +544,19 @@ namespace GhostPalsSort.Presentation.Board
                 shelf.Place(
                     new Vector2(m_Reader.GetShelfX(shelfIndex), m_Reader.GetShelfY(shelfIndex)),
                     metrics,
-                    m_Layout.ShelfWidthRatio,
-                    m_Layout.ShelfZ);
+                    ShelfWidthRatio(),
+                    m_Layout.ShelfZ,
+                    m_Reader.GetShelfWidthScale(shelfIndex));
                 m_Shelves.Add(shelf);
             }
+        }
+
+        // Shelves keep their usual screen size when a level shrinks its tubes (TubeScale < 1), so they are drawn
+        // wider in board space by the same factor.
+        private float ShelfWidthRatio()
+        {
+            float tubeScale = m_Reader.TubeScale;
+            return tubeScale > 0f ? m_Layout.ShelfWidthRatio / tubeScale : m_Layout.ShelfWidthRatio;
         }
 
         private void SpawnTube(int tubeId)
@@ -612,7 +621,8 @@ namespace GhostPalsSort.Presentation.Board
             palTransform.SetParent(tube.PalAnchor, false);
             palTransform.localPosition = hoverIndex >= 0 ? tube.GetHoverLocalPosition(hoverIndex) : tube.GetSlotLocalPosition(slot);
             palTransform.localRotation = Quaternion.identity;
-            pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets);
+            pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets,
+                m_Feel.IdlePauseMin, m_Feel.IdlePauseMax);
             pal.SetAirborne(false);
             pal.PalId = data.PalId;
             pal.Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden, m_Catalog);

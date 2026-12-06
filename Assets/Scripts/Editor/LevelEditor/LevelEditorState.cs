@@ -10,6 +10,8 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         public const string k_TubesPath = "m_Tubes";
         public const string k_ShelvesPath = "m_Shelves";
+        public const string k_ShelfWidthsPath = "m_ShelfWidths";
+        public const string k_TubeScalePath = "m_TubeScale";
         public const string k_ExtraSpotPath = "m_ExtraTubeSpot";
         public const string k_TargetCapacityPath = "m_TargetCapacity";
         public const string k_IdPath = "m_Id";
@@ -86,9 +88,35 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public LayoutMetrics LayoutMetrics => BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight);
 
-        public Rect ShelfBounds(Vector2 position)
+        // The open level's tube size as a fraction of the shared one (LevelDefinition.m_TubeScale).
+        public float LevelTubeScale
         {
-            return BoardLayout.ShelfBounds(position, LayoutMetrics, ShelfWidthRatio);
+            get
+            {
+                SerializedProperty tubeScale = LevelSO?.FindProperty(k_TubeScalePath);
+                return tubeScale != null && tubeScale.floatValue > 0f ? tubeScale.floatValue : 1f;
+            }
+        }
+
+        // Shelves keep their usual screen size in a level with smaller tubes, so they are wider in board space.
+        public float LevelShelfWidthRatio => ShelfWidthRatio / LevelTubeScale;
+
+        public Rect ShelfBounds(Vector2 position, int shelfIndex = -1)
+        {
+            return BoardLayout.ShelfBounds(position, LayoutMetrics, LevelShelfWidthRatio, ShelfWidthScale(shelfIndex));
+        }
+
+        // LevelDefinition.m_ShelfWidths entry for a shelf (1 when missing or 0).
+        public float ShelfWidthScale(int shelfIndex)
+        {
+            SerializedProperty widths = LevelSO?.FindProperty(k_ShelfWidthsPath);
+            if (widths == null || shelfIndex < 0 || shelfIndex >= widths.arraySize)
+            {
+                return 1f;
+            }
+
+            float value = widths.GetArrayElementAtIndex(shelfIndex).floatValue;
+            return value > 0f ? value : 1f;
         }
 
         public float TubeHeight(int capacity)

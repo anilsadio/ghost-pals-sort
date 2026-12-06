@@ -15,22 +15,24 @@ namespace GhostPalsSort.Logic.Session
                 throw new ArgumentNullException(nameof(level));
             }
 
-            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY, level.Shelves);
-            var seenColors = new bool[256];
+            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY, level.Shelves,
+                level.TubeScale);
+            var colorTotals = new int[256];
             int nextPalId = 0;
 
             for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
             {
                 TubeData data = level.Tubes[tubeIndex];
                 TubeModel tube = CreateTube(tubeIndex, data);
-                FillContents(tube, data, seenColors, ref nextPalId);
-                FillQueue(tube, data, seenColors, ref nextPalId);
+                FillContents(tube, data, colorTotals, ref nextPalId);
+                FillQueue(tube, data, colorTotals, ref nextPalId);
                 FillGiverVisible(tube);
                 board.AddTube(tube);
             }
 
             RevealTops(board);
-            board.ColorCount = CountColors(seenColors);
+            board.ColorCount = CountColors(colorTotals);
+            board.SetColorTotals(colorTotals);
             return board;
         }
 
@@ -70,7 +72,7 @@ namespace GhostPalsSort.Logic.Session
                 TubeRuleComposer.Compose(data));
         }
 
-        private static void FillContents(TubeModel tube, TubeData data, bool[] seenColors, ref int nextPalId)
+        private static void FillContents(TubeModel tube, TubeData data, int[] colorTotals, ref int nextPalId)
         {
             IReadOnlyList<PalData> contents = data.Contents;
             if (contents == null)
@@ -80,15 +82,15 @@ namespace GhostPalsSort.Logic.Session
 
             for (int slot = 0; slot < contents.Count; slot++)
             {
-                tube.Push(CreatePal(contents[slot], seenColors, ref nextPalId));
+                tube.Push(CreatePal(contents[slot], colorTotals, ref nextPalId));
             }
         }
 
-        private static void FillQueue(TubeModel tube, TubeData data, bool[] seenColors, ref int nextPalId)
+        private static void FillQueue(TubeModel tube, TubeData data, int[] colorTotals, ref int nextPalId)
         {
             for (int index = 0; index < tube.QueueLength; index++)
             {
-                tube.SetQueueAt(index, CreatePal(data.GiverQueue[index], seenColors, ref nextPalId));
+                tube.SetQueueAt(index, CreatePal(data.GiverQueue[index], colorTotals, ref nextPalId));
             }
         }
 
@@ -101,9 +103,9 @@ namespace GhostPalsSort.Logic.Session
             }
         }
 
-        private static Pal CreatePal(PalData data, bool[] seenColors, ref int nextPalId)
+        private static Pal CreatePal(PalData data, int[] colorTotals, ref int nextPalId)
         {
-            seenColors[(int)data.Color] = true;
+            colorTotals[(int)data.Color]++;
             var pal = new Pal(nextPalId, data.Color, data.IsMystery);
             nextPalId++;
             return pal;
@@ -125,12 +127,12 @@ namespace GhostPalsSort.Logic.Session
             }
         }
 
-        private static int CountColors(bool[] seenColors)
+        private static int CountColors(int[] colorTotals)
         {
             int count = 0;
             for (int color = 1; color < (int)PalColor.Hidden; color++)
             {
-                if (seenColors[color])
+                if (colorTotals[color] > 0)
                 {
                     count++;
                 }

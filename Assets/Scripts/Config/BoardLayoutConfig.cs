@@ -5,8 +5,8 @@ namespace GhostPalsSort.Config
     [CreateAssetMenu(menuName = "GhostPalsSort/BoardLayoutConfig", fileName = "BoardLayoutConfig")]
     public sealed class BoardLayoutConfig : ScriptableObject
     {
-        // Shelf art is 366 px wide, a tube 251 px.
-        public const float k_DefaultShelfWidthRatio = 366f / 251f;
+        // Standard shelf width as a multiple of TubeWidth (tuned so 3 touching shelves span a full board; kept from the 394 px / 251 px art).
+        public const float k_DefaultShelfWidthRatio = 394f / 251f;
 
         [SerializeField, Min(0.01f)] private float m_SlotHeight = 0.55f;
         [SerializeField, Min(0.01f)] private float m_TubeWidth = 0.612f;

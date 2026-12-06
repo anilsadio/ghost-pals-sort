@@ -227,6 +227,12 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             shelves.DeleteArrayElementAtIndex(shelfIndex);
+            SerializedProperty widths = state.LevelSO.FindProperty(LevelEditorState.k_ShelfWidthsPath);
+            if (widths != null && shelfIndex < widths.arraySize)
+            {
+                widths.DeleteArrayElementAtIndex(shelfIndex);
+            }
+
             state.ClearSelection();
             Commit(state);
         }

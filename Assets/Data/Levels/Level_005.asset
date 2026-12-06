@@ -17,7 +17,7 @@ MonoBehaviour:
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -1.6, y: 1.1}
+    m_Position: {x: -1.6842105, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -33,7 +33,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -0.8, y: 1.1}
+    m_Position: {x: -0.84210527, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -65,7 +65,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0.8, y: 1.1}
+    m_Position: {x: 0.84210527, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -73,10 +73,15 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 1.6, y: 1.1}
+    m_Position: {x: 1.6842105, y: 1.1}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 0, y: -2.3000002}
+  m_Shelves:
+  - {x: -1.4871042, y: 1.363158}
+  - {x: 0, y: 1.363158}
+  - {x: 1.4871042, y: 1.363158}
+  m_TubeScale: 0.95

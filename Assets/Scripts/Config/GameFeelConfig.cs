@@ -19,6 +19,10 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(1f)] private float m_FastForwardMultiplier = 3f;
         [SerializeField, Min(0.01f)] private float m_IdleSpeedMin = 0.85f;
         [SerializeField, Min(0.01f)] private float m_IdleSpeedMax = 1.15f;
+        [Tooltip("After a resting Pal plays its idle animation once, it holds still for a random time between this and Idle Pause Max (seconds), then plays it again.")]
+        [SerializeField, Min(0f)] private float m_IdlePauseMin = 3f;
+        [Tooltip("Longest pause between two idle animations of a resting Pal (seconds). Set both to 0 to loop without pauses.")]
+        [SerializeField, Min(0f)] private float m_IdlePauseMax = 5f;
         [SerializeField, Min(0f)] private float m_FailGraceSeconds = 2f;
         [SerializeField, Min(0f)] private float m_CompletionStagger = 0.08f;
         [SerializeField, Min(0f)] private float m_LockedSinkDepth = 0.15f;
@@ -39,6 +43,8 @@ namespace GhostPalsSort.Config
         public float FastForwardMultiplier => m_FastForwardMultiplier;
         public float IdleSpeedMin => m_IdleSpeedMin;
         public float IdleSpeedMax => m_IdleSpeedMax;
+        public float IdlePauseMin => m_IdlePauseMin;
+        public float IdlePauseMax => Mathf.Max(m_IdlePauseMin, m_IdlePauseMax);
         public float FailGraceSeconds => m_FailGraceSeconds;
         public float CompletionStagger => m_CompletionStagger;
         public float LockedSinkDepth => m_LockedSinkDepth;

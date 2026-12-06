@@ -24,6 +24,13 @@ namespace GhostPalsSort.Presentation.Pal
         private float m_BaseScale = 1f;
         private float m_AirborneZ;
         private PalMaterialSets m_MaterialSets;
+        private float m_IdlePauseMin;
+        private float m_IdlePauseMax;
+
+        // Idle plays one cycle, then holds its first frame for a random pause before the next cycle.
+        private bool m_IdlePaused;
+        private float m_IdleResumeTime;
+        private int m_IdleCheckFrame;
 
         public int PalId { get; set; } = -1;
         public PalColor Color { get; private set; } = PalColor.None;
@@ -35,9 +42,12 @@ namespace GhostPalsSort.Presentation.Pal
 
         internal PalMotion Motion { get; set; }
 
-        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale, float airborneZ = 0f, PalMaterialSets materialSets = null)
+        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale, float airborneZ = 0f, PalMaterialSets materialSets = null,
+            float idlePauseMin = 0f, float idlePauseMax = 0f)
         {
             m_MaterialSets = materialSets;
+            m_IdlePauseMin = Mathf.Max(0f, idlePauseMin);
+            m_IdlePauseMax = Mathf.Max(m_IdlePauseMin, idlePauseMax);
             m_AirborneZ = airborneZ;
             m_SpeedMin = idleSpeedMin;
             m_SpeedMax = idleSpeedMax;
@@ -110,6 +120,7 @@ namespace GhostPalsSort.Presentation.Pal
         public void PlayState(PalVisualState state)
         {
             State = state;
+            m_IdlePaused = false;
             if (m_Animator == null || !m_Animator.isActiveAndEnabled)
             {
                 return;
@@ -117,6 +128,45 @@ namespace GhostPalsSort.Presentation.Pal
 
             m_Animator.Play(PalAnimatorHashes.For(state), 0, Random.value);
             m_Animator.speed = Random.Range(m_SpeedMin, m_SpeedMax);
+            m_IdleCheckFrame = Time.frameCount + 1;
+        }
+
+        private void Update()
+        {
+            if (State != PalVisualState.Idle || m_IdlePauseMax <= 0f || m_Animator == null || !m_Animator.isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (m_IdlePaused)
+            {
+                if (Time.time >= m_IdleResumeTime)
+                {
+                    m_IdlePaused = false;
+                    m_Animator.Play(PalAnimatorHashes.Idle, 0, 0f);
+                    m_Animator.speed = Random.Range(m_SpeedMin, m_SpeedMax);
+                    m_IdleCheckFrame = Time.frameCount + 1;
+                }
+
+                return;
+            }
+
+            // Play() takes effect on the next animator update, so the state read here is stale until then.
+            if (Time.frameCount <= m_IdleCheckFrame)
+            {
+                return;
+            }
+
+            AnimatorStateInfo info = m_Animator.GetCurrentAnimatorStateInfo(0);
+            if (info.shortNameHash != PalAnimatorHashes.Idle || info.normalizedTime < 1f)
+            {
+                return;
+            }
+
+            m_IdlePaused = true;
+            m_IdleResumeTime = Time.time + Random.Range(m_IdlePauseMin, m_IdlePauseMax);
+            m_Animator.Play(PalAnimatorHashes.Idle, 0, 0f);
+            m_Animator.speed = 0f;
         }
 
         public void ResetScale()
@@ -129,6 +179,7 @@ namespace GhostPalsSort.Presentation.Pal
             ResetScale();
             SetSelected(false);
             State = PalVisualState.Idle;
+            m_IdlePaused = false;
         }
 
         public void OnDespawn()

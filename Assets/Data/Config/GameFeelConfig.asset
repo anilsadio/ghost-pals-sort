@@ -24,6 +24,8 @@ MonoBehaviour:
   m_FastForwardMultiplier: 3
   m_IdleSpeedMin: 0.85
   m_IdleSpeedMax: 1.15
+  m_IdlePauseMin: 3
+  m_IdlePauseMax: 5
   m_FailGraceSeconds: 2
   m_CompletionStagger: 0.08
   m_LockedSinkDepth: 0.15
