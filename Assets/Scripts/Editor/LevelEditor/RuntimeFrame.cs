@@ -1,5 +1,6 @@
 using System;
 using GhostPalsSort.Config;
+using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
@@ -25,6 +26,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private Vector2[] m_Positions = new Vector2[16];
         private int[] m_Capacities = new int[16];
+        private bool[] m_IsGiver = new bool[16];
         private Vector2[] m_ShelfPositions = new Vector2[8];
 
         public Rect Screen { get; private set; }
@@ -46,6 +48,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 m_Positions = new Vector2[count * 2];
                 m_Capacities = new int[count * 2];
+                m_IsGiver = new bool[count * 2];
             }
 
             for (int tubeIndex = 0; tubeIndex < state.TubeCount; tubeIndex++)
@@ -53,12 +56,14 @@ namespace GhostPalsSort.Editor.LevelEditor
                 SerializedProperty tube = state.GetTube(tubeIndex);
                 m_Positions[tubeIndex] = LevelEdits.Position(tube);
                 m_Capacities[tubeIndex] = LevelEdits.Capacity(tube);
+                m_IsGiver[tubeIndex] = LevelEdits.Kind(tube) == TubeKind.Giver;
             }
 
             if (withExtraTube)
             {
                 m_Positions[count - 1] = state.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
                 m_Capacities[count - 1] = state.TargetCapacity;
+                m_IsGiver[count - 1] = false;
             }
 
             SerializedProperty shelves = state.LevelSO.FindProperty(LevelEditorState.k_ShelvesPath);
@@ -73,10 +78,15 @@ namespace GhostPalsSort.Editor.LevelEditor
                 m_ShelfPositions[shelfIndex] = shelves.GetArrayElementAtIndex(shelfIndex).vector2Value;
             }
 
-            LayoutMetrics metrics = BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight);
+            BoardLayoutConfig giverLayout = state.Layout;
+            LayoutMetrics metrics = giverLayout != null
+                ? BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight,
+                    giverLayout.GiverWidthRatio, giverLayout.GiverSlotY)
+                : BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight);
             Rect bounds = BoardLayout.BoardBounds(
                 new ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new ReadOnlySpan<int>(m_Capacities, 0, count),
+                new ReadOnlySpan<bool>(m_IsGiver, 0, count),
                 metrics,
                 new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
                 state.ShelfWidthRatio);

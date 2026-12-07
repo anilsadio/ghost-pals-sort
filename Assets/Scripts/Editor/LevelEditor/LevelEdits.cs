@@ -74,7 +74,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 TubeKind.Target => LevelEditorState.k_MaxTargetCapacity,
                 TubeKind.Reserve => LevelEditorState.k_MaxReserveCapacity,
-                _ => LevelEditorState.k_MaxGiverCapacity
+                _ => 1
             };
         }
 
@@ -258,6 +258,11 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             int capacity = kind == TubeKind.Target ? state.TargetCapacity : Capacity(tube);
+            if (previous == TubeKind.Giver && kind != TubeKind.Target)
+            {
+                capacity = Mathf.Max(capacity, to.arraySize);
+            }
+
             tube.FindPropertyRelative(k_Kind).intValue = (int)kind;
             ApplyCapacity(tube, capacity);
             state.SelectedSlot = -1;

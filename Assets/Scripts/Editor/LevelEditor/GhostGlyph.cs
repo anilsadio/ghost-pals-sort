@@ -15,6 +15,9 @@ namespace GhostPalsSort.Editor.LevelEditor
         private static readonly Color s_LightFace = new Color(0.95f, 0.95f, 0.98f);
         private static readonly Color s_MysteryBody = new Color(0.42f, 0.42f, 0.48f);
 
+        private const string k_HiddenIconPath = "Assets/Art/Pals/HiddenPal.png";
+
+        private static Texture2D s_HiddenIcon;
         private static Texture2D s_Body;
         private static Texture2D s_Face;
         private static Texture2D s_Shine;
@@ -43,15 +46,24 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             EnsureTextures();
-            DrawSilhouette(rect, s_MysteryBody, alpha);
-            if (s_Question == null)
+            Texture2D icon = HiddenIcon();
+            if (icon != null)
             {
-                s_Question = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
-                s_Question.normal.textColor = Color.white;
+                GUI.DrawTexture(rect, icon, ScaleMode.ScaleToFit, true, 0f, new Color(1f, 1f, 1f, alpha), 0f, 0f);
+            }
+            else
+            {
+                DrawSilhouette(rect, s_MysteryBody, alpha);
+                if (s_Question == null)
+                {
+                    s_Question = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
+                    s_Question.normal.textColor = Color.white;
+                }
+
+                s_Question.fontSize = Mathf.Max(9, Mathf.RoundToInt(rect.height * 0.42f));
+                GUI.Label(new Rect(rect.x, rect.y + rect.height * 0.04f, rect.width, rect.height * 0.7f), "?", s_Question);
             }
 
-            s_Question.fontSize = Mathf.Max(9, Mathf.RoundToInt(rect.height * 0.42f));
-            GUI.Label(new Rect(rect.x, rect.y + rect.height * 0.04f, rect.width, rect.height * 0.7f), "?", s_Question);
             float dot = Mathf.Max(6f, rect.width * 0.3f);
             var badge = new Rect(rect.xMax - dot * 0.9f, rect.yMax - dot * 1.05f, dot, dot);
             GUI.DrawTexture(badge, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0f, 0f, 0f, 0.7f * alpha), 0f, dot * 0.5f);
@@ -59,6 +71,16 @@ namespace GhostPalsSort.Editor.LevelEditor
             Color tint = trueColor;
             tint.a *= alpha;
             GUI.DrawTexture(inner, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, tint, 0f, inner.width * 0.5f);
+        }
+
+        private static Texture2D HiddenIcon()
+        {
+            if (s_HiddenIcon == null)
+            {
+                s_HiddenIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(k_HiddenIconPath);
+            }
+
+            return s_HiddenIcon;
         }
 
         private static void DrawSilhouette(Rect rect, Color body, float alpha)

@@ -58,7 +58,11 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             tube = m_State.GetTube(tubeIndex);
-            DrawCapacity(tubeIndex, tube);
+            if (LevelEdits.Kind(tube) != TubeKind.Giver)
+            {
+                DrawCapacity(tubeIndex, tube);
+            }
+
             DrawColorRow("Color tube", "Only Pals of this color may enter; it locks when full.", tubeIndex, LevelEdits.k_BoundColor, tube);
             DrawColorRow("Covered", "A cloth hides the tube until a tube of this color locks.", tubeIndex, LevelEdits.k_CoverColor, tube);
             if (LevelEdits.Kind(tube) == TubeKind.Giver)
@@ -170,11 +174,6 @@ namespace GhostPalsSort.Editor.LevelEditor
                 if (picked != capacity)
                 {
                     LevelEdits.SetCapacity(m_State, tubeIndex, picked);
-                }
-
-                if (kind == TubeKind.Giver)
-                {
-                    GUILayout.Label("slots shown at once", EditorStyles.miniLabel);
                 }
 
                 GUILayout.FlexibleSpace();

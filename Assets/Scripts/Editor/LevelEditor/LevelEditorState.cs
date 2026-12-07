@@ -84,7 +84,9 @@ namespace GhostPalsSort.Editor.LevelEditor
             return LevelSO.FindProperty(k_ShelvesPath).GetArrayElementAtIndex(index);
         }
 
-        public LayoutMetrics LayoutMetrics => BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight);
+        public LayoutMetrics LayoutMetrics => m_Layout != null
+            ? BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight, m_Layout.GiverWidthRatio, m_Layout.GiverSlotY)
+            : BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight);
 
         public Rect ShelfBounds(Vector2 position)
         {

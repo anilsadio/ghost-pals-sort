@@ -1,5 +1,6 @@
 using System;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_ExtraMarkerRadius = 9f;
         private const float k_LabelHeight = 16f;
         private const float k_SlotHitRadius = 0.33f;
+        private const string k_GiverArchPath = "Assets/Art/Tubes/PalGiver.png";
         private const string k_ShelfTexturePath = "Assets/Art/Board/Shelf.png";
 
         private static readonly Color s_Background = new Color(0.13f, 0.13f, 0.16f);
@@ -44,6 +46,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private static readonly Color s_ShelfFallback = new Color(0.5f, 0.5f, 0.5f, 1f);
 
         private static Texture2D s_ShelfTexture;
+        private static Texture2D s_GiverArch;
         private static GUIStyle s_TubeLabel;
         private static GUIStyle s_ClothLabel;
 
@@ -137,6 +140,14 @@ namespace GhostPalsSort.Editor.LevelEditor
                 SerializedProperty tube = m_State.GetTube(tubeIndex);
                 Vector2 position = LevelEdits.Position(tube);
                 min = Vector2.Min(min, new Vector2(position.x - halfWidth, position.y));
+                if (IsArch(tube))
+                {
+                    Rect arch = BoardLayout.GiverBounds(position, m_State.LayoutMetrics);
+                    min = Vector2.Min(min, arch.min);
+                    max = Vector2.Max(max, arch.max);
+                    continue;
+                }
+
                 max = Vector2.Max(max, new Vector2(position.x + halfWidth, position.y + m_State.TubeHeight(LevelEdits.Capacity(tube))));
             }
 
@@ -183,6 +194,41 @@ namespace GhostPalsSort.Editor.LevelEditor
             float height = m_State.TubeHeight(capacity);
             Vector2 topLeft = ToCanvas(new Vector2(baseCenter.x - m_State.TubeWidth * 0.5f, baseCenter.y + height), view);
             return new Rect(topLeft.x, topLeft.y, m_State.TubeWidth * m_State.Zoom, height * m_State.Zoom);
+        }
+
+        private static Texture2D GiverArch()
+        {
+            if (s_GiverArch == null)
+            {
+                s_GiverArch = AssetDatabase.LoadAssetAtPath<Texture2D>(k_GiverArchPath);
+            }
+
+            return s_GiverArch;
+        }
+
+        private static bool IsArch(SerializedProperty tube)
+        {
+            return LevelEdits.Kind(tube) == TubeKind.Giver && GiverArch() != null;
+        }
+
+        private Rect GiverRect(Vector2 position, Rect view)
+        {
+            Rect bounds = BoardLayout.GiverBounds(position, m_State.LayoutMetrics);
+            Vector2 topLeft = ToCanvas(new Vector2(bounds.xMin, bounds.yMax), view);
+            return new Rect(topLeft.x, topLeft.y, bounds.width * m_State.Zoom, bounds.height * m_State.Zoom);
+        }
+
+        private Rect GiverSlotRect(Rect arch)
+        {
+            float size = Mathf.Min(arch.width * 0.7f, arch.height * 0.5f);
+            return new Rect(arch.center.x - size * 0.5f, arch.yMax - arch.height * 0.12f - size, size, size);
+        }
+
+        private Rect HitRect(SerializedProperty tube, Rect view)
+        {
+            return IsArch(tube)
+                ? GiverRect(LevelEdits.Position(tube), view)
+                : TubeRect(LevelEdits.Position(tube), LevelEdits.Capacity(tube), view);
         }
 
         private Rect SlotRect(Vector2 baseCenter, int slot, Rect view)
@@ -345,8 +391,14 @@ namespace GhostPalsSort.Editor.LevelEditor
             TubeKind kind = LevelEdits.Kind(tube);
             int capacity = LevelEdits.Capacity(tube);
             Vector2 position = LevelEdits.Position(tube);
-            Rect body = TubeRect(position, capacity, view);
+            Rect body = HitRect(tube, view);
             float radius = body.width * 0.32f;
+            if (IsArch(tube))
+            {
+                DrawArch(tube, tubeIndex, body);
+                return;
+            }
+
             // A selected ghost is highlighted on its own; its tube is not selected then.
             bool selected = tubeIndex == m_State.SelectedTube && m_State.SelectedSlot < 0;
 
@@ -371,6 +423,37 @@ namespace GhostPalsSort.Editor.LevelEditor
                 GUI.Label(new Rect(body.x - 30f, body.yMin - k_LabelHeight - 2f, body.width + 60f, k_LabelHeight), title, s_TubeLabel);
             }
 
+            GUI.Label(new Rect(body.x - 10f, body.yMax + 2f, body.width + 20f, k_LabelHeight), "#" + tubeIndex, s_TubeLabel);
+        }
+
+        private void DrawArch(SerializedProperty tube, int tubeIndex, Rect body)
+        {
+            bool selected = tubeIndex == m_State.SelectedTube && m_State.SelectedSlot < 0;
+            GUI.DrawTexture(body, GiverArch(), ScaleMode.ScaleToFit, true, 0f, Color.white, 0f, 0f);
+            Rect slot = GiverSlotRect(body);
+            if (LevelEdits.ShownCount(tube) > 0)
+            {
+                DrawPal(slot, LevelEdits.Entries(tube).GetArrayElementAtIndex(0), 1f);
+                if (tubeIndex == m_State.SelectedTube && m_State.SelectedSlot == 0)
+                {
+                    Frame(Grow(slot, 2f), s_Selection, 2.5f, slot.width * 0.3f);
+                }
+            }
+            else
+            {
+                Fill(Shrink(slot, slot.width * 0.18f), s_EmptySlot, slot.width * 0.32f);
+            }
+
+            if (selected)
+            {
+                Frame(Grow(body, 4f), s_Selection, 3f, 8f);
+            }
+            else if (tubeIndex == m_HoverTube)
+            {
+                Frame(Grow(body, 3f), new Color(1f, 1f, 1f, 0.35f), 2f, 8f);
+            }
+
+            GUI.Label(new Rect(body.x - 30f, body.yMin - k_LabelHeight - 2f, body.width + 60f, k_LabelHeight), TubeTitle(tube, TubeKind.Giver), s_TubeLabel);
             GUI.Label(new Rect(body.x - 10f, body.yMax + 2f, body.width + 20f, k_LabelHeight), "#" + tubeIndex, s_TubeLabel);
         }
 
@@ -730,7 +813,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             for (int tubeIndex = m_State.TubeCount - 1; tubeIndex >= 0; tubeIndex--)
             {
                 SerializedProperty tube = m_State.GetTube(tubeIndex);
-                if (Grow(TubeRect(LevelEdits.Position(tube), LevelEdits.Capacity(tube), view), 3f).Contains(mouse))
+                if (Grow(HitRect(tube, view), 3f).Contains(mouse))
                 {
                     return tubeIndex;
                 }
@@ -744,9 +827,10 @@ namespace GhostPalsSort.Editor.LevelEditor
         {
             Vector2 position = LevelEdits.Position(tube);
             int capacity = LevelEdits.Capacity(tube);
+            bool arch = IsArch(tube);
             for (int slot = 0; slot < capacity; slot++)
             {
-                Rect rect = SlotRect(position, slot, view);
+                Rect rect = arch ? GiverSlotRect(GiverRect(position, view)) : SlotRect(position, slot, view);
                 if (Vector2.Distance(mouse, rect.center) <= rect.width * k_SlotHitRadius)
                 {
                     return slot;
