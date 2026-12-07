@@ -56,15 +56,15 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Parse_AllColorLetters_MapToColors()
         {
-            LevelData level = LevelDataFactory.Parse("T11:ROYGTBPKWLN");
+            LevelData level = LevelDataFactory.Parse("T10:ROYGTBPKWL");
 
             var expected = new[]
             {
                 PalColor.Red, PalColor.Orange, PalColor.Yellow, PalColor.Green, PalColor.Teal,
-                PalColor.Blue, PalColor.Purple, PalColor.Pink, PalColor.White, PalColor.Black, PalColor.Brown
+                PalColor.Blue, PalColor.Purple, PalColor.Pink, PalColor.White, PalColor.Black
             };
-            var actual = new PalColor[11];
-            for (int palIndex = 0; palIndex < 11; palIndex++)
+            var actual = new PalColor[10];
+            for (int palIndex = 0; palIndex < 10; palIndex++)
             {
                 actual[palIndex] = level.Tubes[0].Contents[palIndex].Color;
             }

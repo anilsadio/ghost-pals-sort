@@ -9,7 +9,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         private const float k_Chip = 30f;
         private const float k_Cell = 46f;
-        private const int k_ColorCount = 11;
+        private const int k_ColorCount = 10;
 
         private static readonly Color s_ChipBack = new Color(0.2f, 0.2f, 0.24f);
         private static readonly Color s_Warning = new Color(1f, 0.45f, 0.4f);

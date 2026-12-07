@@ -16,13 +16,12 @@ MonoBehaviour:
   m_TubeWidth: 0.9
   m_TubeBaseHeight: 0.49123508
   m_TubeRimHeight: 0.16135459
-  m_PalScale: 0.96
+  m_PalScale: 1
   m_HudTopMarginFraction: 0.12
   m_HudBottomMarginFraction: 0.12
   m_MinBoardScale: 0.5
-  m_MaxBoardScale: 1.35
   m_SidePadding: 0.35
-  m_ShelfWidthRatio: 1.5697211
+  m_ShelfWidthRatio: 1.4581673
   m_ShelfZ: 0.5
   m_TubeFrontZ: 0.3
   m_AirborneZ: 0.6

@@ -142,7 +142,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             for (int shelfIndex = 0; shelfIndex < m_State.ShelfCount; shelfIndex++)
             {
-                Rect shelf = m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value, shelfIndex);
+                Rect shelf = m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value);
                 min = Vector2.Min(min, shelf.min);
                 max = Vector2.Max(max, shelf.max);
             }
@@ -282,7 +282,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private Rect ShelfRect(int shelfIndex, Rect view)
         {
-            return BoardToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value, shelfIndex), view);
+            return BoardToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value), view);
         }
 
         private void DrawShelves(Rect view)

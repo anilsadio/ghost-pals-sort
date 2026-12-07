@@ -26,14 +26,6 @@ namespace GhostPalsSort.Logic.Rules.Tube
                 }
             }
 
-            // A tube completes only when it holds every Pal of its color: a tall tube (e.g. capacity 10) completes with
-            // the color that has 10 Pals, and a 4-tube full of that color does not lock early.
-            int total = board.GetColorTotal(color);
-            if (total > 0 && tube.Count != total)
-            {
-                return false;
-            }
-
             return !board.HasColorTube(color);
         }
     }

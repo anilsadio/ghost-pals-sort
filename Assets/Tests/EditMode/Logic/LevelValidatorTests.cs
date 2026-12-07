@@ -88,7 +88,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Validate_TargetCapacityAboveMaximum_ReportsTargetCapacityOutOfRange()
         {
-            ValidationReport report = Validate("T13:RRRRRRRRRRRRR");
+            ValidationReport report = Validate("T11:RRRRRRRRRRR");
 
             Assert.That(Has(report, ValidationIssueKind.TargetCapacityOutOfRange, 0), Is.True);
         }
@@ -191,22 +191,6 @@ namespace GhostPalsSort.Logic.Tests
             ValidationReport report = LevelValidator.Validate(level);
 
             Assert.That(Has(report, ValidationIssueKind.ExtraTubeSpotMissing, -1), Is.True);
-        }
-
-        [Test]
-        public void Validate_TallTargetMatchedByColorTotal_IsValid()
-        {
-            ValidationReport report = Validate("cap=4 T10:RRRRRRBBBB|T4:RRRR|T4:");
-
-            Assert.That(report.IsValid, Is.True);
-        }
-
-        [Test]
-        public void Validate_TwoColorsForOneTallTarget_ReportsTargetCapacityMismatch()
-        {
-            ValidationReport report = Validate("cap=4 T10:RRRRRRRRRR|T4:BBBB|T4:BBBB|T4:BB|T4:");
-
-            Assert.That(Has(report, ValidationIssueKind.TargetCapacityMismatch, 0), Is.True);
         }
     }
 }

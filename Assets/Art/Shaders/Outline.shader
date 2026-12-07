@@ -3,7 +3,7 @@ Shader "GhostPalsSort/Outline"
     Properties
     {
         _OutlineColor ("Outline Color", Color) = (1, 0.92, 0.55, 1)
-        _OutlineWidth ("Outline Width (world units)", Float) = 0.05
+        _OutlineWidth ("Outline Width", Float) = 0.03
     }
     SubShader
     {
@@ -40,11 +40,8 @@ Shader "GhostPalsSort/Outline"
             Varyings vert(Attributes input)
             {
                 Varyings output;
-                // Extrude in world space so the width is the same whatever scale the mesh is imported or placed at.
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                float3 normalWS = TransformObjectToWorldNormal(input.normalOS, true);
-                positionWS += normalWS * _OutlineWidth;
-                output.positionCS = TransformWorldToHClip(positionWS);
+                float3 positionOS = input.positionOS.xyz + normalize(input.normalOS) * _OutlineWidth;
+                output.positionCS = TransformObjectToHClip(positionOS);
                 return output;
             }
 

@@ -29,19 +29,18 @@ namespace GhostPalsSort.Config.Levels
                 definition.ExtraTubeSpot.x,
                 definition.ExtraTubeSpot.y)
             {
-                Shelves = ConvertShelves(definition.Shelves, definition.ShelfWidths),
-                TubeScale = definition.TubeScale
+                Shelves = ConvertShelves(definition.Shelves)
             };
         }
 
-        private static ShelfData[] ConvertShelves(IReadOnlyList<Vector2> source, IReadOnlyList<float> widths)
+        private static ShelfData[] ConvertShelves(IReadOnlyList<Vector2> source)
         {
             int count = source != null ? source.Count : 0;
             var shelves = new ShelfData[count];
             for (int shelfIndex = 0; shelfIndex < count; shelfIndex++)
             {
                 Vector2 position = source[shelfIndex];
-                shelves[shelfIndex] = new ShelfData(position.x, position.y, widths != null && shelfIndex < widths.Count ? widths[shelfIndex] : 1f);
+                shelves[shelfIndex] = new ShelfData(position.x, position.y);
             }
 
             return shelves;

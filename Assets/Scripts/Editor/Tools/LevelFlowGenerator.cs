@@ -1,3 +1,7 @@
+// Disabled on branch leveldesign: it needs tall tubes, shelf widths, per-level TubeScale and PalColor.Brown,
+// which were reverted here until the developer adds them to development. The working version is on branch
+// leveldesignpreundo. Add the scripting define GHOSTPALS_LEVEL_FLOW_GENERATOR to compile it again.
+#if GHOSTPALS_LEVEL_FLOW_GENERATOR
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -838,3 +842,4 @@ namespace GhostPalsSort.Editor.Tools
         }
     }
 }
+#endif

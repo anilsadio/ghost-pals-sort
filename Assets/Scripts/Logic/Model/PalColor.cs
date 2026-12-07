@@ -13,7 +13,6 @@ namespace GhostPalsSort.Logic.Model
         Pink = 8,
         White = 9,
         Black = 10,
-        Brown = 11,
         Hidden = 255
     }
 }

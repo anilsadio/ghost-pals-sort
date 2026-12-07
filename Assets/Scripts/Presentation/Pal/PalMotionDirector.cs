@@ -13,7 +13,6 @@ namespace GhostPalsSort.Presentation.Pal
         private const float k_SquashDuration = 0.07f;
         private const float k_SleepLeadIn = 0.3f;
         private const float k_SinkDuration = 0.25f;
-        private const float k_ArcHeightPerDistance = 0.4f;
 
         private readonly GameFeelConfig m_Feel;
         private readonly IPalMotionListener m_Listener;
@@ -96,9 +95,7 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
-        // Up out of the source, an arc over to just above the target, then straight down into it. The arc rises
-        // ArcHeight above the higher rim, but never more than k_ArcHeightPerDistance of the horizontal distance, so a
-        // hop to the next tube stays low.
+        // Up out of the source, across above both rims, then straight down into the target (v1.2).
         public void Travel(PalView pal, TubeView source, TubeView target, int slot, int orderIndex)
         {
             PalMotion motion = GetMotion(pal);
@@ -108,19 +105,15 @@ namespace GhostPalsSort.Presentation.Pal
             float exitRim = target.PalAnchor.InverseTransformPoint(sourceRimWorld).y;
             float enterRim = target.RimTopLocalY;
             Vector3 start = pal.transform.localPosition;
-            Vector3 end = target.GetSlotLocalPosition(slot);
-            float exitTop = exitRim + m_Feel.TravelClearance;
-            float enterTop = enterRim + m_Feel.TravelClearance;
-            float arcHeight = Mathf.Min(m_Feel.ArcHeight, Mathf.Abs(end.x - start.x) * k_ArcHeightPerDistance);
-            float arcPeak = Mathf.Max(Mathf.Max(start.y, exitTop), enterTop) + arcHeight;
+            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Feel.TravelClearance);
             Sequence sequence = Begin(
                 motion,
                 orderIndex * m_Feel.StaggerDelay,
-                end,
+                target.GetSlotLocalPosition(slot),
                 0f,
                 m_Feel.TravelDuration,
                 Ease.InOutSine);
-            motion.SetRoute(exitTop, enterTop, arcPeak, exitRim, enterRim);
+            motion.SetRoute(cruise, exitRim, enterRim);
             motion.SourceTube = source.TubeId;
             motion.TargetTube = target.TubeId;
             AppendLanding(sequence, motion);

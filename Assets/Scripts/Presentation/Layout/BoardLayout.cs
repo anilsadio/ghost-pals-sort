@@ -5,8 +5,8 @@ namespace GhostPalsSort.Presentation.Layout
 {
     public static class BoardLayout
     {
-        // Fallback cap when no BoardLayoutConfig is at hand; the game uses BoardLayoutConfig.MaxBoardScale.
-        public const float k_DefaultMaxBoardScale = 1.35f;
+        // The board never grows past this, however few tubes there are.
+        public const float k_MaxBoardScale = 1.25f;
 
         // Room above every tube for a lifted Pal, in slots.
         public const float k_HoverHeadroomSlots = 1.5f;
@@ -14,8 +14,8 @@ namespace GhostPalsSort.Presentation.Layout
         // Hard cap on shelves per level: BoardView pool size and BoardFitter buffer.
         public const int k_MaxShelves = 16;
 
-        // Shelf.png is 394x154 px; a shelf keeps that aspect whatever its width.
-        public const float k_ShelfAspect = 125f / 265f;
+        // Shelf.png is 366x154 px; a shelf keeps that aspect whatever its width.
+        public const float k_ShelfAspect = 154f / 366f;
 
         public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight)
         {
@@ -23,35 +23,20 @@ namespace GhostPalsSort.Presentation.Layout
         }
 
         // The runtime board fit: side padding inside the safe area, HUD bands as fractions of its height, capped at
-        // maxScale and floored at minScale (a floored board stays centered where the unfloored one would be).
-        // boardBounds includes topHeadroom (room for a lifted Pal above the tallest tube): it counts for the scale,
-        // but the tubes themselves are what gets centered, unless that would push the headroom into the top HUD band.
+        // k_MaxBoardScale and floored at minScale (a floored board stays centered where the unfloored one would be).
         // Shared by BoardFitter and the level editor so the editor shows exactly what the game does.
         public static FitResult FitBoard(Rect boardBounds, Rect safeWorldRect, float sidePadding, float hudTopFraction,
-            float hudBottomFraction, float minScale, float maxScale, float topHeadroom = 0f)
+            float hudBottomFraction, float minScale)
         {
             Rect padded = Rect.MinMaxRect(safeWorldRect.xMin + sidePadding, safeWorldRect.yMin,
                 safeWorldRect.xMax - sidePadding, safeWorldRect.yMax);
             float hudTop = padded.height * hudTopFraction;
             float hudBottom = padded.height * hudBottomFraction;
-            FitResult fit = Fit(boardBounds, padded, hudTop, hudBottom, maxScale);
-            float fitScale = fit.Scale;
-
-            float headroom = Mathf.Clamp(topHeadroom, 0f, boardBounds.height);
-            Vector2 tubesCenter = new Vector2(boardBounds.center.x, (boardBounds.yMin + boardBounds.yMax - headroom) * 0.5f);
-            float availableTop = padded.yMax - Mathf.Max(0f, hudTop);
-            float availableBottom = padded.yMin + Mathf.Max(0f, hudBottom);
-            float offsetY = (availableTop + availableBottom) * 0.5f - tubesCenter.y * fitScale;
-            float overTop = boardBounds.yMax * fitScale + offsetY - availableTop;
-            if (overTop > 0f)
-            {
-                offsetY -= overTop;
-            }
-
-            Vector2 fitOffset = new Vector2(fit.Offset.x, offsetY);
-            float scale = Mathf.Max(fitScale, minScale);
-            Vector2 safeCenter = fitOffset + tubesCenter * fitScale;
-            return new FitResult(scale, safeCenter - tubesCenter * scale);
+            FitResult fit = Fit(boardBounds, padded, hudTop, hudBottom, k_MaxBoardScale);
+            float scale = Mathf.Max(fit.Scale, minScale);
+            Vector2 center = boardBounds.center;
+            Vector2 safeCenter = fit.Offset + center * fit.Scale;
+            return new FitResult(scale, safeCenter - center * scale);
         }
 
         public static float TubeHeight(int capacity, float slotHeight, float baseHeight, float rimHeight)
@@ -70,23 +55,15 @@ namespace GhostPalsSort.Presentation.Layout
             return metrics.TubeWidth * shelfWidthRatio;
         }
 
-        // widthScale stretches the shelf sideways (9-sliced); the height stays that of a standard shelf.
-        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio, float widthScale = 1f)
+        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio)
         {
-            float standardWidth = ShelfWidth(metrics, shelfWidthRatio);
-            float width = standardWidth * (widthScale > 0f ? widthScale : 1f);
-            float height = standardWidth * k_ShelfAspect;
+            float width = ShelfWidth(metrics, shelfWidthRatio);
+            float height = width * k_ShelfAspect;
             return new Rect(position.x - width * 0.5f, position.y - height, width, height);
         }
 
         public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics,
             ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio)
-        {
-            return BoardBounds(positions, capacities, metrics, shelfPositions, shelfWidthRatio, ReadOnlySpan<float>.Empty);
-        }
-
-        public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics,
-            ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio, ReadOnlySpan<float> shelfWidthScales)
         {
             Rect bounds = BoardBounds(positions, capacities, metrics);
             if (Mathf.Min(positions.Length, capacities.Length) == 0)
@@ -100,8 +77,7 @@ namespace GhostPalsSort.Presentation.Layout
             float maxY = bounds.yMax;
             for (int shelfIndex = 0; shelfIndex < shelfPositions.Length; shelfIndex++)
             {
-                Rect shelf = ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio,
-                    shelfIndex < shelfWidthScales.Length ? shelfWidthScales[shelfIndex] : 1f);
+                Rect shelf = ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio);
                 minX = Mathf.Min(minX, shelf.xMin);
                 minY = Mathf.Min(minY, shelf.yMin);
                 maxX = Mathf.Max(maxX, shelf.xMax);

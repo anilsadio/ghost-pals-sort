@@ -9,7 +9,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         private const float k_Swatch = 20f;
         private const float k_QueueChip = 26f;
-        private const int k_ColorCount = 11;
+        private const int k_ColorCount = 10;
 
         private static readonly string[] s_KindLabels = { "🧪 Tube", "🅿️ Reserve", "🎁 Giver" };
 
