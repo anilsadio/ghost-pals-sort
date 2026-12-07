@@ -25,10 +25,14 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | FailTimerSystem | Ticks FailTimer, publishes `LevelFailedMessage` | ITickable | App |
 | MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
 | Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics behind `ConfiguredHapticsService` (on/off decorator) | `ISaveService`, `IAudioService`, `IHapticsService` | App |
-| BoardView + BoardMirror | Builds board from pools; mirrors stacks; reacts to messages | — | Presentation |
+| BoardView + BoardMirror | Mirrors stacks; reacts to messages; drives PalMotionDirector; tube hit target | `ITubeHitTarget`, `IPalMotionListener` | Presentation |
+| BoardSettleTracker | Pure view sequencing: lock after last landing, reveal after departures, cover/win gates | — | Presentation |
+| BoardSpawner / PalLandFeedback | Pools, material sets, reveal pool, tube/Pal/shelf spawn; land SFX/haptic throttle | — | Presentation |
 | ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
-| PalView / PalMotionDirector | Pal animator states, DOTween sequences, fast-forward | — | Presentation |
-| TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit | — | Presentation |
+| PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` + `MotionSpec`, fast-forward | — | Presentation |
+| PalLook | Reveal State pattern: Hidden / Revealing (wipe clone) / Revealed (normal or dimmed) | `IPalLookState` | Presentation |
+| TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
+| ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
 | HUD / Popups | Level label, Restart/Undo/Extra; Level Complete; No Moves Left | — | Presentation |
 | LevelEditorWindow | Drag-position level authoring, validation, solver, play level | — | Editor |
@@ -84,14 +88,14 @@ Assets/
 ## Message Types
 
 All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
-- `LevelStartedMessage` — session start/restart → BoardView, HUD, FailTimerSystem
+- `LevelStartedMessage` — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem
 - `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX
 - `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView
 - `PalRevealedMessage` — Mystery reaches top → BoardView (reveal on last landing), SFX
 - `TubeLockedMessage` — lock → BoardView (completion), SFX/haptics
 - `CoverOpenedMessage` — cover lifted → BoardView, SFX
 - `GiverRefilledMessage` / `GiverClosedMessage` — giver supply → BoardView
-- `ExtraTubeAddedMessage` — booster → BoardView + BoardFitter refit
+- `ExtraTubeAddedMessage` — booster → BoardView, BoardFitter (refit)
 - `BoosterStateChangedMessage` — canUndo/canExtraTube → HUD
 - `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
 - `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, BoardView, SFX
