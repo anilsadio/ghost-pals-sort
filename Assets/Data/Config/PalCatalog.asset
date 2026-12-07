@@ -93,6 +93,14 @@ MonoBehaviour:
     m_CoverMaterial: {fileID: 2100000, guid: 52caa5d697e3040d2ace808f4b197b7e, type: 2}
     m_Symbol: {fileID: 0}
     m_DisplayTint: {r: 0.11999995, g: 0.11999995, b: 0.13999996, a: 1}
+  - m_Color: 11
+    m_Mesh: {fileID: 0}
+    m_Material: {fileID: 2100000, guid: e9fbd3b7d3b6540d1bd4426bd83a2be2, type: 2}
+    m_DimmedMaterial: {fileID: 2100000, guid: d9de7a8576de4460f93b038983e20641, type: 2}
+    m_ColorTubeMaterial: {fileID: 2100000, guid: 6bcde157d31d844708f43c555d98b554, type: 2}
+    m_CoverMaterial: {fileID: 2100000, guid: 03bde0228db4d4c87bf9f1185ffe1aaf, type: 2}
+    m_Symbol: {fileID: 0}
+    m_DisplayTint: {r: 0.55, g: 0.33, b: 0.17, a: 1}
   m_MysteryMesh: {fileID: 0}
   m_MysteryMaterial: {fileID: 2100000, guid: b4100b7c023f6469db66934344cfb501, type: 2}
   m_EyesMaterial: {fileID: 2100000, guid: ec3e3ba520b224fff90ada2076ed696a, type: 2}

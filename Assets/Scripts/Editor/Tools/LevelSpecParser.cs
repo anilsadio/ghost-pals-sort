@@ -10,7 +10,7 @@ namespace GhostPalsSort.Editor.Tools
     // Kind:   T (Target) | R (Reserve) | G (Giver)
     // contents (T/R): Pal* bottom to top, Pal = ['?'] Color
     // contents (G):   'queue=' Pal* (front first); Capacity is the visible slot count
-    // Colors: R O Y G T B P K W L
+    // Colors: R O Y G T B P K W L N (N = browN)
     public static class LevelSpecParser
     {
         private const string k_QueuePrefix = "queue=";
@@ -171,6 +171,7 @@ namespace GhostPalsSort.Editor.Tools
                 'K' => PalColor.Pink,
                 'W' => PalColor.White,
                 'L' => PalColor.Black,
+                'N' => PalColor.Brown,
                 _ => throw new FormatException($"Unknown color letter '{letter}' in '{context}'.")
             };
         }

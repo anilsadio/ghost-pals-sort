@@ -256,6 +256,7 @@ namespace GhostPalsSort.Logic.Tests.Support
                 'K' => PalColor.Pink,
                 'W' => PalColor.White,
                 'L' => PalColor.Black,
+                'N' => PalColor.Brown,
                 _ => throw new FormatException($"Unknown color letter '{letter}' in '{context}'.")
             };
         }

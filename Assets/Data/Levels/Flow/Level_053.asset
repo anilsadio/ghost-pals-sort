@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb3c123658dd34a7e8cb82ed7a4c80b1, type: 3}
+  m_Name: Level_053
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelDefinition
+  m_Id: level_053
+  m_TargetCapacity: 4
+  m_Tubes:
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -2.375, y: -2}
+    m_BoundColor: 7
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -1.425, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -0.475, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 0.475, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 1.425, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: 2.375, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents: []
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  m_ExtraTubeSpot: {x: 3.325, y: -2}
+  m_Shelves:
+  - {x: 0, y: -1.75}
+  m_ShelfWidths:
+  - 4.140863
+  m_TubeScale: 1
