@@ -19,10 +19,12 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | LevelFlowStateMachine | Level lifecycle (Loading/Playing/FailGrace/FailPopup/WinPresenting/WinPopup), guarded transitions | — (flow contracts: `ILevelFlow`, `ILevelDebugNavigation`, `ILevelCatalog`) | Logic |
 | Solver / MoveOrdering / LevelValidator | Solvability search and move ranking; static level checks (editor + tests) | — | Logic |
 | Config SOs + LevelDataConverter | Tuning, catalog, levels → pure `LevelData` | — | Config |
-| LevelFlowController | Load level, win/fail popups, next/restart, save index | `ILevelFlow`, `ILevelDebugNavigation` | App |
+| LevelFlowController | Orchestrates start/next/restart with `LevelFlowStateMachine` | `ILevelFlow`, `ILevelDebugNavigation` | App |
+| LevelSequenceCatalog / LevelProgressService / ILevelStartOverride | Levels as data; roster position + save (pending advance); editor play-level request | `ILevelCatalog`, `ILevelStartOverride` | App |
+| PopupInputBlocker | Blocks/unblocks `IInputGate` per flow message | — | App |
 | FailTimerSystem | Ticks FailTimer, publishes `LevelFailedMessage` | ITickable | App |
 | MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
-| Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics | `ISaveService`, `IAudioService`, `IHapticsService` | App |
+| Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics behind `ConfiguredHapticsService` (on/off decorator) | `ISaveService`, `IAudioService`, `IHapticsService` | App |
 | BoardView + BoardMirror | Builds board from pools; mirrors stacks; reacts to messages | — | Presentation |
 | ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
 | PalView / PalMotionDirector | Pal animator states, DOTween sequences, fast-forward | — | Presentation |
@@ -52,10 +54,10 @@ Assets/
 
 - `GhostPalsSort.Logic` — no references, `noEngineReferences: true` (no UnityEngine, MessagePipe, VContainer)
 - `GhostPalsSort.Config` → Logic
-- `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI
-- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask
+- `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI (`TweenBootstrap` initializes DOTween)
+- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask (no DOTween)
 - `GhostPalsSort.Editor` (Editor only) → Logic, Config, Presentation (shared `BoardLayout` fit), App
-- Tests: `GhostPalsSort.Logic.Tests`, `.Config.Tests`, `.Presentation.Tests` (EditMode), `.PlayMode.Tests`
+- Tests: `GhostPalsSort.Logic.Tests`, `.Config.Tests`, `.Presentation.Tests`, `.App.Tests`, `.Editor.Tests` (EditMode), `.PlayMode.Tests`; `GhostPalsSort.Tests.Support` (shared fakes and `LevelDataFactory`); `GhostPalsSort.Tests.Tooling` (PlayMode run menu)
 - Presentation never references App. Interfaces views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.
 
 ## Key Decisions
@@ -92,7 +94,7 @@ All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
 - `ExtraTubeAddedMessage` — booster → BoardView + BoardFitter refit
 - `BoosterStateChangedMessage` — canUndo/canExtraTube → HUD
 - `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
-- `LevelWonMessage` — last color locked → LevelFlowController, BoardView, SFX
-- `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController (popup)
-- `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController (popup), SFX
+- `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, BoardView, SFX
+- `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController (popup), PopupInputBlocker
+- `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController (popup), PopupInputBlocker, SFX
 - `ScreenChangedMessage` — `ScreenWatcher` (HUD canvas root) on resolution/orientation/safe-area change → SafeAreaFitter, BoardFitter, BackgroundView

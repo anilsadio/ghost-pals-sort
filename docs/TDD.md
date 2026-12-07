@@ -27,7 +27,7 @@
 >
 > **v1.7 (2026-12-07):** Idle rest (GDD v1.4) is done in the Animator, with no per-Pal `Update`: `Idle` → (exit time 1) → `IdleRest` (static 1 s clip of the idle's first frame, speed multiplier parameter `RestSpeed`) → (exit time 1) → `Idle`. `PalView.PlayState(Idle)` sets `RestSpeed` = 1 / random(`IdleRestMin`, `IdleRestMax`) and starts either in `Idle` at a random phase or in `IdleRest` at a random time (§8.11).
 >
-> **v1.8 (2026-12-07):** Play a level that is not in the roster (pattern from bus-lane-sort's `PlayLevelPin`): the editor pins the level **asset path** in EditorPrefs; `LevelOverride.TryGetAsset` (App, `#if UNITY_EDITOR`, loads the `LevelDefinition` with `AssetDatabase`) lets `LevelFlowController.Start` play it (§8.9, §8.17).
+> **v1.8 (2026-12-07):** Play a level that is not in the roster (pattern from bus-lane-sort's `PlayLevelPin`): the editor pins the level **asset path** in EditorPrefs; `LevelOverride.TryGetAsset` (App, `#if UNITY_EDITOR`, loads the `LevelDefinition` with `AssetDatabase`) lets `LevelFlowController.Start` play it (§8.9, §8.17). (v1.9: `EditorPrefsLevelStartOverride` replaces `LevelOverride`; the pinned level is a `PinnedLevel`, §8.18.4.)
 >
 > **v1.9 (2026-12-07):** Code-quality refactor (GDD v1.6), behavior-preserving except the listed bug fixes. SOLID splits of the large classes, a view-side tube shape **Strategy**, a Pal reveal **State** pattern, a level-flow state machine in the style of the Wave template's `GameState` + `GameStateCoordinator`, Null Object event sink, event-driven screen changes (no per-frame polling), legacy art code removed, App and editor logic under test. Full design in §8.18; §7.5, §8.9 and §15 updated.
 ---
@@ -126,17 +126,17 @@ Project-specific additions:
 **Entry:** Build scene 0 = `Boot`. An editor-only `PlayModeStartSceneSetter` sets `EditorSceneManager.playModeStartScene = Boot`, so pressing Play in `Game` still boots properly.
 
 **Init order**
-1. `RootLifetimeScope` (Boot) registers Config SOs (instances), `ISaveService`, `IAudioService` (pre-warms the AudioSource pool), `IHapticsService`.
+1. `RootLifetimeScope` (Boot) registers Config SOs (instances; v1.9: throws `InvalidOperationException` naming the field when one is unassigned), `ISaveService`, `IAudioService` (pre-warms the AudioSource pool), `IHapticsService` (v1.9: `ConfiguredHapticsService` decorating the platform adapter). *(v1.9)* `TweenBootstrap` (Presentation entry point) initializes DOTween in `Initialize()`, which runs before any `Start`, so before the Game scene exists.
 2. `BootLoader` (entry point) loads `Game` additively (`LoadSceneAsync(...).ToUniTask()`), sets it active, then unloads nothing (Boot persists).
 3. `GameLifetimeScope` (parent = Root) registers Logic, App systems, MessagePipe brokers and scene views.
 4. Pools pre-warm in `BoardView.Awake` (Pals 110, Tubes 20, FX 4).
-5. `LevelFlowController.Start()` reads the index (`ISaveService` or an editor override) → `LevelDataConverter` → `GameSession.Start(levelData)` → `LevelStartedMessage` → `BoardView` builds the board → fit → intro tween.
+5. `LevelFlowController.Start()` reads the start request (v1.9: `ILevelStartOverride`, else the saved index via `LevelProgressService`) → `LevelDataConverter` → `GameSession.Start(levelData)` → `LevelStartedMessage` → `BoardView` builds the board → fit → intro tween.
 
 **Update order:** No logic per frame. `FailTimerSystem.Tick` (VContainer `ITickable`) and DOTween's own update are the only per-frame work. `InputView.Update` reads nothing; taps come in through `performed` callbacks.
 
 **Level change:** No scene reload. `BoardView` returns every Pal/Tube view to its pool (tweens killed), then rebuilds.
 
-**Shutdown:** Scopes dispose Systems (MessagePipe subscriptions, CancellationTokenSources). Views kill tweens in `OnDisable`. `DOTween.KillAll()` runs in `BootLoader.Dispose` on app quit.
+**Shutdown:** Scopes dispose Systems (MessagePipe subscriptions, CancellationTokenSources). Views kill tweens in `OnDisable`. `DOTween.KillAll()` runs in `TweenBootstrap.Dispose` on app quit (v1.9; was `BootLoader.Dispose`).
 
 ## 5. Assembly Definitions
 
@@ -145,12 +145,16 @@ Project-specific additions:
 | `GhostPalsSort.Logic` | — | `noEngineReferences: true` |
 | `GhostPalsSort.Config` | Logic | SOs, converter |
 | `GhostPalsSort.Presentation` | Logic, Config, VContainer, MessagePipe, UniTask, DOTween.Modules*, Unity.InputSystem, Unity.TextMeshPro, UnityEngine.UI | Views only |
-| `GhostPalsSort.App` | Logic, Config, Presentation, VContainer, MessagePipe, MessagePipe.VContainer, UniTask | Composition root, flow, services |
+| `GhostPalsSort.App` | Logic, Config, Presentation, VContainer, MessagePipe, MessagePipe.VContainer, UniTask | Composition root, flow, services (v1.9: no DOTween reference) |
 | `GhostPalsSort.Editor` | Logic, Config, App (editor-only, for the play-level override) | Editor platform only |
 | `GhostPalsSort.Logic.Tests` | Logic, nunit | EditMode |
 | `GhostPalsSort.Config.Tests` | Config, Logic | EditMode (converter, validator over real level assets) |
 | `GhostPalsSort.Presentation.Tests` | Presentation, Logic | EditMode (layout/fit math, mirror bookkeeping) |
-| `GhostPalsSort.PlayMode.Tests` | all runtime | PlayMode smoke |
+| `GhostPalsSort.Tests.Support` | Logic, nunit | (v1.9) Editor platform; shared fakes: save, audio, haptics, recording sink, `LevelDataFactory` |
+| `GhostPalsSort.App.Tests` | App, Config, Logic, Tests.Support, MessagePipe, VContainer, UniTask | (v1.9) EditMode: flow, progress, catalog, fail timer, reactor, sink, haptics decorator, input blocker |
+| `GhostPalsSort.Editor.Tests` | Editor, App, Config, Logic | (v1.9) EditMode: editor tools, `EditorPrefsLevelStartOverride` |
+| `GhostPalsSort.Tests.Tooling` | TestRunner (editor) | (v1.9) PlayMode run menu + `Temp/test-results.txt` writer |
+| `GhostPalsSort.PlayMode.Tests` | Logic, Config, Presentation, App, VContainer, TMP | PlayMode smoke (v1.9: unused MessagePipe/UniTask/`UnityEditor.TestRunner` references dropped) |
 
 \* DOTween ships without an asmdef. Create one via *Tools → Demigiant → DOTween Utility Panel → Create ASMDEF* (Setup step 13.1-1).
 
@@ -229,8 +233,8 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 `LevelDataConverter` maps `LevelDefinition` to an immutable `LevelData` record (positions as floats). Logic never sees SOs.
 
 ### 7.4 DI (VContainer)
-- **Root:** Config SO instances, `ISaveService`, `IAudioService`, `IHapticsService`, `BootLoader` (entry point).
-- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `FailTimerSystem` (entry point), `SfxHapticsReactor` (entry point), MessagePipe brokers, and scene components (`BoardView`, `InputView`, `HudView`, `PopupsView`, `BoardFitter`).
+- **Root:** Config SO instances, `ISaveService`, `IAudioService`, `IHapticsService` *(v1.9: `ConfiguredHapticsService` wrapping `IosHapticsService` / `NullHapticsService`)*, `TweenBootstrap` and `BootLoader` (entry points).
+- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelSequenceCatalog` (`ILevelCatalog`), `LevelProgressService`, `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, else `NoLevelStartOverride`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `PopupInputBlocker`, `FailTimerSystem` and `SfxHapticsReactor` (entry points; all subscribe in `Initialize()`), MessagePipe brokers, and scene components (`BoardView`, `InputView`, `HudView`, `PopupsView`, `BoardFitter`).
 - Constructor injection for plain C#; `[Inject] Construct(...)` for MonoBehaviours.
 
 ### 7.5 State Machines
@@ -243,7 +247,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 - Animator-driven, not code FSMs: `PalVisualState` (Idle / Lift / Travel / Land / Complete / Locked) is an Animator state choice in `PalView.PlayState`; the giver arch is Open / Closed via `GiverVisual.SetClosed`.
 
 ### 7.6 Motion (DOTween)
-- `DOTween.Init(recycleAllByDefault: true, useSafeMode: false)` + `SetTweensCapacity(400, 100)` at Boot.
+- `DOTween.Init(recycleAllByDefault: true, useSafeMode: false)` + `SetTweensCapacity(400, 100)` at Boot, from `TweenBootstrap` (Presentation, v1.9).
 - `PalMotionDirector` (Presentation) owns the active Pal sequences in a pre-sized list. On every incoming board command, it applies `timeScale = FastForwardMultiplier` to all active Pal sequences; each sequence resets its own timeScale to 1 when it is created.
 - Tween callbacks use cached delegates or the target overloads (no per-move lambda captures on hot paths where avoidable). The motion count per move is small (≤10 Pals), so a few allocations per tap are accepted. The **per-frame** path is allocation-free.
 
@@ -351,6 +355,7 @@ HasAnyMove(board): for each src with TopGroup g: for each dst: if ValidTarget(sr
 
 ### 8.9 LevelFlowController (App)
 *(v1.9: split; see §8.18.4. The flow below is unchanged except that the current level only advances on Next, so Restart before Next replays the won level; the save timing is unchanged.)*
+*(v1.9) Classes: `LevelFlowController` (orchestration + `LevelFlowStateMachine`; Playing is entered before `IGameSession.Start` because Start can publish NoMoves synchronously), `LevelSequenceCatalog`, `ILevelStartOverride` with `LevelStartRequest`, `ICurrentLevel` (`RosterLevel` / `PinnedLevel`), `LevelProgressService`, `PopupInputBlocker` (LevelWon -> WinPresenting; WinPresentationDone and LevelFailed -> Popup; LevelStarted unblocks both).*
 ```
 Start: index = EditorOverride ?? Save.LevelIndex; Load(index)
 Load(i): data = Converter(Sequence[i]); Session.Start(data)
@@ -427,6 +432,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 - `SfxHapticsReactor` (App entry point) subscribes to logic messages and plays lift/lock/reveal/cover/refill/win/fail through `IAudioService.Play(SfxId)` and `IHapticsService.Impact(level)`.
 - Land SFX/haptic is timed by the animation, not by logic. `BoardView` calls `IAudioService.Play(Land)` and `IHapticsService.Impact(Light)` from the Pal landing callback, at most once per tube per 50 ms so a group landing doesn't stack sounds.
 - `AudioService` (Root scope) builds its 8 pooled AudioSources once, on construction, under an "Audio" GameObject in the Boot scene. This is an accepted deviation from "no runtime GameObject creation": it happens once at boot, never during play, and Boot is never unloaded.
+- *(v1.9)* `HapticsConfig.HapticsEnabled` is applied once by `ConfiguredHapticsService` (Decorator); the platform adapters stay dumb. `AudioService` pool size comes from `AudioConfig.SourcePoolSize` (default 8).
 - Haptics: `IosHapticsService` (`DllImport("__Internal")` into `GhostPalsHaptics.mm` → `UIImpactFeedbackGenerator`), compiled only under `UNITY_IOS && !UNITY_EDITOR`; `NullHapticsService` otherwise.
 
 ### 8.16 Solver & Validator (Logic, used by the editor and tests)
@@ -442,7 +448,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
   - **Shelves (v1.4):** "+ Shelf" in the level header adds a shelf under the selected tube (tube position) or at the view center. `LevelCanvasDrawer` draws shelves first (behind tubes) with the `Shelf.png` texture at `BoardLayout.ShelfBounds`; click selects, drag moves (snap applies), Delete / "Remove" deletes. `SelectionPanel` shows a third mutually exclusive state set: shelf position + remove. Shelf hit testing comes after tubes and Pals (a tube on a shelf wins the click).
   - All edits go through `LevelEdits` on the level's `SerializedObject`. Target tubes always use the level's target capacity; a giver's visible slots always equal its capacity. *(v1.6: a giver is always capacity 1 / 1 slot; the slot and capacity fields are hidden for givers, the canvas draws givers with the `PalGiver` texture at `GiverBounds` and the queue's next ghost in the opening; Mystery ghosts in the editor use `HiddenPal.png` as their icon.)*
   - **Giver migration (v1.6, removed in v1.9):** `LevelGiverMigration` converted old multi-slot givers once; all levels are migrated, the tool and its tests are gone.
-- Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode. *(v1.8: a level outside the roster is pinned by asset path instead (`GhostPalsSort.PlayLevelOverrideAsset`); index and asset keys clear each other. `LevelOverride.TryGetAsset(out LevelDefinition)` reads and deletes the key. `LevelFlowController` then plays that definition with level index −1 (`m_PinnedLevel`): Restart replays it, boosters unlocked, `OnWinPresentationDone` does not write `ISaveService`, and Next clears the pin and loads roster index 0. `HudView` shows "Test" for index < 0. `LevelProgression` is not involved while pinned.)*
+- Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode. *(v1.8: a level outside the roster is pinned by asset path instead (`GhostPalsSort.PlayLevelOverrideAsset`); index and asset keys clear each other. `LevelOverride.TryGetAsset(out LevelDefinition)` reads and deletes the key. `LevelFlowController` then plays that definition with level index −1 (`m_PinnedLevel`): Restart replays it, boosters unlocked, `OnWinPresentationDone` does not write `ISaveService`, and Next clears the pin and loads roster index 0. `HudView` shows "Test" for index < 0. `LevelProgression` is not involved while pinned. (v1.9: `EditorPrefsLevelStartOverride` / `PinnedLevel`, §8.18.4.)*
 - Edits go through `SerializedObject` so Unity undo works; the window saves the level asset after each edit (not mid-drag).
 
 ### 8.18 Code-Quality Refactor (v1.9)
@@ -487,7 +493,7 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 
 #### 8.18.4 App: level flow
 - `LevelFlowStateMachine` (Logic/Flow, pure, Wave-template `GameState` style): states Loading, Playing, FailGrace, FailPopup, WinPresenting, WinPopup; `bool TryEnter(LevelFlowState next)` checks a transition table (e.g. WinPresenting → WinPopup only; Playing ↔ FailGrace; any → Loading); `State`, `IsLevelOver`.
-- `LevelFlowController` (≈60 lines) orchestrates: `ILevelCatalog` (`LevelSequenceCatalog` wraps `LevelSequence` + `LevelDataConverter`, clear error on an empty sequence), `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, otherwise `NoLevelStartOverride`; returns `LevelStartRequest` = roster index or pinned `LevelData`; the getter clears only its own key), the current level as `RosterLevel` / `PinnedLevel` strategy (`Data`, `Index`, `BoostersUnlocked`, `NextRequest()`, `SavesProgress`), `LevelProgressService` (`LevelProgression` + `ISaveService`; `RecordWin()` saves the next index once (on `WinPresentationDone`, as before) and keeps it pending; `Current` stays the won level until `AdvanceToPending()` on Next), `PopupInputBlocker` (entry point: gate block/unblock per flow message). `LevelOverrideKeys` const class is the single source of the EditorPrefs keys.
+- `LevelFlowController` (about 130 lines: 9 injected collaborators, the transition wiring and `Begin`/`LoadCurrent`) orchestrates: `ILevelCatalog` (`LevelSequenceCatalog` wraps `LevelSequence` + `LevelDataConverter`, clear error on an empty sequence), `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, otherwise `NoLevelStartOverride`; returns `LevelStartRequest` = roster index or pinned `LevelData`; the getter clears only its own key), the current level as `RosterLevel` / `PinnedLevel` strategy (`Data`, `Index`, `BoostersUnlocked`, `NextRequest(progress)` (pure query), `SavesProgress`), `LevelProgressService` (`LevelProgression` + `ISaveService`; `RecordWin()` saves the next index once (on `WinPresentationDone`, as before) and keeps it pending; `Current` stays the won level; `NextIndex` is the pending index (else the level after `Current`) and `Begin(index)`, the only mutator, moves on and clears the pending index when Next starts), `PopupInputBlocker` (entry point: gate block/unblock per flow message). `LevelOverrideKeys` const class is the single source of the EditorPrefs keys.
 - `FailTimerSystem` ticks from `ITickable` with an injectable delta (`Tick(float)` for tests); drops the unused level index. `LevelFailedMessage.LevelIndex` removed.
 - Entry points subscribe in `Initialize()`; constructors only assign. `GameSession` / `InputGate` registered by interface only. `RootLifetimeScope.Configure` throws with the field name when a config reference is missing.
 - `ConfiguredHapticsService` (Decorator) applies `HapticsConfig.HapticsEnabled`; `IosHapticsService` / `NullHapticsService` stay dumb.
@@ -599,7 +605,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 - **EditMode Logic/Config (v1.4):** `LevelData` default `Shelves` is empty; `LevelBuilder` → `IBoardReader` exposes shelves in order; `BoardModel.Clone` keeps them; `LevelDataConverter` maps `m_Shelves`; a level asset without the field converts with zero shelves; validator and solver results don't change when shelves are added.
 - **v1.6:** `LevelValidator` rejects giver slots ≠ 1 and capacity ≠ 1; a 1-slot giver gives "take one, next steps out, close when empty" (existing `GiverQueue` tests with slots 1); `LevelGiverMigration` order (visible top first, then queue) as a pure helper test; `BoardLayout.GiverBounds` size/anchor and `BoardBounds` with a giver; every level in `LevelSequence` still validates and solves after migration; `RevealMaterialPool` hands out up to `RevealPoolSize`, then reports empty, and takes clones back.
 - **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
-- **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework.
+- **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework. *(v1.9)* Shared fakes live in `GhostPalsSort.Tests.Support`; App tests drive systems through a hand-written synchronous `MessageChannel<T>` (publisher + subscriber) instead of a MessagePipe container, and test the fail timer through `Tick(float)`.
 - **Running PlayMode tests:** the editor's play-mode start scene is Boot (`PlayModeStartSceneSetter`), which would replace the test runner's init scene. Run PlayMode tests via *GhostPalsSort → Run PlayMode Tests* (`Assets/Tests/Tooling/Editor/TestResultsFileWriter.cs`): it clears the start scene for the run, restores it afterwards and writes a summary to `Temp/test-results.txt`.
 - **Selection outline:** URP Render Objects feature "SelectedOutline" on `URP_Renderer` draws the `SelectedPal` layer with `Outline.mat` (`GhostPalsSort/Outline`, inverted hull). Selection sparkle: `SelectionFxView` + one scene ParticleSystem.
 - **Release builds:** `Editor/Build/StripDebugCanvas` removes `Canvas_Debug` from non-development builds.
@@ -668,8 +674,15 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `GameFeelConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig` | Config | Tuning SOs |
 | `LevelDataConverter` | Config | SO → LevelData |
 | `RootLifetimeScope`, `GameLifetimeScope` | App | DI roots |
-| `BootLoader` | App | Loads Game scene, DOTween init |
-| `LevelFlowController` | App | Level lifecycle, popups |
+| `BootLoader` | App | Loads Game scene (v1.9: DOTween init moved out) |
+| `TweenBootstrap` | Presentation | (v1.9) DOTween init / KillAll entry point |
+| `LevelSequenceCatalog` | App | (v1.9) `ILevelCatalog` over `LevelSequence` + converter |
+| `ILevelStartOverride`, `LevelStartRequest`, `EditorPrefsLevelStartOverride`, `NoLevelStartOverride` | App | (v1.9) One-shot start request (editor play-level) |
+| `ICurrentLevel`, `RosterLevel`, `PinnedLevel` | App | (v1.9) Current level strategy |
+| `LevelProgressService` | App | (v1.9) Roster position + save, pending advance |
+| `PopupInputBlocker` | App | (v1.9) Input gate per flow message |
+| `ConfiguredHapticsService` | App | (v1.9) Haptics on/off decorator |
+| `LevelFlowController` | App | Level start and lifecycle orchestration (v1.9: slim) |
 | `FailTimerSystem` | App | Ticks FailTimer |
 | `MessagePipeGameEventSink` | App | Sink → publishers |
 | `PlayerPrefsSaveService` | App | Save |
