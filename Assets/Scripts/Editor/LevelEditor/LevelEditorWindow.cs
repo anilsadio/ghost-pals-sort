@@ -1,5 +1,6 @@
 using GhostPalsSort.Config.Levels;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Logic.Validation;
 using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
@@ -172,7 +173,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 GUILayout.Space(12f);
                 GUILayout.Label(new GUIContent("Target capacity", "Ghosts per color and size of every normal tube."), GUILayout.Width(100f));
                 int capacity = m_State.TargetCapacity;
-                int picked = EditorGUILayout.IntSlider(capacity, LevelEditorState.k_MinTargetCapacity, LevelEditorState.k_MaxTargetCapacity, GUILayout.Width(200f));
+                int picked = EditorGUILayout.IntSlider(capacity, LevelValidator.k_MinTargetCapacity, LevelValidator.k_MaxTargetCapacity, GUILayout.Width(200f));
                 if (picked != capacity)
                 {
                     LevelEdits.SetTargetCapacity(m_State, picked);

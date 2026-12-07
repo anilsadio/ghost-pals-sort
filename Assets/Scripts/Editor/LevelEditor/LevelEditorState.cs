@@ -1,5 +1,6 @@
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Logic.Validation;
 using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
@@ -14,10 +15,6 @@ namespace GhostPalsSort.Editor.LevelEditor
         public const string k_TargetCapacityPath = "m_TargetCapacity";
         public const string k_IdPath = "m_Id";
         public const float k_SnapStep = 0.25f;
-        public const int k_MinTargetCapacity = 4;
-        public const int k_MaxTargetCapacity = 10;
-        public const int k_MaxReserveCapacity = 3;
-        public const int k_MaxGiverCapacity = 4;
 
         private const string k_LayoutPath = "Assets/Data/Config/BoardLayoutConfig.asset";
         private const string k_CatalogPath = "Assets/Data/Config/PalCatalog.asset";
@@ -58,10 +55,10 @@ namespace GhostPalsSort.Editor.LevelEditor
         public float TubeWidth { get; private set; } = 0.9f;
         public float BaseHeight { get; private set; } = 0.2f;
         public float RimHeight { get; private set; } = 0.15f;
-        public float ShelfWidthRatio { get; private set; } = BoardLayoutConfig.k_DefaultShelfWidthRatio;
+        public float ShelfWidthRatio => m_Layout != null ? m_Layout.ShelfWidthRatio : BoardLayoutConfig.k_DefaultShelfWidthRatio;
 
         public int TubeCount => LevelSO == null ? 0 : LevelSO.FindProperty(k_TubesPath).arraySize;
-        public int TargetCapacity => LevelSO == null ? k_MinTargetCapacity : LevelSO.FindProperty(k_TargetCapacityPath).intValue;
+        public int TargetCapacity => LevelSO == null ? LevelValidator.k_MinTargetCapacity : LevelSO.FindProperty(k_TargetCapacityPath).intValue;
         public int ShelfCount
         {
             get
@@ -85,7 +82,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         }
 
         public LayoutMetrics LayoutMetrics => m_Layout != null
-            ? BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight, m_Layout.GiverWidthRatio, m_Layout.GiverSlotY)
+            ? m_Layout.ToMetrics()
             : BoardLayout.Metrics(TubeWidth, SlotHeight, BaseHeight, RimHeight);
 
         public Rect ShelfBounds(Vector2 position)
@@ -108,7 +105,6 @@ namespace GhostPalsSort.Editor.LevelEditor
                 TubeWidth = m_Layout.TubeWidth;
                 BaseHeight = m_Layout.TubeBaseHeight;
                 RimHeight = m_Layout.TubeRimHeight;
-                ShelfWidthRatio = m_Layout.ShelfWidthRatio;
             }
         }
 

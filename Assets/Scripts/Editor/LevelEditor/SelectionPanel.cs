@@ -348,8 +348,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                     var swatch = (PalColor)colorValue;
                     if (ColorSwatch(m_State.GetTint(swatch), swatch == color, swatch.ToString()))
                     {
-                        entry.FindPropertyRelative(LevelEdits.k_EntryColor).intValue = colorValue;
-                        LevelEdits.Commit(m_State);
+                        LevelEdits.SetEntryColor(m_State, tubeIndex, slot, swatch);
                         GUIUtility.ExitGUI();
                     }
                 }

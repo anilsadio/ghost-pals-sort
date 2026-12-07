@@ -78,11 +78,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 m_ShelfPositions[shelfIndex] = shelves.GetArrayElementAtIndex(shelfIndex).vector2Value;
             }
 
-            BoardLayoutConfig giverLayout = state.Layout;
-            LayoutMetrics metrics = giverLayout != null
-                ? BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight,
-                    giverLayout.GiverWidthRatio, giverLayout.GiverSlotY)
-                : BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight);
+            LayoutMetrics metrics = state.LayoutMetrics;
             Rect bounds = BoardLayout.BoardBounds(
                 new ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new ReadOnlySpan<int>(m_Capacities, 0, count),

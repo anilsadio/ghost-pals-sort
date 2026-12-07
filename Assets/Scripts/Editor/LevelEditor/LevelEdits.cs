@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Logic.Validation;
 using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
@@ -65,15 +67,15 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public static int MinCapacity(TubeKind kind)
         {
-            return kind == TubeKind.Target ? LevelEditorState.k_MinTargetCapacity : 1;
+            return kind == TubeKind.Target ? LevelValidator.k_MinTargetCapacity : 1;
         }
 
         public static int MaxCapacity(TubeKind kind)
         {
             return kind switch
             {
-                TubeKind.Target => LevelEditorState.k_MaxTargetCapacity,
-                TubeKind.Reserve => LevelEditorState.k_MaxReserveCapacity,
+                TubeKind.Target => LevelValidator.k_MaxTargetCapacity,
+                TubeKind.Reserve => LevelValidator.k_MaxReserveCapacity,
                 _ => 1
             };
         }
@@ -143,6 +145,12 @@ namespace GhostPalsSort.Editor.LevelEditor
         {
             SerializedProperty entries = Entries(state.GetTube(tubeIndex));
             entries.GetArrayElementAtIndex(entryIndex).FindPropertyRelative(k_EntryMystery).boolValue = mystery;
+            Commit(state);
+        }
+
+        public static void SetEntryColor(LevelEditorState state, int tubeIndex, int entryIndex, PalColor color)
+        {
+            Entries(state.GetTube(tubeIndex)).GetArrayElementAtIndex(entryIndex).FindPropertyRelative(k_EntryColor).intValue = (int)color;
             Commit(state);
         }
 
@@ -248,25 +256,42 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            // The Pals move along: contents become the giver's queue and back.
-            SerializedProperty from = Entries(tube);
-            SerializedProperty to = tube.FindPropertyRelative(kind == TubeKind.Giver ? k_GiverQueue : k_Contents);
-            if (previous == TubeKind.Giver || kind == TubeKind.Giver)
-            {
-                CopyEntries(from, to);
-                from.arraySize = 0;
-            }
-
             int capacity = kind == TubeKind.Target ? state.TargetCapacity : Capacity(tube);
             if (previous == TubeKind.Giver && kind != TubeKind.Target)
             {
-                capacity = Mathf.Max(capacity, to.arraySize);
+                capacity = Mathf.Max(capacity, tube.FindPropertyRelative(k_GiverQueue).arraySize);
             }
 
+            capacity = Mathf.Clamp(capacity, MinCapacity(kind), MaxCapacity(kind));
+            MoveEntriesForKindChange(tube, previous, kind, capacity);
             tube.FindPropertyRelative(k_Kind).intValue = (int)kind;
             ApplyCapacity(tube, capacity);
             state.SelectedSlot = -1;
             Commit(state);
+        }
+
+        // The Pals move along: contents join the front of a giver's queue, and a queue fills the contents up to the
+        // new capacity. Whatever does not fit stays in the queue, so no Pal is dropped.
+        public static void MoveEntriesForKindChange(SerializedProperty tube, TubeKind previous, TubeKind kind, int capacity)
+        {
+            SerializedProperty contents = tube.FindPropertyRelative(k_Contents);
+            SerializedProperty queue = tube.FindPropertyRelative(k_GiverQueue);
+            var contentsEntries = new List<EntryData>();
+            var queueEntries = new List<EntryData>();
+            ReadEntries(contents, contentsEntries);
+            ReadEntries(queue, queueEntries);
+            if (kind == TubeKind.Giver && previous != TubeKind.Giver)
+            {
+                contentsEntries.AddRange(queueEntries);
+                WriteEntries(queue, contentsEntries, 0);
+                contents.arraySize = 0;
+            }
+            else if (previous == TubeKind.Giver && kind != TubeKind.Giver)
+            {
+                int moved = Mathf.Min(queueEntries.Count, capacity);
+                WriteEntries(contents, queueEntries.GetRange(0, moved), 0);
+                WriteEntries(queue, queueEntries, moved);
+            }
         }
 
         public static void SetCapacity(LevelEditorState state, int tubeIndex, int capacity)
@@ -342,7 +367,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private static int DefaultCapacity(LevelEditorState state, TubeKind kind)
         {
             return kind == TubeKind.Target
-                ? Mathf.Clamp(state.TargetCapacity, LevelEditorState.k_MinTargetCapacity, LevelEditorState.k_MaxTargetCapacity)
+                ? Mathf.Clamp(state.TargetCapacity, LevelValidator.k_MinTargetCapacity, LevelValidator.k_MaxTargetCapacity)
                 : 1;
         }
 
@@ -362,15 +387,35 @@ namespace GhostPalsSort.Editor.LevelEditor
             contents.arraySize = Mathf.Min(contents.arraySize, capacity);
         }
 
-        private static void CopyEntries(SerializedProperty from, SerializedProperty to)
+        private static void ReadEntries(SerializedProperty entries, List<EntryData> into)
         {
-            to.arraySize = from.arraySize;
-            for (int entryIndex = 0; entryIndex < from.arraySize; entryIndex++)
+            for (int entryIndex = 0; entryIndex < entries.arraySize; entryIndex++)
             {
-                SerializedProperty source = from.GetArrayElementAtIndex(entryIndex);
-                SerializedProperty target = to.GetArrayElementAtIndex(entryIndex);
-                target.FindPropertyRelative(k_EntryColor).intValue = source.FindPropertyRelative(k_EntryColor).intValue;
-                target.FindPropertyRelative(k_EntryMystery).boolValue = source.FindPropertyRelative(k_EntryMystery).boolValue;
+                SerializedProperty entry = entries.GetArrayElementAtIndex(entryIndex);
+                into.Add(new EntryData(entry.FindPropertyRelative(k_EntryColor).intValue, entry.FindPropertyRelative(k_EntryMystery).boolValue));
+            }
+        }
+
+        private static void WriteEntries(SerializedProperty entries, List<EntryData> source, int start)
+        {
+            entries.arraySize = source.Count - start;
+            for (int entryIndex = 0; entryIndex < entries.arraySize; entryIndex++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(entryIndex);
+                entry.FindPropertyRelative(k_EntryColor).intValue = source[start + entryIndex].Color;
+                entry.FindPropertyRelative(k_EntryMystery).boolValue = source[start + entryIndex].Mystery;
+            }
+        }
+
+        private readonly struct EntryData
+        {
+            public readonly int Color;
+            public readonly bool Mystery;
+
+            public EntryData(int color, bool mystery)
+            {
+                Color = color;
+                Mystery = mystery;
             }
         }
 

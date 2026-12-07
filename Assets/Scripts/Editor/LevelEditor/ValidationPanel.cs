@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GhostPalsSort.Config.Levels;
@@ -52,34 +51,6 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 m_Error = exception.Message;
             }
-        }
-
-        public string IssueSummary()
-        {
-            if (m_Error != null)
-            {
-                return m_Error;
-            }
-
-            if (m_Report == null || m_Report.IsValid)
-            {
-                return null;
-            }
-
-            const int maxShown = 8;
-            var builder = new StringBuilder();
-            int shown = Mathf.Min(maxShown, m_Report.Issues.Count);
-            for (int issueIndex = 0; issueIndex < shown; issueIndex++)
-            {
-                builder.Append("- ").Append(m_Report.Issues[issueIndex].Message).Append('\n');
-            }
-
-            if (m_Report.Issues.Count > shown)
-            {
-                builder.Append("... and ").Append(m_Report.Issues.Count - shown).Append(" more");
-            }
-
-            return builder.ToString();
         }
 
         public void ClearSolve()
