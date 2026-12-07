@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public static class TubeRuleComposer
+    internal static class TubeRuleComposer
     {
         public static TubeRules Compose(TubeData data)
         {

@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public sealed class CoveredAccess : IAccessRule
+    internal sealed class CoveredAccess : IAccessRule
     {
         public static readonly CoveredAccess Instance = new CoveredAccess();
 
@@ -27,7 +27,7 @@ namespace GhostPalsSort.Logic.Rules.Tube
                 return false;
             }
 
-            tube.IsCovered = false;
+            tube.Uncover();
             return true;
         }
     }

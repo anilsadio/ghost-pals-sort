@@ -57,7 +57,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:RG|T4C(B):RG");
 
-            Assert.That((board.IsCovered(1), board.GetCoverColor(1)), Is.EqualTo((true, PalColor.Blue)));
+            Assert.That((board.GetTube(1).IsCovered, board.GetTube(1).CoverColor), Is.EqualTo((true, PalColor.Blue)));
         }
 
         [Test]
@@ -65,7 +65,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:RG|T4C(B):RG");
 
-            Assert.That((board.GetPal(1, 0).Color, board.GetPal(1, 1).Color), Is.EqualTo((PalColor.Hidden, PalColor.Hidden)));
+            Assert.That((TestBoards.Read(board).GetPal(1, 0).Color, TestBoards.Read(board).GetPal(1, 1).Color), Is.EqualTo((PalColor.Hidden, PalColor.Hidden)));
         }
 
         [Test]
@@ -94,7 +94,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.IsCovered(2), Is.False);
+            Assert.That(board.GetTube(2).IsCovered, Is.False);
         }
 
         [Test]
@@ -124,7 +124,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.GetPal(2, 0).Color, board.GetPal(2, 1).Color), Is.EqualTo((PalColor.Red, PalColor.Green)));
+            Assert.That((TestBoards.Read(board).GetPal(2, 0).Color, TestBoards.Read(board).GetPal(2, 1).Color), Is.EqualTo((PalColor.Red, PalColor.Green)));
         }
 
         [Test]
@@ -164,7 +164,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.IsCovered(2), Is.True);
+            Assert.That(board.GetTube(2).IsCovered, Is.True);
         }
 
         [Test]
@@ -184,7 +184,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.IsCovered(2), Is.True);
+            Assert.That(board.GetTube(2).IsCovered, Is.True);
         }
 
         [Test]
@@ -235,7 +235,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.IsCovered(2), board.IsCovered(3)), Is.EqualTo((false, false)));
+            Assert.That((board.GetTube(2).IsCovered, board.GetTube(3).IsCovered), Is.EqualTo((false, false)));
         }
 
         [Test]
@@ -255,7 +255,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.IsCovered(2), board.IsCovered(3)), Is.EqualTo((false, true)));
+            Assert.That((board.GetTube(2).IsCovered, board.GetTube(3).IsCovered), Is.EqualTo((false, true)));
         }
 
         [Test]
@@ -265,7 +265,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.IsCovered(2), board.GetBoundColor(2)), Is.EqualTo((false, PalColor.Red)));
+            Assert.That((board.GetTube(2).IsCovered, board.GetTube(2).BoundColor), Is.EqualTo((false, PalColor.Red)));
         }
     }
 }

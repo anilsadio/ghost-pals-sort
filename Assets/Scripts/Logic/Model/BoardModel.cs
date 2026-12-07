@@ -1,15 +1,19 @@
 using System;
 using System.Collections.Generic;
-using GhostPalsSort.Logic.Session;
 
 namespace GhostPalsSort.Logic.Model
 {
-    public sealed class BoardModel : IBoardReader
+    internal sealed class BoardModel
     {
         private readonly TubeModel[] m_Tubes;
-        private readonly IReadOnlyList<ShelfData> m_Shelves;
 
-        public BoardModel(int maxTubes, int targetCapacity, float extraTubeSpotX, float extraTubeSpotY, IReadOnlyList<ShelfData> shelves)
+        public BoardModel(
+            int maxTubes,
+            int colorCount,
+            int targetCapacity,
+            float extraTubeSpotX,
+            float extraTubeSpotY,
+            IReadOnlyList<ShelfData> shelves)
         {
             if (maxTubes <= 0)
             {
@@ -17,45 +21,22 @@ namespace GhostPalsSort.Logic.Model
             }
 
             m_Tubes = new TubeModel[maxTubes];
-            m_Shelves = shelves ?? Array.Empty<ShelfData>();
+            ColorCount = colorCount;
             TargetCapacity = targetCapacity;
             ExtraTubeSpotX = extraTubeSpotX;
             ExtraTubeSpotY = extraTubeSpotY;
+            Shelves = shelves ?? Array.Empty<ShelfData>();
         }
 
         public int TubeCount { get; private set; }
+        public int ColorCount { get; }
         public int TargetCapacity { get; }
         public float ExtraTubeSpotX { get; }
         public float ExtraTubeSpotY { get; }
-        public int ColorCount { get; internal set; }
-        public int LockedColorCount { get; internal set; }
-        public bool ExtraTubeUsed { get; internal set; }
-        public int ShelfCount => m_Shelves.Count;
+        public IReadOnlyList<ShelfData> Shelves { get; }
+        public int LockedColorCount { get; private set; }
 
-        internal BoardModel Clone()
-        {
-            var copy = new BoardModel(m_Tubes.Length, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY, m_Shelves);
-            for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
-            {
-                copy.AddTube(m_Tubes[tubeIndex].Clone());
-            }
-
-            copy.ColorCount = ColorCount;
-            copy.LockedColorCount = LockedColorCount;
-            copy.ExtraTubeUsed = ExtraTubeUsed;
-            return copy;
-        }
-
-        internal void CopyStateFrom(BoardModel source)
-        {
-            for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
-            {
-                m_Tubes[tubeIndex].CopyStateFrom(source.m_Tubes[tubeIndex]);
-            }
-
-            LockedColorCount = source.LockedColorCount;
-            ExtraTubeUsed = source.ExtraTubeUsed;
-        }
+        public bool IsSolved => LockedColorCount == ColorCount;
 
         public TubeModel GetTube(int tubeId)
         {
@@ -67,7 +48,7 @@ namespace GhostPalsSort.Logic.Model
             return m_Tubes[tubeId];
         }
 
-        public bool HasColorTube(PalColor color)
+        public bool HasBoundTubeFor(PalColor color)
         {
             for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
             {
@@ -78,6 +59,28 @@ namespace GhostPalsSort.Logic.Model
             }
 
             return false;
+        }
+
+        internal BoardModel Clone()
+        {
+            var copy = new BoardModel(m_Tubes.Length, ColorCount, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY, Shelves);
+            for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
+            {
+                copy.AddTube(m_Tubes[tubeIndex].Clone());
+            }
+
+            copy.LockedColorCount = LockedColorCount;
+            return copy;
+        }
+
+        internal void CopyStateFrom(BoardModel source)
+        {
+            for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
+            {
+                m_Tubes[tubeIndex].CopyStateFrom(source.m_Tubes[tubeIndex]);
+            }
+
+            LockedColorCount = source.LockedColorCount;
         }
 
         internal void AddTube(TubeModel tube)
@@ -96,86 +99,9 @@ namespace GhostPalsSort.Logic.Model
             TubeCount++;
         }
 
-        public TubeKind GetKind(int tubeId)
+        internal void AddLockedColor()
         {
-            return GetTube(tubeId).Kind;
-        }
-
-        public int GetCapacity(int tubeId)
-        {
-            return GetTube(tubeId).Capacity;
-        }
-
-        public int GetCount(int tubeId)
-        {
-            return GetTube(tubeId).Count;
-        }
-
-        public Pal GetPal(int tubeId, int slot)
-        {
-            TubeModel tube = GetTube(tubeId);
-            Pal pal = tube.PeekAt(slot);
-            if (pal.IsHidden || tube.IsCovered)
-            {
-                return new Pal(pal.PalId, PalColor.Hidden, true);
-            }
-
-            return pal;
-        }
-
-        public bool IsLocked(int tubeId)
-        {
-            return GetTube(tubeId).IsLocked;
-        }
-
-        public bool IsCovered(int tubeId)
-        {
-            return GetTube(tubeId).IsCovered;
-        }
-
-        public bool IsClosed(int tubeId)
-        {
-            return GetTube(tubeId).IsClosed;
-        }
-
-        public PalColor GetBoundColor(int tubeId)
-        {
-            return GetTube(tubeId).BoundColor;
-        }
-
-        public PalColor GetCoverColor(int tubeId)
-        {
-            return GetTube(tubeId).CoverColor;
-        }
-
-        public int GetGiverRemaining(int tubeId)
-        {
-            return GetTube(tubeId).GiverRemaining;
-        }
-
-        public int GetVisibleSlots(int tubeId)
-        {
-            return GetTube(tubeId).VisibleSlots;
-        }
-
-        public float GetTubeX(int tubeId)
-        {
-            return GetTube(tubeId).X;
-        }
-
-        public float GetTubeY(int tubeId)
-        {
-            return GetTube(tubeId).Y;
-        }
-
-        public float GetShelfX(int index)
-        {
-            return m_Shelves[index].X;
-        }
-
-        public float GetShelfY(int index)
-        {
-            return m_Shelves[index].Y;
+            LockedColorCount++;
         }
     }
 }

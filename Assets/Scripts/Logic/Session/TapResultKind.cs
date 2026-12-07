@@ -1,6 +1,6 @@
 namespace GhostPalsSort.Logic.Session
 {
-    public enum TapResultKind
+    internal enum TapResultKind
     {
         None,
         Lifted,

@@ -3,7 +3,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules
 {
-    public static class MoveRules
+    internal static class MoveRules
     {
         public static TopGroup GetTopGroup(TubeModel tube)
         {

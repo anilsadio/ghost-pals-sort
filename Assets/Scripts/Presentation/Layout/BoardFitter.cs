@@ -23,7 +23,7 @@ namespace GhostPalsSort.Presentation.Layout
         private readonly bool[] m_IsGiver = new bool[k_MaxTubes];
         private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
 
-        private IBoardReader m_Board;
+        private IBoardLayout m_Board;
         private BoardLayoutConfig m_Layout;
         private GameFeelConfig m_GameFeel;
         private IInputGate m_Gate;
@@ -33,7 +33,7 @@ namespace GhostPalsSort.Presentation.Layout
         private IDisposable m_Subscription;
 
         [Inject]
-        public void Construct(IBoardReader board, BoardLayoutConfig layout, GameFeelConfig gameFeel, IInputGate gate,
+        public void Construct(IBoardLayout board, BoardLayoutConfig layout, GameFeelConfig gameFeel, IInputGate gate,
             ISubscriber<ScreenChangedMessage> screenChanged)
         {
             m_Board = board;
@@ -45,10 +45,12 @@ namespace GhostPalsSort.Presentation.Layout
 
         private void OnScreenChanged(ScreenChangedMessage message)
         {
-            if (m_Board.TubeCount > 0)
+            if (!isActiveAndEnabled || m_Camera == null || m_Board.TubeCount == 0)
             {
-                FitNow();
+                return;
             }
+
+            FitNow();
         }
 
         private void OnDisable()

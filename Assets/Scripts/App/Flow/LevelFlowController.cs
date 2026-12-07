@@ -10,7 +10,7 @@ using VContainer.Unity;
 
 namespace GhostPalsSort.App.Flow
 {
-    public sealed class LevelFlowController : IStartable, ILevelFlow, IDisposable
+    public sealed class LevelFlowController : IStartable, ILevelFlow, ILevelDebugNavigation, IDisposable
     {
         private readonly IGameSession m_Session;
         private readonly IInputGate m_Gate;

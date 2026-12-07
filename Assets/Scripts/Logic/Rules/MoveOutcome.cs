@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Undo;
 
 namespace GhostPalsSort.Logic.Rules
 {
-    public readonly struct MoveOutcome
+    internal readonly struct MoveOutcome
     {
         public readonly int Moved;
         public readonly int Returned;
@@ -20,5 +20,7 @@ namespace GhostPalsSort.Logic.Rules
             RevealedPalId = revealedPalId;
             Record = record;
         }
+
+        public bool Revealed => RevealedPalId != MysteryReveal.k_NoPal;
     }
 }

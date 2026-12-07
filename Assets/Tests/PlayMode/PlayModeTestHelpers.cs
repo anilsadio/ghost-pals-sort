@@ -30,7 +30,7 @@ namespace GhostPalsSort.PlayMode.Tests
         private int m_SavedIndex;
 
         public GameLifetimeScope Scope { get; private set; }
-        public GameSession Session { get; private set; }
+        public IGameSession Session { get; private set; }
         public IBoardReader Reader { get; private set; }
         public ILevelFlow Flow { get; private set; }
         public LevelSequence Sequence { get; private set; }
@@ -167,7 +167,7 @@ namespace GhostPalsSort.PlayMode.Tests
 
             Scope = scope;
             Board = board;
-            Session = scope.Container.Resolve<GameSession>();
+            Session = scope.Container.Resolve<IGameSession>();
             Reader = scope.Container.Resolve<IBoardReader>();
             Flow = scope.Container.Resolve<ILevelFlow>();
             Sequence = scope.Container.Resolve<LevelSequence>();

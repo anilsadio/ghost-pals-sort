@@ -21,7 +21,8 @@ namespace GhostPalsSort.Presentation.Layout
 
         private void OnRectTransformDimensionsChange()
         {
-            if (m_Publisher == null)
+            // The canvas also resizes while it is being disabled or unloaded; only live screen changes count.
+            if (m_Publisher == null || !isActiveAndEnabled)
             {
                 return;
             }

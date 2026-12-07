@@ -48,7 +48,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:?RG");
 
-            Pal pal = board.GetPal(0, 0);
+            Pal pal = TestBoards.Read(board).GetPal(0, 0);
             Assert.That((pal.Color, pal.PalId), Is.EqualTo((PalColor.Hidden, 0)));
         }
 
@@ -92,7 +92,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 0, 1, m_Sink);
 
-            Assert.That(board.GetPal(0, 0).Color, Is.EqualTo(PalColor.Red));
+            Assert.That(TestBoards.Read(board).GetPal(0, 0).Color, Is.EqualTo(PalColor.Red));
         }
 
         // Partial placement
@@ -120,24 +120,24 @@ namespace GhostPalsSort.Logic.Tests
         // Undo
 
         [Test]
-        public void ApplyUndo_AfterReveal_MysteryPalStaysRevealed()
+        public void Revert_AfterReveal_MysteryPalStaysRevealed()
         {
             BoardModel board = TestBoards.Build("T4:?RG|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             Assert.That(board.GetTube(0).PeekAt(0).IsHidden, Is.False);
         }
 
         [Test]
-        public void ApplyUndo_AfterReveal_RevealedPalIsSelectableAgainBelowGroup()
+        public void Revert_AfterReveal_RevealedPalIsSelectableAgainBelowGroup()
         {
             BoardModel board = TestBoards.Build("T4:?RG|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
-            Assert.That(board.GetPal(0, 0).Color, Is.EqualTo(PalColor.Red));
+            Assert.That(TestBoards.Read(board).GetPal(0, 0).Color, Is.EqualTo(PalColor.Red));
         }
 
         // Locking
@@ -169,7 +169,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.GetPal(0, 0).Color, Is.EqualTo(PalColor.Red));
+            Assert.That(TestBoards.Read(board).GetPal(0, 0).Color, Is.EqualTo(PalColor.Red));
         }
 
         [Test]

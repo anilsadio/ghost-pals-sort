@@ -221,7 +221,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:?RG");
 
-            Assert.That(board.GetPal(0, 0).Color, Is.EqualTo(PalColor.Hidden));
+            Assert.That(TestBoards.Read(board).GetPal(0, 0).Color, Is.EqualTo(PalColor.Hidden));
         }
 
         [Test]
@@ -229,7 +229,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:?RG");
 
-            Assert.That(board.GetPal(0, 0).IsHidden, Is.True);
+            Assert.That(TestBoards.Read(board).GetPal(0, 0).IsHidden, Is.True);
         }
 
         [Test]
@@ -237,7 +237,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:?RG");
 
-            Assert.That(board.GetPal(0, 1).Color, Is.EqualTo(PalColor.Green));
+            Assert.That(TestBoards.Read(board).GetPal(0, 1).Color, Is.EqualTo(PalColor.Green));
         }
 
         [Test]
@@ -245,7 +245,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4C(B):RG");
 
-            Assert.That(board.GetPal(0, 1).Color, Is.EqualTo(PalColor.Hidden));
+            Assert.That(TestBoards.Read(board).GetPal(0, 1).Color, Is.EqualTo(PalColor.Hidden));
         }
 
         [Test]
@@ -253,7 +253,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4C(B):RG");
 
-            Assert.That(board.GetPal(0, 1).PalId, Is.EqualTo(1));
+            Assert.That(TestBoards.Read(board).GetPal(0, 1).PalId, Is.EqualTo(1));
         }
 
         [Test]
@@ -261,7 +261,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4C(B):RG|T4:");
 
-            Assert.That((board.IsCovered(0), board.IsCovered(1)), Is.EqualTo((true, false)));
+            Assert.That((board.GetTube(0).IsCovered, board.GetTube(1).IsCovered), Is.EqualTo((true, false)));
         }
 
         [Test]
@@ -269,7 +269,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4@RC(B):RG");
 
-            Assert.That((board.GetBoundColor(0), board.GetCoverColor(0)), Is.EqualTo((PalColor.Red, PalColor.Blue)));
+            Assert.That((board.GetTube(0).BoundColor, board.GetTube(0).CoverColor), Is.EqualTo((PalColor.Red, PalColor.Blue)));
         }
 
         [Test]
@@ -277,7 +277,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("cap=4 G2:queue=RGB?Y");
 
-            Assert.That(board.GetGiverRemaining(0), Is.EqualTo(2));
+            Assert.That(board.GetTube(0).GiverRemaining, Is.EqualTo(2));
         }
 
         [Test]
@@ -285,7 +285,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:RRRR");
 
-            Assert.That((board.IsLocked(0), board.IsClosed(0)), Is.EqualTo((false, false)));
+            Assert.That((board.GetTube(0).IsLocked, board.GetTube(0).IsClosed), Is.EqualTo((false, false)));
         }
 
         [Test]

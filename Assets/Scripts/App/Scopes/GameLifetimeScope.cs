@@ -20,10 +20,17 @@ namespace GhostPalsSort.App.Scopes
             RegisterBrokers(builder, options);
 
             builder.Register<MessagePipeGameEventSink>(Lifetime.Singleton).As<IGameEventSink>();
-            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>().As<IBoardReader>().AsSelf();
+            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>();
+            builder.Register(resolver => resolver.Resolve<IGameSession>().Board, Lifetime.Singleton)
+                .As<IBoardReader>()
+                .As<IBoardLayout>()
+                .As<IBoardState>();
             builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>();
 
-            builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
+            RegistrationBuilder levelFlow = builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            levelFlow.As<ILevelDebugNavigation>();
+#endif
             builder.RegisterEntryPoint<FailTimerSystem>();
             builder.RegisterEntryPoint<SfxHapticsReactor>();
 

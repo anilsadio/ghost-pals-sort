@@ -26,7 +26,7 @@ namespace GhostPalsSort.Presentation.Tube
         private float m_GiverBackZ;
         private float m_ClothTopOverhang;
 
-        public int TubeId { get; private set; } = -1;
+        public int TubeId { get; private set; } = TubeIds.k_NoTube;
         public Transform PalAnchor => m_PalAnchor;
 
         public float RimTopLocalY => m_IsGiver
@@ -178,7 +178,7 @@ namespace GhostPalsSort.Presentation.Tube
 
         public void OnDespawn()
         {
-            TubeId = -1;
+            TubeId = TubeIds.k_NoTube;
             m_Capacity = 0;
             m_IsGiver = false;
             m_ReserveBadge.SetActive(false);

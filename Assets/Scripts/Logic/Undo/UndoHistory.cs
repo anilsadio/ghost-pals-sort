@@ -2,7 +2,7 @@ using System;
 
 namespace GhostPalsSort.Logic.Undo
 {
-    public sealed class UndoHistory
+    internal sealed class UndoHistory
     {
         private const int k_DefaultCapacity = 256;
 

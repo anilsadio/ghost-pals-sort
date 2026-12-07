@@ -285,7 +285,7 @@ namespace GhostPalsSort.Logic.Tests
         public void FreeSlots_ClosedGiver_ReturnsZero()
         {
             BoardModel board = TestBoards.Build("cap=4 G2:queue=R");
-            board.GetTube(0).IsClosed = true;
+            board.GetTube(0).Close();
 
             Assert.That(GiverQueue.Instance.FreeSlots(board.GetTube(0)), Is.EqualTo(0));
         }

@@ -4,10 +4,11 @@ using GhostPalsSort.Logic.Rules;
 
 namespace GhostPalsSort.Logic.Session
 {
-    public sealed class SelectionMachine
+    // Two states: Waiting (no tube selected) and Selected(tube). The selected tube id is the state.
+    internal sealed class SelectionMachine
     {
-        public bool IsSelecting { get; private set; }
-        public int SelectedTube { get; private set; } = TapResult.k_NoTube;
+        public int SelectedTube { get; private set; } = TubeIds.k_NoTube;
+        public bool IsSelecting => SelectedTube != TubeIds.k_NoTube;
 
         public TapResult Tap(BoardModel board, int tubeId)
         {
@@ -22,37 +23,31 @@ namespace GhostPalsSort.Logic.Session
         public int Clear()
         {
             int previous = SelectedTube;
-            IsSelecting = false;
-            SelectedTube = TapResult.k_NoTube;
+            SelectedTube = TubeIds.k_NoTube;
             return previous;
         }
 
         private TapResult TapWhileWaiting(BoardModel board, int tubeId)
         {
-            if (tubeId < 0 || !MoveRules.GetTopGroup(board.GetTube(tubeId)).IsValid)
+            if (tubeId == TubeIds.k_NoTube || !MoveRules.GetTopGroup(board.GetTube(tubeId)).IsValid)
             {
-                return TapResult.None();
+                return TapResult.None;
             }
 
-            Select(tubeId);
+            SelectedTube = tubeId;
             return TapResult.Lifted(tubeId);
         }
 
         private TapResult TapWhileSelected(BoardModel board, int tubeId)
         {
             int selected = SelectedTube;
-            if (tubeId < 0 || tubeId == selected)
-            {
-                return Drop(selected);
-            }
-
-            TubeModel target = board.GetTube(tubeId);
-            if (target.IsLocked || (!target.Access.CanSelect(target) && !target.Access.CanReceive(target)))
+            if (tubeId == TubeIds.k_NoTube || tubeId == selected)
             {
                 return Drop(selected);
             }
 
             TubeModel source = board.GetTube(selected);
+            TubeModel target = board.GetTube(tubeId);
             TopGroup group = MoveRules.GetTopGroup(source);
             if (group.IsValid && MoveRules.IsValidTarget(source, target, group.Color))
             {
@@ -62,17 +57,11 @@ namespace GhostPalsSort.Logic.Session
 
             if (MoveRules.GetTopGroup(target).IsValid)
             {
-                Select(tubeId);
+                SelectedTube = tubeId;
                 return TapResult.Switched(selected, tubeId);
             }
 
             return Drop(selected);
-        }
-
-        private void Select(int tubeId)
-        {
-            IsSelecting = true;
-            SelectedTube = tubeId;
         }
 
         private TapResult Drop(int tubeId)

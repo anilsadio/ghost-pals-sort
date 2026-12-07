@@ -48,7 +48,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:|G2:queue=RGBY");
 
-            Assert.That(board.GetGiverRemaining(1), Is.EqualTo(2));
+            Assert.That(board.GetTube(1).GiverRemaining, Is.EqualTo(2));
         }
 
         [Test]
@@ -144,7 +144,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 2, 0, m_Sink);
 
-            Assert.That(board.GetGiverRemaining(2), Is.EqualTo(2));
+            Assert.That(board.GetTube(2).GiverRemaining, Is.EqualTo(2));
         }
 
         [Test]
@@ -195,7 +195,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 2, 0, m_Sink);
 
-            Assert.That(board.GetGiverRemaining(2), Is.EqualTo(1));
+            Assert.That(board.GetTube(2).GiverRemaining, Is.EqualTo(1));
         }
 
         [Test]
@@ -236,7 +236,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 2, 0, m_Sink);
 
-            Assert.That(board.IsClosed(2), Is.False);
+            Assert.That(board.GetTube(2).IsClosed, Is.False);
         }
 
         // Closing
@@ -248,7 +248,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.IsClosed(1), Is.True);
+            Assert.That(board.GetTube(1).IsClosed, Is.True);
         }
 
         [Test]
@@ -300,7 +300,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 2, 0, m_Sink);
 
-            Assert.That(board.GetGiverRemaining(2), Is.EqualTo(0));
+            Assert.That(board.GetTube(2).GiverRemaining, Is.EqualTo(0));
         }
 
         [Test]
@@ -309,7 +309,7 @@ namespace GhostPalsSort.Logic.Tests
             BoardModel board = TestBoards.Build("T4:|G1:queue=R");
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.IsClosed(1), board.GetCount(1)), Is.EqualTo((true, 0)));
+            Assert.That((board.GetTube(1).IsClosed, board.GetTube(1).Count), Is.EqualTo((true, 0)));
         }
 
         [Test]

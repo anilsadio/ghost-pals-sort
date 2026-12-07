@@ -3,7 +3,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules
 {
-    public static class MoveFinder
+    internal static class MoveFinder
     {
         public static bool HasAnyMove(BoardModel board)
         {

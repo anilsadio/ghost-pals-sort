@@ -105,7 +105,7 @@ namespace GhostPalsSort.PlayMode.Tests
             yield return m_Helpers.Boot();
             CanvasGroup popup = m_Helpers.GetNoMovesCanvasGroup();
 
-            m_Helpers.Session.Start(BuildStuckLevel(), 0);
+            m_Helpers.Session.Start(BuildStuckLevel(), 0, true);
             yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
 
             Assert.That(popup.alpha, Is.GreaterThanOrEqualTo(0.99f));
@@ -116,7 +116,7 @@ namespace GhostPalsSort.PlayMode.Tests
         {
             yield return m_Helpers.Boot();
             CanvasGroup popup = m_Helpers.GetNoMovesCanvasGroup();
-            m_Helpers.Session.Start(BuildStuckLevel(), 0);
+            m_Helpers.Session.Start(BuildStuckLevel(), 0, true);
             yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
 
             m_Helpers.Flow.Restart();

@@ -32,7 +32,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:|G1:queue=RGB");
 
-            Assert.That((board.GetCount(1), board.GetTube(1).PeekAt(0).Color), Is.EqualTo((1, PalColor.Red)));
+            Assert.That((board.GetTube(1).Count, board.GetTube(1).PeekAt(0).Color), Is.EqualTo((1, PalColor.Red)));
         }
 
         [Test]
@@ -40,7 +40,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:|G1:queue=RGB");
 
-            Assert.That(board.GetGiverRemaining(1), Is.EqualTo(2));
+            Assert.That(board.GetTube(1).GiverRemaining, Is.EqualTo(2));
         }
 
         // Step out
@@ -52,7 +52,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.GetCount(1), board.GetTube(1).PeekAt(0).Color), Is.EqualTo((1, PalColor.Green)));
+            Assert.That((board.GetTube(1).Count, board.GetTube(1).PeekAt(0).Color), Is.EqualTo((1, PalColor.Green)));
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.GetGiverRemaining(1), Is.EqualTo(1));
+            Assert.That(board.GetTube(1).GiverRemaining, Is.EqualTo(1));
         }
 
         [Test]
@@ -93,7 +93,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That(board.IsClosed(1), Is.False);
+            Assert.That(board.GetTube(1).IsClosed, Is.False);
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace GhostPalsSort.Logic.Tests
 
             MoveExecutor.Apply(board, 1, 0, m_Sink);
 
-            Assert.That((board.IsClosed(1), board.GetCount(1)), Is.EqualTo((true, 0)));
+            Assert.That((board.GetTube(1).IsClosed, board.GetTube(1).Count), Is.EqualTo((true, 0)));
         }
 
         [Test]
@@ -136,7 +136,7 @@ namespace GhostPalsSort.Logic.Tests
             MoveExecutor.Apply(board, 2, 0, m_Sink);
             MoveExecutor.Apply(board, 2, 1, m_Sink);
 
-            Assert.That((board.GetGiverRemaining(2), board.IsClosed(2)), Is.EqualTo((0, true)));
+            Assert.That((board.GetTube(2).GiverRemaining, board.GetTube(2).IsClosed), Is.EqualTo((0, true)));
         }
 
         // Never a target
@@ -164,7 +164,7 @@ namespace GhostPalsSort.Logic.Tests
         public void Undo_AfterTakingFromOneSlotGiver_EmitsNothing()
         {
             var session = new GameSession(m_Sink);
-            session.Start(LevelDataFactory.Parse("T4:BG|T4:|T4:|G1:queue=RG"), 0);
+            session.Start(LevelDataFactory.Parse("T4:BG|T4:|T4:|G1:queue=RG"), 0, true);
             session.Tap(0);
             session.Tap(1);
             session.Tap(3);
@@ -180,7 +180,7 @@ namespace GhostPalsSort.Logic.Tests
         public void Tap_TakingFromOneSlotGiver_ClearsUndoInBoosterState()
         {
             var session = new GameSession(m_Sink);
-            session.Start(LevelDataFactory.Parse("T4:BG|T4:|T4:|G1:queue=RG"), 0);
+            session.Start(LevelDataFactory.Parse("T4:BG|T4:|T4:|G1:queue=RG"), 0, true);
             session.Tap(0);
             session.Tap(1);
             session.Tap(3);

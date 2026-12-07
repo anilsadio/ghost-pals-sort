@@ -13,14 +13,14 @@ namespace GhostPalsSort.Presentation.Ui
         [SerializeField] private Button m_PrevButton;
         [SerializeField] private Button m_NextButton;
 
-        private ILevelFlow m_LevelFlow;
+        private ILevelDebugNavigation m_Navigation;
         private IDisposable m_Subscription;
         private int m_CurrentIndex;
 
         [Inject]
-        public void Construct(ILevelFlow levelFlow, ISubscriber<LevelStartedMessage> levelStarted)
+        public void Construct(ILevelDebugNavigation navigation, ISubscriber<LevelStartedMessage> levelStarted)
         {
-            m_LevelFlow = levelFlow;
+            m_Navigation = navigation;
             m_Subscription = levelStarted.Subscribe(OnLevelStarted);
         }
 
@@ -58,13 +58,13 @@ namespace GhostPalsSort.Presentation.Ui
         {
             if (m_CurrentIndex > 0)
             {
-                m_LevelFlow.Load(m_CurrentIndex - 1);
+                m_Navigation.Load(m_CurrentIndex - 1);
             }
         }
 
         private void OnNextClicked()
         {
-            m_LevelFlow.Load(m_CurrentIndex + 1);
+            m_Navigation.Load(m_CurrentIndex + 1);
         }
     }
 }

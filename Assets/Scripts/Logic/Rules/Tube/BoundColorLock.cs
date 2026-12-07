@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public sealed class BoundColorLock : ILockRule
+    internal sealed class BoundColorLock : ILockRule
     {
         public static readonly BoundColorLock Instance = new BoundColorLock();
 
@@ -12,20 +12,14 @@ namespace GhostPalsSort.Logic.Rules.Tube
 
         public bool CanLock(TubeModel tube, BoardModel board)
         {
-            if (tube.Count == 0 || tube.Count != tube.Capacity)
-            {
-                return false;
-            }
+            return !tube.IsEmpty && WouldLockWith(tube, tube.BoundColor, 0, board);
+        }
 
-            for (int slot = 0; slot < tube.Count; slot++)
-            {
-                if (tube.PeekAt(slot).Color != tube.BoundColor)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+        public bool WouldLockWith(TubeModel tube, PalColor color, int count, BoardModel board)
+        {
+            return color == tube.BoundColor
+                && tube.Count + count == tube.Capacity
+                && tube.HoldsOnly(color);
         }
     }
 }

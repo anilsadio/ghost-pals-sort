@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Rules;
 using GhostPalsSort.Logic.Rules.Tube;
 
 namespace GhostPalsSort.Logic.Session
 {
-    public static class LevelBuilder
+    // Factory: LevelData -> a fresh BoardModel with PalIds, composed tube rules and revealed tops.
+    internal static class LevelBuilder
     {
         public static BoardModel Build(LevelData level)
         {
@@ -15,22 +17,32 @@ namespace GhostPalsSort.Logic.Session
                 throw new ArgumentNullException(nameof(level));
             }
 
-            var board = new BoardModel(level.Tubes.Count + 1, level.TargetCapacity, level.ExtraTubeSpotX, level.ExtraTubeSpotY, level.Shelves);
-            var seenColors = new bool[256];
+            var tubes = new TubeModel[level.Tubes.Count];
+            var seenColors = new bool[PalColors.k_TableSize];
             int nextPalId = 0;
-
-            for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
+            for (int tubeIndex = 0; tubeIndex < tubes.Length; tubeIndex++)
             {
                 TubeData data = level.Tubes[tubeIndex];
                 TubeModel tube = CreateTube(tubeIndex, data);
                 FillContents(tube, data, seenColors, ref nextPalId);
                 FillQueue(tube, data, seenColors, ref nextPalId);
                 FillGiverVisible(tube);
-                board.AddTube(tube);
+                MysteryReveal.RevealTop(tube, NullGameEventSink.Instance);
+                tubes[tubeIndex] = tube;
             }
 
-            RevealTops(board);
-            board.ColorCount = CountColors(seenColors);
+            var board = new BoardModel(
+                tubes.Length + 1,
+                CountColors(seenColors),
+                level.TargetCapacity,
+                level.ExtraTubeSpotX,
+                level.ExtraTubeSpotY,
+                level.Shelves);
+            for (int tubeIndex = 0; tubeIndex < tubes.Length; tubeIndex++)
+            {
+                board.AddTube(tubes[tubeIndex]);
+            }
+
             return board;
         }
 
@@ -109,28 +121,12 @@ namespace GhostPalsSort.Logic.Session
             return pal;
         }
 
-        private static void RevealTops(BoardModel board)
-        {
-            for (int tubeIndex = 0; tubeIndex < board.TubeCount; tubeIndex++)
-            {
-                TubeModel tube = board.GetTube(tubeIndex);
-                if (tube.IsCovered || tube.IsEmpty || !tube.Top.IsHidden)
-                {
-                    continue;
-                }
-
-                Pal top = tube.Top.WithRevealed();
-                tube.SetAt(tube.Count - 1, top);
-                MoveExecutor.RevealSameColorBelow(tube, tube.Count - 1, top.Color, null);
-            }
-        }
-
         private static int CountColors(bool[] seenColors)
         {
             int count = 0;
-            for (int color = 1; color < (int)PalColor.Hidden; color++)
+            for (int index = 0; index < PalColors.Playable.Count; index++)
             {
-                if (seenColors[color])
+                if (seenColors[(int)PalColors.Playable[index]])
                 {
                     count++;
                 }

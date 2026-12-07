@@ -3,7 +3,7 @@ using GhostPalsSort.Logic.Rules.Tube;
 
 namespace GhostPalsSort.Logic.Model
 {
-    public sealed class TubeModel
+    internal sealed class TubeModel
     {
         private readonly Pal[] m_Stack;
         private readonly Pal[] m_Queue;
@@ -81,9 +81,9 @@ namespace GhostPalsSort.Logic.Model
 
         public int Count { get; private set; }
         public int QueueHead { get; private set; }
-        public bool IsCovered { get; internal set; }
-        public bool IsLocked { get; internal set; }
-        public bool IsClosed { get; internal set; }
+        public bool IsCovered { get; private set; }
+        public bool IsLocked { get; private set; }
+        public bool IsClosed { get; private set; }
 
         public int GiverRemaining => QueueLength - QueueHead;
         public bool IsEmpty => Count == 0;
@@ -112,6 +112,20 @@ namespace GhostPalsSort.Logic.Model
             }
 
             return m_Stack[slot];
+        }
+
+        // True colors, hidden Pals included: lock rules judge the real contents.
+        public bool HoldsOnly(PalColor color)
+        {
+            for (int slot = 0; slot < Count; slot++)
+            {
+                if (m_Stack[slot].Color != color)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public Pal QueueAt(int index)
@@ -146,14 +160,26 @@ namespace GhostPalsSort.Logic.Model
             return m_Stack[Count];
         }
 
-        internal void SetAt(int slot, Pal pal)
+        internal Pal RevealAt(int slot)
         {
-            if (slot < 0 || slot >= Count)
-            {
-                throw new ArgumentOutOfRangeException(nameof(slot));
-            }
+            Pal revealed = PeekAt(slot).WithRevealed();
+            m_Stack[slot] = revealed;
+            return revealed;
+        }
 
-            m_Stack[slot] = pal;
+        internal void Uncover()
+        {
+            IsCovered = false;
+        }
+
+        internal void Close()
+        {
+            IsClosed = true;
+        }
+
+        internal void MarkLocked()
+        {
+            IsLocked = true;
         }
 
         internal void SetQueueAt(int index, Pal pal)
@@ -176,16 +202,6 @@ namespace GhostPalsSort.Logic.Model
             Pal pal = m_Queue[QueueHead];
             QueueHead++;
             return pal;
-        }
-
-        internal void RewindGiverQueue()
-        {
-            if (QueueHead == 0)
-            {
-                throw new InvalidOperationException("Giver queue is at its start");
-            }
-
-            QueueHead--;
         }
     }
 }

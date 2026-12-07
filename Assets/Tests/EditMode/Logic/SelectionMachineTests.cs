@@ -65,7 +65,7 @@ namespace GhostPalsSort.Logic.Tests
         public void Tap_WaitingOnLockedTube_ReturnsNone()
         {
             BoardModel board = TestBoards.Build("T4:RRRR|T4:");
-            board.GetTube(0).IsLocked = true;
+            board.GetTube(0).MarkLocked();
 
             Assert.That(m_Machine.Tap(board, 0).Kind, Is.EqualTo(TapResultKind.None));
         }
@@ -195,7 +195,7 @@ namespace GhostPalsSort.Logic.Tests
         public void Tap_SelectedThenLockedTube_ReturnsDropped()
         {
             BoardModel board = TestBoards.Build("T4:RG|T4:BBBB");
-            board.GetTube(1).IsLocked = true;
+            board.GetTube(1).MarkLocked();
             m_Machine.Tap(board, 0);
 
             Assert.That(m_Machine.Tap(board, 1).Kind, Is.EqualTo(TapResultKind.Dropped));
@@ -205,7 +205,7 @@ namespace GhostPalsSort.Logic.Tests
         public void Tap_SelectedThenLockedTube_ClearsSelection()
         {
             BoardModel board = TestBoards.Build("T4:RG|T4:BBBB");
-            board.GetTube(1).IsLocked = true;
+            board.GetTube(1).MarkLocked();
             m_Machine.Tap(board, 0);
 
             m_Machine.Tap(board, 1);
