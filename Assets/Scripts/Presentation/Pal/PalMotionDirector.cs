@@ -13,10 +13,13 @@ namespace GhostPalsSort.Presentation.Pal
         private const float k_SquashDuration = 0.07f;
         private const float k_SleepLeadIn = 0.3f;
         private const float k_SinkDuration = 0.25f;
+        private const float k_StepOutStartScale = 0.6f;
 
         private readonly GameFeelConfig m_Feel;
         private readonly IPalMotionListener m_Listener;
         private readonly List<PalMotion> m_Active;
+        private RevealMaterialPool m_RevealPool;
+        private Action<Material> m_ReturnClone;
 
         public PalMotionDirector(GameFeelConfig feel, PalCatalog catalog, IPalMotionListener listener, int capacity)
         {
@@ -28,6 +31,16 @@ namespace GhostPalsSort.Presentation.Pal
 
         public PalCatalog Catalog { get; }
 
+        public RevealMaterialPool RevealPool
+        {
+            get => m_RevealPool;
+            set
+            {
+                m_RevealPool = value;
+                m_ReturnClone = value != null ? value.Return : null;
+            }
+        }
+
         public int ActiveCount => m_Active.Count;
 
         public void FastForwardAll()
@@ -35,11 +48,14 @@ namespace GhostPalsSort.Presentation.Pal
             float multiplier = m_Feel.FastForwardMultiplier;
             for (int motionIndex = 0; motionIndex < m_Active.Count; motionIndex++)
             {
-                Sequence sequence = m_Active[motionIndex].Sequence;
+                PalMotion motion = m_Active[motionIndex];
+                Sequence sequence = motion.Sequence;
                 if (sequence != null)
                 {
                     sequence.timeScale = multiplier;
                 }
+
+                motion.View.FastForwardWipe(multiplier);
             }
         }
 
@@ -93,6 +109,25 @@ namespace GhostPalsSort.Presentation.Pal
                 AppendLanding(sequence, motion);
                 motion.ExpectSettled();
             }
+        }
+
+        public void StepOut(PalView pal, TubeView tube, int slot, int orderIndex)
+        {
+            PalMotion motion = GetMotion(pal);
+            Vector3 baseScale = pal.BaseScale;
+            pal.transform.localScale = baseScale * k_StepOutStartScale;
+            Sequence sequence = Begin(
+                motion,
+                orderIndex * m_Feel.StaggerDelay,
+                tube.GetSlotLocalPosition(slot),
+                0f,
+                m_Feel.TravelDuration,
+                Ease.OutQuad);
+            sequence.Join(pal.transform.DOScale(baseScale, m_Feel.TravelDuration).SetEase(Ease.OutQuad));
+            motion.SourceTube = tube.TubeId;
+            motion.TargetTube = tube.TubeId;
+            AppendLanding(sequence, motion);
+            motion.ExpectSettled();
         }
 
         // Up out of the source, across above both rims, then straight down into the target (v1.2).
@@ -164,11 +199,37 @@ namespace GhostPalsSort.Presentation.Pal
             Vector3 position = pal.transform.localPosition;
             Sequence sequence = DOTween.Sequence();
             motion.Begin(sequence, position, position, 0f);
-            pal.Apply(color, false, Catalog);
+            float duration = m_Feel.RevealDuration;
+            if (!TryWipe(pal, color))
+            {
+                pal.Apply(color, false, Catalog);
+            }
+            else
+            {
+                duration = Mathf.Max(duration, m_Feel.RevealWipeDuration);
+            }
+
             pal.PlayState(PalVisualState.Reveal);
             m_Active.Add(motion);
-            sequence.AppendInterval(m_Feel.RevealDuration);
+            sequence.AppendInterval(duration);
             sequence.AppendCallback(motion.RevealDoneCallback);
+        }
+
+        private bool TryWipe(PalView pal, PalColor color)
+        {
+            if (m_RevealPool == null || !Catalog.TryGet(color, out PalCatalog.ColorVisual visual)
+                || !m_RevealPool.TryRent(out Material clone))
+            {
+                return false;
+            }
+
+            if (pal.PlayRevealWipe(color, clone, visual.DisplayTint, m_Feel.RevealWipeDuration, m_ReturnClone))
+            {
+                return true;
+            }
+
+            m_RevealPool.Return(clone);
+            return false;
         }
 
         internal void Remove(PalMotion motion)

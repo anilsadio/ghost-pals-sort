@@ -1,3 +1,5 @@
+using System;
+using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Pooling;
@@ -11,6 +13,8 @@ namespace GhostPalsSort.Presentation.Pal
 
         private static int s_PalLayer = k_Unresolved;
         private static int s_SelectedPalLayer = k_Unresolved;
+        private static readonly int s_BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int s_QuestionIntensityId = Shader.PropertyToID("_QuestionIntensity");
 
         [SerializeField] private Animator m_Animator;
         [SerializeField] private Renderer m_Renderer;
@@ -24,6 +28,11 @@ namespace GhostPalsSort.Presentation.Pal
         private float m_BaseScale = 1f;
         private float m_AirborneZ;
         private PalMaterialSets m_MaterialSets;
+        private Tween m_Wipe;
+        private Material m_WipeClone;
+        private Action<Material> m_WipeRelease;
+        private Material[] m_WipeSet;
+        private TweenCallback m_OnWipeDone;
 
         public int PalId { get; set; } = -1;
         public PalColor Color { get; private set; } = PalColor.None;
@@ -47,6 +56,7 @@ namespace GhostPalsSort.Presentation.Pal
 
         public void Apply(PalColor color, bool hidden, PalCatalog catalog)
         {
+            FinishWipe();
             m_Catalog = catalog;
             Color = color;
             IsHidden = hidden;
@@ -57,7 +67,7 @@ namespace GhostPalsSort.Presentation.Pal
 
             if (hidden)
             {
-                SetVisual(catalog.MysteryMesh, catalog.MysteryMaterial, GetMysterySet());
+                SetVisual(catalog.MysteryMesh, catalog.MysteryLook, GetMysterySet());
                 return;
             }
 
@@ -67,8 +77,47 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
+        public bool PlayRevealWipe(PalColor color, Material clone, Color tint, float duration, Action<Material> release)
+        {
+            if (clone == null || m_SkinnedRenderer == null || m_Catalog == null || !m_Catalog.TryGet(color, out _))
+            {
+                return false;
+            }
+
+            FinishWipe();
+            Color = color;
+            IsHidden = false;
+            if (m_MysteryVisual != null)
+            {
+                m_MysteryVisual.SetActive(false);
+            }
+
+            clone.SetColor(s_BaseColorId, tint);
+            clone.SetFloat(s_QuestionIntensityId, 1f);
+            m_WipeSet ??= new Material[2];
+            m_WipeSet[0] = clone;
+            m_WipeSet[1] = clone;
+            m_SkinnedRenderer.sharedMaterials = m_WipeSet;
+            m_WipeClone = clone;
+            m_WipeRelease = release;
+            m_OnWipeDone ??= FinishWipe;
+            m_Wipe = clone.DOFloat(0f, s_QuestionIntensityId, duration)
+                .SetEase(Ease.InOutSine)
+                .OnComplete(m_OnWipeDone);
+            return true;
+        }
+
+        public void FastForwardWipe(float multiplier)
+        {
+            if (m_Wipe != null && m_Wipe.IsActive())
+            {
+                m_Wipe.timeScale = multiplier;
+            }
+        }
+
         public void SetDimmed(bool dimmed)
         {
+            FinishWipe();
             if (m_Catalog == null || IsHidden || !m_Catalog.TryGet(Color, out PalCatalog.ColorVisual visual))
             {
                 return;
@@ -115,8 +164,8 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
-            m_Animator.Play(PalAnimatorHashes.For(state), 0, Random.value);
-            m_Animator.speed = Random.Range(m_SpeedMin, m_SpeedMax);
+            m_Animator.Play(PalAnimatorHashes.For(state), 0, UnityEngine.Random.value);
+            m_Animator.speed = UnityEngine.Random.Range(m_SpeedMin, m_SpeedMax);
         }
 
         public void ResetScale()
@@ -138,10 +187,47 @@ namespace GhostPalsSort.Presentation.Pal
                 Motion.KillSilently();
             }
 
+            FinishWipe();
             SetSelected(false);
             PalId = -1;
             Color = PalColor.None;
             IsHidden = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (m_Wipe != null && m_Wipe.IsActive())
+            {
+                m_Wipe.Kill();
+            }
+
+            m_Wipe = null;
+        }
+
+        private void FinishWipe()
+        {
+            if (m_WipeClone == null)
+            {
+                return;
+            }
+
+            Tween wipe = m_Wipe;
+            m_Wipe = null;
+            if (wipe != null && wipe.IsActive())
+            {
+                wipe.Kill();
+            }
+
+            Material clone = m_WipeClone;
+            Action<Material> release = m_WipeRelease;
+            m_WipeClone = null;
+            m_WipeRelease = null;
+            if (m_Catalog != null && m_Catalog.TryGet(Color, out PalCatalog.ColorVisual visual))
+            {
+                SetVisual(visual.Mesh, visual.Material, GetSet(Color, false));
+            }
+
+            release?.Invoke(clone);
         }
 
         private Renderer GetRenderer()

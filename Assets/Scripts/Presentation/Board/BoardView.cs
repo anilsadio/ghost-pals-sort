@@ -57,6 +57,7 @@ namespace GhostPalsSort.Presentation.Board
         private ComponentPool<TubeView> m_TubePool;
         private ComponentPool<ShelfView> m_ShelfPool;
         private PalMaterialSets m_MaterialSets;
+        private RevealMaterialPool m_RevealPool;
         private int m_LastFastForwardFrame = -1;
         private int m_RunningCompletions;
         private int m_LockPendingCount;
@@ -112,6 +113,8 @@ namespace GhostPalsSort.Presentation.Board
             m_Haptics = haptics;
             m_WinDonePublisher = winDonePublisher;
             m_Director = new PalMotionDirector(feel, catalog, this, k_PalPoolSize);
+            m_RevealPool = new RevealMaterialPool();
+            m_Director.RevealPool = m_RevealPool;
 
             m_Subscriptions.Add(levelStarted.Subscribe(OnLevelStarted));
             m_Subscriptions.Add(groupLifted.Subscribe(OnGroupLifted));
@@ -163,6 +166,7 @@ namespace GhostPalsSort.Presentation.Board
                 m_Director.KillAll();
             }
 
+            m_RevealPool?.Dispose();
             m_PalPool?.Dispose();
             m_TubePool?.Dispose();
             m_ShelfPool?.Dispose();
@@ -222,6 +226,7 @@ namespace GhostPalsSort.Presentation.Board
             HideSelectionFx();
             ResetTracking();
             ReleaseAll();
+            m_RevealPool.Warm(m_Catalog.HiddenMaterial, m_Feel.RevealPoolSize);
             SpawnShelves();
             for (int tubeId = 0; tubeId < m_Reader.TubeCount; tubeId++)
             {
@@ -294,12 +299,13 @@ namespace GhostPalsSort.Presentation.Board
             FastForward();
             TubeView tube = m_Tubes[message.TubeId];
             List<PalView> pals = m_Mirror.GetPals(message.TubeId);
-            for (int dropIndex = 0; dropIndex < message.Count; dropIndex++)
+            for (int stepIndex = 0; stepIndex < message.Count; stepIndex++)
             {
-                SpawnPal(message.TubeId, tube, pals.Count, dropIndex);
+                int slot = pals.Count;
+                PalView pal = SpawnPal(message.TubeId, tube, slot, -1, true);
+                m_Director.StepOut(pal, tube, slot, stepIndex);
             }
 
-            m_Director.Return(pals, tube, message.Count);
             tube.SetGiverRemaining(message.Remaining);
             m_AssertPending = true;
         }
@@ -331,7 +337,6 @@ namespace GhostPalsSort.Presentation.Board
         private void OnTubeLocked(TubeLockedMessage message)
         {
             FastForward();
-            m_Tubes[message.TubeId].SetLocked(true);
             if (m_PendingArrivals[message.TubeId] == 0)
             {
                 StartCompletion(message.TubeId);
@@ -465,6 +470,7 @@ namespace GhostPalsSort.Presentation.Board
         private void StartCompletion(int tubeId)
         {
             m_RunningCompletions++;
+            m_Tubes[tubeId].PlayCap(m_Feel.CompletionStagger * m_Reader.GetCount(tubeId));
             m_Director.Complete(m_Mirror.GetPals(tubeId), tubeId);
         }
 
@@ -565,7 +571,8 @@ namespace GhostPalsSort.Presentation.Board
                 m_Reader.GetCapacity(tubeId),
                 new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)),
                 BuildMetrics(),
-                m_Layout.TubeFrontZ);
+                m_Layout.TubeFrontZ,
+                m_Layout);
             tube.SetLiftHeight(m_Feel.LiftHeight);
             tube.SetLocked(m_Reader.IsLocked(tubeId));
             ConfigureObstacles(tubeId, tube);
@@ -604,21 +611,35 @@ namespace GhostPalsSort.Presentation.Board
             }
         }
 
-        private void SpawnPal(int tubeId, TubeView tube, int slot, int hoverIndex)
+        private PalView SpawnPal(int tubeId, TubeView tube, int slot, int hoverIndex, bool fromGiver = false)
         {
             var data = m_Reader.GetPal(tubeId, slot);
             PalView pal = m_PalPool.Get();
             Transform palTransform = pal.transform;
             palTransform.SetParent(tube.PalAnchor, false);
-            palTransform.localPosition = hoverIndex >= 0 ? tube.GetHoverLocalPosition(hoverIndex) : tube.GetSlotLocalPosition(slot);
+            if (fromGiver)
+            {
+                palTransform.localPosition = tube.GetSpawnLocalPosition(slot);
+            }
+            else
+            {
+                palTransform.localPosition = hoverIndex >= 0 ? tube.GetHoverLocalPosition(hoverIndex) : tube.GetSlotLocalPosition(slot);
+            }
+
             palTransform.localRotation = Quaternion.identity;
             pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets);
             pal.SetAirborne(false);
+            if (fromGiver)
+            {
+                palTransform.localPosition = tube.GetSpawnLocalPosition(slot);
+            }
+
             pal.PalId = data.PalId;
             pal.Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden, m_Catalog);
             pal.SetDimmed(m_Reader.IsLocked(tubeId));
             pal.PlayState(m_Reader.IsLocked(tubeId) ? PalVisualState.SleepIdle : PalVisualState.Idle);
             m_Mirror.Add(tubeId, pal);
+            return pal;
         }
 
         private LayoutMetrics BuildMetrics()
@@ -628,7 +649,9 @@ namespace GhostPalsSort.Presentation.Board
                 m_Layout.SlotHeight,
                 m_Layout.TubeBaseHeight,
                 m_Layout.TubeRimHeight,
-                m_Layout.SlotHeight * k_HoverHeadroomSlots);
+                m_Layout.SlotHeight * k_HoverHeadroomSlots,
+                m_Layout.GiverWidthRatio,
+                m_Layout.GiverSlotY);
         }
     }
 }

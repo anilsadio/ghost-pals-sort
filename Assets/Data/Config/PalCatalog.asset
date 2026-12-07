@@ -96,3 +96,4 @@ MonoBehaviour:
   m_MysteryMesh: {fileID: 0}
   m_MysteryMaterial: {fileID: 2100000, guid: b4100b7c023f6469db66934344cfb501, type: 2}
   m_EyesMaterial: {fileID: 2100000, guid: ec3e3ba520b224fff90ada2076ed696a, type: 2}
+  m_HiddenMaterial: {fileID: 2100000, guid: 653f79f53ea95419d981f700bb167d4f, type: 2}

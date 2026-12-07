@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DG.Tweening;
 using GhostPalsSort.Config;
+using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
 using UnityEngine;
 using VContainer;
@@ -16,6 +17,7 @@ namespace GhostPalsSort.Presentation.Layout
 
         private readonly Vector2[] m_Positions = new Vector2[k_MaxTubes];
         private readonly int[] m_Capacities = new int[k_MaxTubes];
+        private readonly bool[] m_IsGiver = new bool[k_MaxTubes];
         private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
 
         private IBoardReader m_Board;
@@ -109,6 +111,7 @@ namespace GhostPalsSort.Presentation.Layout
             {
                 m_Positions[tubeId] = new Vector2(m_Board.GetTubeX(tubeId), m_Board.GetTubeY(tubeId));
                 m_Capacities[tubeId] = m_Board.GetCapacity(tubeId);
+                m_IsGiver[tubeId] = m_Board.GetKind(tubeId) == TubeKind.Giver;
             }
 
             int shelfCount = m_Board.ShelfCount;
@@ -123,10 +126,12 @@ namespace GhostPalsSort.Presentation.Layout
                 m_ShelfPositions[shelfIndex] = new Vector2(m_Board.GetShelfX(shelfIndex), m_Board.GetShelfY(shelfIndex));
             }
 
-            LayoutMetrics metrics = BoardLayout.Metrics(m_Layout.TubeWidth, m_Layout.SlotHeight, m_Layout.TubeBaseHeight, m_Layout.TubeRimHeight);
+            LayoutMetrics metrics = BoardLayout.Metrics(m_Layout.TubeWidth, m_Layout.SlotHeight, m_Layout.TubeBaseHeight,
+                m_Layout.TubeRimHeight, m_Layout.GiverWidthRatio, m_Layout.GiverSlotY);
             Rect bounds = BoardLayout.BoardBounds(
                 new System.ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new System.ReadOnlySpan<int>(m_Capacities, 0, count),
+                new System.ReadOnlySpan<bool>(m_IsGiver, 0, count),
                 metrics,
                 new System.ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
                 m_Layout.ShelfWidthRatio);

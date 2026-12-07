@@ -32,7 +32,7 @@ namespace GhostPalsSort.Presentation.Pal
                 }
             }
 
-            m_Mystery = Build(catalog.MysteryMaterial, eyes);
+            m_Mystery = Build(catalog.MysteryLook, eyes);
         }
 
         public Material[] Mystery => m_Mystery;

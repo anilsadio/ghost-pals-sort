@@ -137,7 +137,11 @@ namespace GhostPalsSort.Presentation.Pal
 
             Vector3 position = Vector3.LerpUnclamped(m_Start, m_End, progress);
             position.y += m_Arc * 4f * progress * (1f - progress);
-            position.z = m_Start.z;
+            if (m_Start.z <= 0f)
+            {
+                position.z = m_Start.z;
+            }
+
             View.transform.localPosition = position;
         }
 

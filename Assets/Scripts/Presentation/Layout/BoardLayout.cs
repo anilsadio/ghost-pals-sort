@@ -17,9 +17,14 @@ namespace GhostPalsSort.Presentation.Layout
         // Shelf.png is 366x154 px; a shelf keeps that aspect whatever its width.
         public const float k_ShelfAspect = 154f / 366f;
 
-        public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight)
+        // PalGiver.png is 949x1147 px; the arch keeps that aspect whatever its width.
+        public const float k_GiverAspect = 1147f / 949f;
+
+        public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight,
+            float giverWidthRatio = LayoutMetrics.k_DefaultGiverWidthRatio, float giverSlotY = LayoutMetrics.k_DefaultGiverSlotY)
         {
-            return new LayoutMetrics(tubeWidth, slotHeight, baseHeight, rimHeight, slotHeight * k_HoverHeadroomSlots);
+            return new LayoutMetrics(tubeWidth, slotHeight, baseHeight, rimHeight, slotHeight * k_HoverHeadroomSlots,
+                giverWidthRatio, giverSlotY);
         }
 
         // The runtime board fit: side padding inside the safe area, HUD bands as fractions of its height, capped at
@@ -50,6 +55,19 @@ namespace GhostPalsSort.Presentation.Layout
             return new Rect(position.x - metrics.TubeWidth * 0.5f, position.y, metrics.TubeWidth, height);
         }
 
+        public static float GiverWidth(LayoutMetrics metrics)
+        {
+            return metrics.TubeWidth * metrics.GiverWidthRatio;
+        }
+
+        // The arch sprite rect: bottom-center at the position, width = TubeWidth * GiverWidthRatio, aspect 949:1147.
+        // No hover headroom; BoardBounds adds it above the arch.
+        public static Rect GiverBounds(Vector2 position, LayoutMetrics metrics)
+        {
+            float width = GiverWidth(metrics);
+            return new Rect(position.x - width * 0.5f, position.y, width, width * k_GiverAspect);
+        }
+
         public static float ShelfWidth(LayoutMetrics metrics, float shelfWidthRatio)
         {
             return metrics.TubeWidth * shelfWidthRatio;
@@ -65,7 +83,13 @@ namespace GhostPalsSort.Presentation.Layout
         public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics,
             ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio)
         {
-            Rect bounds = BoardBounds(positions, capacities, metrics);
+            return BoardBounds(positions, capacities, ReadOnlySpan<bool>.Empty, metrics, shelfPositions, shelfWidthRatio);
+        }
+
+        public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, ReadOnlySpan<bool> isGiver,
+            LayoutMetrics metrics, ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio)
+        {
+            Rect bounds = BoardBounds(positions, capacities, isGiver, metrics);
             if (Mathf.Min(positions.Length, capacities.Length) == 0)
             {
                 return bounds;
@@ -89,20 +113,29 @@ namespace GhostPalsSort.Presentation.Layout
 
         public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, LayoutMetrics metrics)
         {
+            return BoardBounds(positions, capacities, ReadOnlySpan<bool>.Empty, metrics);
+        }
+
+        // isGiver[i] true: tube i is measured by GiverBounds (plus hover headroom) instead of its tube rect.
+        // A span shorter than the tube count counts the missing entries as not givers.
+        public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities, ReadOnlySpan<bool> isGiver,
+            LayoutMetrics metrics)
+        {
             int count = Mathf.Min(positions.Length, capacities.Length);
             if (count == 0)
             {
                 return Rect.zero;
             }
 
-            Rect first = TubeBounds(positions[0], capacities[0], metrics);
+            Rect first = ObstacleAwareBounds(positions[0], capacities[0], isGiver.Length > 0 && isGiver[0], metrics);
             float minX = first.xMin;
             float minY = first.yMin;
             float maxX = first.xMax;
             float maxY = first.yMax;
             for (int tubeIndex = 1; tubeIndex < count; tubeIndex++)
             {
-                Rect bounds = TubeBounds(positions[tubeIndex], capacities[tubeIndex], metrics);
+                bool giver = tubeIndex < isGiver.Length && isGiver[tubeIndex];
+                Rect bounds = ObstacleAwareBounds(positions[tubeIndex], capacities[tubeIndex], giver, metrics);
                 minX = Mathf.Min(minX, bounds.xMin);
                 minY = Mathf.Min(minY, bounds.yMin);
                 maxX = Mathf.Max(maxX, bounds.xMax);
@@ -110,6 +143,17 @@ namespace GhostPalsSort.Presentation.Layout
             }
 
             return Rect.MinMaxRect(minX, minY, maxX, maxY);
+        }
+
+        private static Rect ObstacleAwareBounds(Vector2 position, int capacity, bool giver, LayoutMetrics metrics)
+        {
+            if (!giver)
+            {
+                return TubeBounds(position, capacity, metrics);
+            }
+
+            Rect arch = GiverBounds(position, metrics);
+            return new Rect(arch.x, arch.y, arch.width, arch.height + metrics.HoverHeadroom);
         }
 
         public static FitResult Fit(Rect boardBounds, Rect safeWorldRect, float hudTop, float hudBottom, float maxScale)

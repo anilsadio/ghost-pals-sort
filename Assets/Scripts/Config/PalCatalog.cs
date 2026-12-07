@@ -34,6 +34,7 @@ namespace GhostPalsSort.Config
         [SerializeField] private Mesh m_MysteryMesh;
         [SerializeField] private Material m_MysteryMaterial;
         [SerializeField] private Material m_EyesMaterial;
+        [SerializeField] private Material m_HiddenMaterial;
 
         private ColorVisual[] m_Lookup;
         private bool[] m_Present;
@@ -41,6 +42,8 @@ namespace GhostPalsSort.Config
         public Mesh MysteryMesh => m_MysteryMesh;
         public Material MysteryMaterial => m_MysteryMaterial;
         public Material EyesMaterial => m_EyesMaterial;
+        public Material HiddenMaterial => m_HiddenMaterial;
+        public Material MysteryLook => m_HiddenMaterial != null ? m_HiddenMaterial : m_MysteryMaterial;
 
         public bool TryGet(PalColor color, out ColorVisual entry)
         {

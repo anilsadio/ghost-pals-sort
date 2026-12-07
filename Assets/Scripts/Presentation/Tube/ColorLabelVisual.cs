@@ -1,0 +1,163 @@
+using DG.Tweening;
+using UnityEngine;
+
+namespace GhostPalsSort.Presentation.Tube
+{
+    public sealed class ColorLabelVisual : MonoBehaviour
+    {
+        private const float k_DimmedBrightness = 0.6f;
+
+        [SerializeField] private SpriteRenderer m_LabelRenderer;
+        [SerializeField] private SpriteRenderer m_GlowRenderer;
+        [SerializeField] private float m_GlowScale = 1.1f;
+        [SerializeField] private float m_GlowPulseDuration = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float m_RibbonTopFraction = 0.75f;
+
+        private Tween m_Pulse;
+        private Vector3 m_GlowHomeScale = Vector3.one;
+        private Color m_Tint = Color.white;
+        private float m_Alpha = 1f;
+        private bool m_Glowing;
+        private bool m_Dimmable;
+        private bool m_GlowCached;
+
+        public void Place(float width, float ribbonTopY, float z)
+        {
+            if (m_LabelRenderer == null || m_LabelRenderer.sprite == null)
+            {
+                transform.localPosition = new Vector3(0f, ribbonTopY, z);
+                return;
+            }
+
+            Bounds bounds = m_LabelRenderer.sprite.bounds;
+            float scale = bounds.size.x > 0f ? width / bounds.size.x : 1f;
+            float ribbonLocalY = bounds.min.y + m_RibbonTopFraction * bounds.size.y;
+            transform.localScale = new Vector3(scale, scale, 1f);
+            transform.localPosition = new Vector3(-bounds.center.x * scale, ribbonTopY - ribbonLocalY * scale, z);
+        }
+
+        public void Show(Color tint)
+        {
+            CacheGlow();
+            ResetState();
+            m_Tint = tint;
+            m_Dimmable = false;
+            gameObject.SetActive(true);
+            ApplyColors();
+        }
+
+        public void ShowDimmable(Color tint)
+        {
+            Show(tint);
+            m_Dimmable = true;
+            ApplyColors();
+        }
+
+        public void SetGlow(bool glowing)
+        {
+            if (!gameObject.activeSelf)
+            {
+                return;
+            }
+
+            CacheGlow();
+            m_Dimmable = true;
+            m_Glowing = glowing;
+            ApplyColors();
+            KillPulse();
+            if (m_GlowRenderer == null)
+            {
+                return;
+            }
+
+            m_GlowRenderer.gameObject.SetActive(glowing);
+            m_GlowRenderer.transform.localScale = m_GlowHomeScale;
+            if (glowing)
+            {
+                m_Pulse = m_GlowRenderer.transform
+                    .DOScale(m_GlowHomeScale * m_GlowScale, m_GlowPulseDuration)
+                    .SetEase(Ease.InOutSine)
+                    .SetLoops(-1, LoopType.Yoyo);
+            }
+        }
+
+        public void SetAlpha(float alpha)
+        {
+            m_Alpha = alpha;
+            ApplyColors();
+        }
+
+        public void ResetState()
+        {
+            KillPulse();
+            m_Glowing = false;
+            m_Alpha = 1f;
+            if (m_GlowRenderer != null)
+            {
+                if (m_GlowCached)
+                {
+                    m_GlowRenderer.transform.localScale = m_GlowHomeScale;
+                }
+
+                m_GlowRenderer.gameObject.SetActive(false);
+            }
+        }
+
+        public void Hide()
+        {
+            ResetState();
+            gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            KillPulse();
+        }
+
+        private void CacheGlow()
+        {
+            if (m_GlowCached || m_GlowRenderer == null)
+            {
+                return;
+            }
+
+            m_GlowHomeScale = m_GlowRenderer.transform.localScale;
+            m_GlowCached = true;
+        }
+
+        private void ApplyColors()
+        {
+            Color labelColor = m_Tint;
+            if (m_Dimmable && !m_Glowing)
+            {
+                labelColor.r *= k_DimmedBrightness;
+                labelColor.g *= k_DimmedBrightness;
+                labelColor.b *= k_DimmedBrightness;
+            }
+
+            labelColor.a = m_Alpha;
+            if (m_LabelRenderer != null)
+            {
+                m_LabelRenderer.color = labelColor;
+            }
+
+            if (m_GlowRenderer != null)
+            {
+                Color glowColor = m_Tint;
+                glowColor.a = m_Alpha;
+                m_GlowRenderer.color = glowColor;
+            }
+        }
+
+        private void KillPulse()
+        {
+            if (m_Pulse == null)
+            {
+                return;
+            }
+
+            m_Pulse.Kill();
+            m_Pulse = null;
+        }
+    }
+}

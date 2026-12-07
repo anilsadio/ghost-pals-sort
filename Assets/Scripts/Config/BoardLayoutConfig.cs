@@ -25,6 +25,27 @@ namespace GhostPalsSort.Config
         [SerializeField] private float m_TubeFrontZ = 0.3f;
         [SerializeField] private float m_AirborneZ = 0.6f;
 
+        [Header("Second art drop (v1.6)")]
+        [Tooltip("Giver arch width as a multiple of the tube width (PalGiver.png keeps its 949:1147 aspect).")]
+        [SerializeField, Min(0.1f)] private float m_GiverWidthRatio = 1.15f;
+        [Tooltip("Local y of the giver's Pal slot, on the arch's bottom plate.")]
+        [SerializeField, Min(0f)] private float m_GiverSlotY = 0.5f;
+        [Tooltip("The arch sits this far behind the Pal (positive z = back).")]
+        [SerializeField] private float m_GiverBackZ = 0.2f;
+        [Tooltip("The color label sits this far in front of the tube glass.")]
+        [SerializeField] private float m_LabelFrontZ = 0.05f;
+        [SerializeField, Min(0.1f)] private float m_CapWidthRatio = 1.05f;
+        [SerializeField, Min(0f)] private float m_CapDropHeight = 1f;
+        [Tooltip("How far the cover cloth rises above the tube's rim.")]
+        [SerializeField, Min(0f)] private float m_ClothTopOverhang = 0.1f;
+
+        public float GiverWidthRatio => m_GiverWidthRatio;
+        public float GiverSlotY => m_GiverSlotY;
+        public float GiverBackZ => m_GiverBackZ;
+        public float LabelFrontZ => m_LabelFrontZ;
+        public float CapWidthRatio => m_CapWidthRatio;
+        public float CapDropHeight => m_CapDropHeight;
+        public float ClothTopOverhang => m_ClothTopOverhang;
         public float SidePadding => m_SidePadding;
         public float ShelfWidthRatio => m_ShelfWidthRatio;
         public float ShelfZ => m_ShelfZ;

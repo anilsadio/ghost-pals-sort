@@ -12,6 +12,10 @@ namespace GhostPalsSort.Presentation.Tube
         [SerializeField] private Vector3 m_DoorClosedOffset = new Vector3(0f, -0.3f, 0f);
         [SerializeField] private float m_DoorCloseDuration = 0.25f;
         [SerializeField] private float m_ReferenceRimTop = 2.55f;
+        [SerializeField] private SpriteRenderer m_ArchRenderer;
+        [SerializeField] private float m_CounterHeightFraction = 0.9f;
+        [SerializeField] private float m_CounterFrontOffsetZ = 0.05f;
+        [SerializeField] private float m_StepOutDepthZ = 0.1f;
 
         private Tween m_DoorTween;
         private Vector3 m_DoorHome;
@@ -19,9 +23,44 @@ namespace GhostPalsSort.Presentation.Tube
         private Vector3 m_CounterAuthored;
         private Vector3 m_CheckmarkAuthored;
         private bool m_HomeCached;
+        private float m_BackZ;
+        private float m_ArchHeight;
+
+        public bool HasArch => m_ArchRenderer != null;
+        public float ArchHeight => m_ArchHeight;
+
+        public void PlaceArch(float width, float backZ)
+        {
+            m_BackZ = backZ;
+            if (m_ArchRenderer == null || m_ArchRenderer.sprite == null)
+            {
+                return;
+            }
+
+            Vector2 spriteSize = m_ArchRenderer.sprite.bounds.size;
+            float scale = spriteSize.x > 0f ? width / spriteSize.x : 1f;
+            Transform arch = m_ArchRenderer.transform;
+            arch.localScale = new Vector3(scale, scale, 1f);
+            arch.localPosition = new Vector3(0f, 0f, backZ);
+            m_ArchHeight = spriteSize.y * scale;
+            if (m_Counter != null)
+            {
+                m_Counter.transform.localPosition = new Vector3(0f, m_ArchHeight * m_CounterHeightFraction, backZ - m_CounterFrontOffsetZ);
+            }
+        }
+
+        public Vector3 GetSpawnLocalPosition(Vector3 slotLocalPosition)
+        {
+            return new Vector3(slotLocalPosition.x, slotLocalPosition.y, m_BackZ + m_StepOutDepthZ);
+        }
 
         public void Place(float rimTopY)
         {
+            if (m_ArchRenderer != null)
+            {
+                return;
+            }
+
             CacheHome();
             KillDoorTween();
             var offset = new Vector3(0f, rimTopY - m_ReferenceRimTop, 0f);
@@ -71,7 +110,7 @@ namespace GhostPalsSort.Presentation.Tube
                 m_Counter.gameObject.SetActive(false);
             }
 
-            if (m_Checkmark != null)
+            if (m_Checkmark != null && m_ArchRenderer == null)
             {
                 m_Checkmark.SetActive(true);
             }

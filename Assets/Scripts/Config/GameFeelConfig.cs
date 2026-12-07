@@ -27,6 +27,13 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_PopupDelay = 0.3f;
         [SerializeField, Min(0f)] private float m_TouchMargin = 0.15f;
 
+        [Tooltip("Seconds the Mystery question marks take to wipe away.")]
+        [SerializeField, Min(0f)] private float m_RevealWipeDuration = 0.45f;
+        [Tooltip("Pooled Pal_Hidden clones for simultaneous reveal wipes.")]
+        [SerializeField, Min(0)] private int m_RevealPoolSize = 8;
+
+        public float RevealWipeDuration => m_RevealWipeDuration;
+        public int RevealPoolSize => m_RevealPoolSize;
         public float StaggerDelay => m_StaggerDelay;
         public float LiftHeight => m_LiftHeight;
         public float SelectLift => m_SelectLift;

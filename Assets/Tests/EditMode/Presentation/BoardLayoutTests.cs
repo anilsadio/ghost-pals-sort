@@ -389,5 +389,82 @@ namespace GhostPalsSort.Presentation.Tests
             Vector2 boardCenter = fit.Offset + board.center * fit.Scale;
             Assert.That(Vector2.Distance(boardCenter, new Vector2(safe.center.x, availableCenterY)), Is.LessThan(k_Eps));
         }
+
+        // GiverBounds (v1.6 arch)
+
+        [Test]
+        public void GiverBounds_Default_WidthIsTubeWidthTimesRatio()
+        {
+            var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
+
+            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, metrics);
+
+            Assert.That(bounds.width, Is.EqualTo(1.2f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverBounds_Default_KeepsArchAspect()
+        {
+            var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
+
+            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, metrics);
+
+            Assert.That(bounds.height / bounds.width, Is.EqualTo(1147f / 949f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverBounds_AtPosition_IsBottomCentered()
+        {
+            Rect bounds = BoardLayout.GiverBounds(new Vector2(3f, 2f), s_Metrics);
+
+            Assert.That((bounds.center.x, bounds.yMin), Is.EqualTo((3f, 2f)));
+        }
+
+        [Test]
+        public void GiverBounds_IgnoresHoverHeadroom()
+        {
+            var noHeadroom = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0f);
+            var headroom = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 5f);
+
+            Assert.That(BoardLayout.GiverBounds(Vector2.zero, headroom), Is.EqualTo(BoardLayout.GiverBounds(Vector2.zero, noHeadroom)));
+        }
+
+        [Test]
+        public void BoardBounds_WithGiver_UsesArchWidthAndHeightPlusHeadroom()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(5f, 0f) };
+            var capacities = new[] { 4, 1 };
+            var isGiver = new[] { false, true };
+
+            Rect bounds = BoardLayout.BoardBounds(positions, capacities, isGiver, s_Metrics);
+
+            Rect arch = BoardLayout.GiverBounds(positions[1], s_Metrics);
+            Assert.That((bounds.xMax, bounds.yMax), Is.EqualTo((arch.xMax, Mathf.Max(arch.yMax + 0.3f,
+                BoardLayout.TubeBounds(positions[0], 4, s_Metrics).yMax))));
+        }
+
+        [Test]
+        public void BoardBounds_GiverOnly_EqualsArchRectPlusHeadroom()
+        {
+            var positions = new[] { new Vector2(1f, 1f) };
+            var capacities = new[] { 1 };
+            var isGiver = new[] { true };
+
+            Rect bounds = BoardLayout.BoardBounds(positions, capacities, isGiver, s_Metrics);
+
+            Rect arch = BoardLayout.GiverBounds(positions[0], s_Metrics);
+            Assert.That(bounds.height, Is.EqualTo(arch.height + 0.3f).Within(k_Eps));
+        }
+
+        [Test]
+        public void BoardBounds_NoGiverFlags_MatchesLegacyOverload()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
+            var capacities = new[] { 4, 4 };
+
+            Rect withFlags = BoardLayout.BoardBounds(positions, capacities, new[] { false, false }, s_Metrics);
+
+            Assert.That(withFlags, Is.EqualTo(BoardLayout.BoardBounds(positions, capacities, s_Metrics)));
+        }
     }
 }
