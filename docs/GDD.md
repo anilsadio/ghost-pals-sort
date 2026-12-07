@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.3
+**Version:** 1.4
 **Date:** 2026-12-07
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -11,6 +11,8 @@
 
 >
 > **v1.3 (2026-12-07):** Second art drop. The **Pal Giver** is no longer a tube: a stone arch placed anywhere that holds one ghost at a time (5.7.3). Color tubes wear a color **label** around the gold base (5.7.2). The covered tube is a white cloth with a label in the required color (5.7.4). A locked tube gets a **cap** (5.5). Mystery Pals use a scrolling question-mark material and reveal with a bottom-up wipe (5.7.1). New high-res tube and shelf art and a game **background** (8).
+>
+> **v1.4 (2026-12-07):** Idle is no longer continuous: a Pal plays its idle motion once, holds still for a random 3–5 s, then plays it again (5.8).
 
 ---
 
@@ -206,7 +208,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 
 | State | What happens | Asynchrony rule |
 |---|---|---|
-| Idle | Shared idle motion set (final set by Art; ideas: hem ripple, blink/eye roll, gentle float) | Random start phase per Pal + small random speed variation |
+| Idle | Shared idle motion set (final set by Art; ideas: hem ripple, blink/eye roll, gentle float). *(v1.4: plays once, then the Pal holds still for a random `IdleRestMin`–`IdleRestMax` (3–5 s), then plays again.)* | Random start phase per Pal + small random speed variation; each Pal gets its own rest length and may start mid-rest |
 | Lift | Group rises a little inside its tube (`SelectLift`; v1.2, was above the rim) | Top Pal first, the rest follow one by one after `StaggerDelay` |
 | Hover | Outline + sparkle + "selected" animation | Random phase per Pal |
 | Travel | Up out of the source, across above both rims, straight down into the target (v1.2) | The top Pal leaves first and lands in the lowest free slot; the rest follow one by one |
