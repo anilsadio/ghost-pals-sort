@@ -627,7 +627,7 @@ namespace GhostPalsSort.Presentation.Board
             }
 
             palTransform.localRotation = Quaternion.identity;
-            pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets);
+            pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets, m_Feel.IdleRestMin, m_Feel.IdleRestMax);
             pal.SetAirborne(false);
             if (fromGiver)
             {

@@ -19,6 +19,8 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(1f)] private float m_FastForwardMultiplier = 3f;
         [SerializeField, Min(0.01f)] private float m_IdleSpeedMin = 0.85f;
         [SerializeField, Min(0.01f)] private float m_IdleSpeedMax = 1.15f;
+        [SerializeField, Min(0f)] private float m_IdleRestMin = 3f;
+        [SerializeField, Min(0f)] private float m_IdleRestMax = 5f;
         [SerializeField, Min(0f)] private float m_FailGraceSeconds = 2f;
         [SerializeField, Min(0f)] private float m_CompletionStagger = 0.08f;
         [SerializeField, Min(0f)] private float m_LockedSinkDepth = 0.15f;
@@ -46,6 +48,8 @@ namespace GhostPalsSort.Config
         public float FastForwardMultiplier => m_FastForwardMultiplier;
         public float IdleSpeedMin => m_IdleSpeedMin;
         public float IdleSpeedMax => m_IdleSpeedMax;
+        public float IdleRestMin => m_IdleRestMin;
+        public float IdleRestMax => m_IdleRestMax;
         public float FailGraceSeconds => m_FailGraceSeconds;
         public float CompletionStagger => m_CompletionStagger;
         public float LockedSinkDepth => m_LockedSinkDepth;

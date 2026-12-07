@@ -10,6 +10,7 @@ namespace GhostPalsSort.Presentation.Pal
     public sealed class PalView : MonoBehaviour, IPoolable
     {
         private const int k_Unresolved = -2;
+        private const float k_IdleCycleSeconds = 0.96f;
 
         private static int s_PalLayer = k_Unresolved;
         private static int s_SelectedPalLayer = k_Unresolved;
@@ -25,6 +26,8 @@ namespace GhostPalsSort.Presentation.Pal
         private PalCatalog m_Catalog;
         private float m_SpeedMin = 1f;
         private float m_SpeedMax = 1f;
+        private float m_RestMin;
+        private float m_RestMax;
         private float m_BaseScale = 1f;
         private float m_AirborneZ;
         private PalMaterialSets m_MaterialSets;
@@ -52,6 +55,13 @@ namespace GhostPalsSort.Presentation.Pal
             m_SpeedMax = idleSpeedMax;
             m_BaseScale = baseScale;
             ResetScale();
+        }
+
+        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale, float airborneZ, PalMaterialSets materialSets, float restMin, float restMax)
+        {
+            m_RestMin = restMin;
+            m_RestMax = restMax;
+            Configure(idleSpeedMin, idleSpeedMax, baseScale, airborneZ, materialSets);
         }
 
         public void Apply(PalColor color, bool hidden, PalCatalog catalog)
@@ -164,8 +174,20 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
-            m_Animator.Play(PalAnimatorHashes.For(state), 0, UnityEngine.Random.value);
-            m_Animator.speed = UnityEngine.Random.Range(m_SpeedMin, m_SpeedMax);
+            float animSpeed = UnityEngine.Random.Range(m_SpeedMin, m_SpeedMax);
+            m_Animator.speed = animSpeed;
+            int hash = PalAnimatorHashes.For(state);
+            if (state == PalVisualState.Idle)
+            {
+                // The Animator holds the rest (Idle -> IdleRest -> Idle); divide out the animator speed so the hold lasts real seconds.
+                m_Animator.SetFloat(PalAnimatorHashes.RestSpeed, IdleRestTiming.RestSpeed(m_RestMin, m_RestMax, UnityEngine.Random.value) / Mathf.Max(0.01f, animSpeed));
+                if (UnityEngine.Random.value < IdleRestTiming.RestShare(m_RestMin, m_RestMax, k_IdleCycleSeconds))
+                {
+                    hash = PalAnimatorHashes.IdleRest;
+                }
+            }
+
+            m_Animator.Play(hash, 0, UnityEngine.Random.value);
         }
 
         public void ResetScale()
