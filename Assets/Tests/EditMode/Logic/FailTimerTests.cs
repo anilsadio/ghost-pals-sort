@@ -40,9 +40,11 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Begin_ZeroSeconds_ThrowsArgumentOutOfRange()
+        public void Begin_ZeroSeconds_ElapsesOnFirstTick()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => m_Timer.Begin(0f));
+            m_Timer.Begin(0f);
+
+            Assert.That(m_Timer.Tick(0.016f), Is.True);
         }
 
         [Test]

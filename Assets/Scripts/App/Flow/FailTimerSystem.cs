@@ -15,8 +15,6 @@ namespace GhostPalsSort.App.Flow
         private readonly IPublisher<LevelFailedMessage> m_FailedPublisher;
         private readonly IDisposable m_Subscriptions;
 
-        private int m_LevelIndex;
-
         public FailTimerSystem(
             GameFeelConfig gameFeel,
             IPublisher<LevelFailedMessage> failedPublisher,
@@ -40,7 +38,7 @@ namespace GhostPalsSort.App.Flow
         {
             if (m_Timer.Tick(Time.deltaTime))
             {
-                m_FailedPublisher.Publish(new LevelFailedMessage(m_LevelIndex));
+                m_FailedPublisher.Publish(new LevelFailedMessage());
             }
         }
 
@@ -61,7 +59,6 @@ namespace GhostPalsSort.App.Flow
 
         private void OnLevelStarted(LevelStartedMessage message)
         {
-            m_LevelIndex = message.LevelIndex;
             m_Timer.Cancel();
         }
 

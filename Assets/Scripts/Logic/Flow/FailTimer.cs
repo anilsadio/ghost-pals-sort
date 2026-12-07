@@ -9,7 +9,7 @@ namespace GhostPalsSort.Logic.Flow
 
         public void Begin(float seconds)
         {
-            if (seconds <= 0f)
+            if (seconds < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(seconds));
             }

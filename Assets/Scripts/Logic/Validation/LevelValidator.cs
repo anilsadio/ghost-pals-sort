@@ -6,10 +6,10 @@ namespace GhostPalsSort.Logic.Validation
 {
     public static class LevelValidator
     {
-        private const int k_MinTargetCapacity = 4;
-        private const int k_MaxTargetCapacity = 10;
-        private const int k_MinReserveCapacity = 1;
-        private const int k_MaxReserveCapacity = 3;
+        public const int k_MinTargetCapacity = 4;
+        public const int k_MaxTargetCapacity = 10;
+        public const int k_MinReserveCapacity = 1;
+        public const int k_MaxReserveCapacity = 3;
         private const int k_MinGiverSlots = 1;
         private const int k_MaxGiverSlots = 1;
         private const int k_ColorSlots = 256;

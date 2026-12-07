@@ -1,5 +1,6 @@
 using System.Collections;
 using GhostPalsSort.App.Scopes;
+using GhostPalsSort.App.Services;
 using GhostPalsSort.Config.Levels;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
@@ -20,7 +21,6 @@ namespace GhostPalsSort.PlayMode.Tests
     // Shared setup for the PlayMode smoke tests: boots the real Boot + Game scenes and exposes the Game scope services.
     public sealed class PlayModeTestHelpers
     {
-        private const string k_LevelIndexKey = "gps.level_index";
         private const float k_BootTimeoutSeconds = 10f;
         private const int k_SolverBudget = 2000000;
 
@@ -38,20 +38,20 @@ namespace GhostPalsSort.PlayMode.Tests
 
         public void SaveAndResetProgress()
         {
-            m_HadKey = PlayerPrefs.HasKey(k_LevelIndexKey);
-            m_SavedIndex = PlayerPrefs.GetInt(k_LevelIndexKey, 0);
-            PlayerPrefs.DeleteKey(k_LevelIndexKey);
+            m_HadKey = PlayerPrefs.HasKey(PlayerPrefsSaveService.LevelIndexKey);
+            m_SavedIndex = PlayerPrefs.GetInt(PlayerPrefsSaveService.LevelIndexKey, 0);
+            PlayerPrefs.DeleteKey(PlayerPrefsSaveService.LevelIndexKey);
         }
 
         public void RestoreProgress()
         {
             if (m_HadKey)
             {
-                PlayerPrefs.SetInt(k_LevelIndexKey, m_SavedIndex);
+                PlayerPrefs.SetInt(PlayerPrefsSaveService.LevelIndexKey, m_SavedIndex);
             }
             else
             {
-                PlayerPrefs.DeleteKey(k_LevelIndexKey);
+                PlayerPrefs.DeleteKey(PlayerPrefsSaveService.LevelIndexKey);
             }
         }
 
