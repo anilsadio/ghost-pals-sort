@@ -5,6 +5,7 @@
         "GhostPalsSort.Logic",
         "GhostPalsSort.Config",
         "GhostPalsSort.Editor",
+        "GhostPalsSort.App",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -73,6 +73,12 @@ namespace GhostPalsSort.Presentation.Ui
 
         private void OnLevelStarted(LevelStartedMessage message)
         {
+            if (message.LevelIndex < 0)
+            {
+                m_LevelLabel.SetText("Test");
+                return;
+            }
+
             m_LevelLabel.SetText("Level {0}", message.LevelIndex + 1);
         }
 

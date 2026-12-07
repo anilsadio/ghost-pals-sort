@@ -6,6 +6,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     public static class PlayLevelOverride
     {
         private const string k_Key = "GhostPalsSort.PlayLevelOverride";
+        private const string k_AssetKey = "GhostPalsSort.PlayLevelOverrideAsset";
 
         public static void Play(LevelDefinition level, RosterPanel list)
         {
@@ -14,16 +15,20 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
+            EditorUtility.SetDirty(level);
+            AssetDatabase.SaveAssets();
             int index = list.IndexOf(level);
             if (index < 0)
             {
-                EditorUtility.DisplayDialog("Play this level", "This level is not in the roster. Add it to the roster first (left column).", "OK");
-                return;
+                EditorPrefs.DeleteKey(k_Key);
+                EditorPrefs.SetString(k_AssetKey, AssetDatabase.GetAssetPath(level));
+            }
+            else
+            {
+                EditorPrefs.DeleteKey(k_AssetKey);
+                EditorPrefs.SetInt(k_Key, index);
             }
 
-            EditorUtility.SetDirty(level);
-            AssetDatabase.SaveAssets();
-            EditorPrefs.SetInt(k_Key, index);
             EditorApplication.EnterPlaymode();
         }
     }

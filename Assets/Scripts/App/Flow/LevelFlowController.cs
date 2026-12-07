@@ -20,6 +20,9 @@ namespace GhostPalsSort.App.Flow
 
         private LevelProgression m_Progression;
         private bool m_AdvancedOnWin;
+        private LevelDefinition m_PinnedLevel;
+
+        private const int k_PinnedLevelIndex = -1;
 
         public LevelFlowController(
             IGameSession session,
@@ -44,6 +47,14 @@ namespace GhostPalsSort.App.Flow
 
         public void Start()
         {
+            if (LevelOverride.TryGetAsset(out LevelDefinition pinned))
+            {
+                m_PinnedLevel = pinned;
+                m_Progression = new LevelProgression(m_Sequence.Count, 0);
+                LoadCurrent();
+                return;
+            }
+
             int startIndex = LevelOverride.TryGet(out int overrideIndex) ? overrideIndex : m_Save.LevelIndex;
             m_Progression = new LevelProgression(m_Sequence.Count, startIndex);
             LoadCurrent();
@@ -51,7 +62,12 @@ namespace GhostPalsSort.App.Flow
 
         public void Next()
         {
-            if (!m_AdvancedOnWin)
+            if (m_PinnedLevel != null)
+            {
+                m_PinnedLevel = null;
+                m_Progression.Set(0);
+            }
+            else if (!m_AdvancedOnWin)
             {
                 m_Progression.Advance();
             }
@@ -66,6 +82,7 @@ namespace GhostPalsSort.App.Flow
 
         public void Load(int index)
         {
+            m_PinnedLevel = null;
             m_Progression.Set(index);
             LoadCurrent();
         }
@@ -79,6 +96,12 @@ namespace GhostPalsSort.App.Flow
         {
             m_Gate.Unblock(InputBlockReason.Popup | InputBlockReason.WinPresenting);
             m_AdvancedOnWin = false;
+            if (m_PinnedLevel != null)
+            {
+                m_Session.Start(LevelDataConverter.Convert(m_PinnedLevel), k_PinnedLevelIndex, true);
+                return;
+            }
+
             int index = m_Progression.Current;
             LevelData data = LevelDataConverter.Convert(m_Sequence.Get(index));
             m_Session.Start(data, index, m_Sequence.AreBoostersUnlocked(index));
@@ -91,6 +114,12 @@ namespace GhostPalsSort.App.Flow
 
         private void OnWinPresentationDone(WinPresentationDoneMessage message)
         {
+            if (m_PinnedLevel != null)
+            {
+                m_Gate.Block(InputBlockReason.Popup);
+                return;
+            }
+
             m_Progression.Advance();
             m_AdvancedOnWin = true;
             m_Save.LevelIndex = m_Progression.Current;
