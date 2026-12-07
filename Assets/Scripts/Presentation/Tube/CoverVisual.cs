@@ -8,12 +8,9 @@ namespace GhostPalsSort.Presentation.Tube
 {
     public sealed class CoverVisual : MonoBehaviour
     {
-        [SerializeField] private SpriteRenderer m_SymbolRenderer;
-        [SerializeField] private Renderer m_ClothRenderer;
         [SerializeField] private float m_LiftDistance = 1.2f;
         [SerializeField] private float m_LiftDuration = 0.4f;
 
-        [SerializeField] private float m_ClothMargin = 0.05f;
         [SerializeField] private SpriteRenderer m_ClothSprite;
         [SerializeField] private ColorLabelVisual m_Label;
         [SerializeField] private float m_LabelWidthRatio = 0.8f;
@@ -24,38 +21,9 @@ namespace GhostPalsSort.Presentation.Tube
         private Vector3 m_HomePosition;
         private Vector3 m_HomeScale = Vector3.one;
         private bool m_HomeCached;
-        private Vector3 m_ClothAuthoredPosition;
-        private Vector3 m_ClothAuthoredScale = Vector3.one;
-        private Vector3 m_SymbolAuthoredPosition;
-        private bool m_FitCached;
         private float m_Fade = 1f;
         private DOGetter<float> m_GetFade;
         private DOSetter<float> m_SetFade;
-
-        public void Fit(float bodyBottomY, float bodyHeight)
-        {
-            CacheHome();
-            KillLift();
-            Restore();
-            CacheFit();
-            float centerY = bodyBottomY + bodyHeight * 0.5f;
-            float scaleY = Mathf.Max(0.0001f, Mathf.Abs(m_HomeScale.y));
-            if (m_ClothRenderer != null && m_ClothRenderer.transform != transform)
-            {
-                Transform cloth = m_ClothRenderer.transform;
-                float clothHeight = Mathf.Max(0.01f, bodyHeight - m_ClothMargin * 2f) / scaleY;
-                cloth.localScale = new Vector3(m_ClothAuthoredScale.x, clothHeight, m_ClothAuthoredScale.z);
-                cloth.localPosition = new Vector3(m_ClothAuthoredPosition.x, (centerY - m_HomePosition.y) / scaleY, m_ClothAuthoredPosition.z);
-            }
-
-            if (m_SymbolRenderer != null && m_SymbolRenderer.transform != transform)
-            {
-                float authoredCenter = m_HomePosition.y + m_ClothAuthoredPosition.y * scaleY;
-                float shift = (centerY - authoredCenter) / scaleY;
-                Transform symbol = m_SymbolRenderer.transform;
-                symbol.localPosition = new Vector3(m_SymbolAuthoredPosition.x, m_SymbolAuthoredPosition.y + shift, m_SymbolAuthoredPosition.z);
-            }
-        }
 
         public void FitSprite(float width, float height, float z)
         {
@@ -67,10 +35,7 @@ namespace GhostPalsSort.Presentation.Tube
             CacheHome();
             m_ClothSprite.size = new Vector2(width, height);
             m_ClothSprite.transform.localPosition = new Vector3(0f, 0f, z);
-            if (m_Label != null)
-            {
-                m_Label.Place(width * m_LabelWidthRatio, height * m_LabelRibbonTopFraction, z - 0.01f);
-            }
+            m_Label.Place(width * m_LabelWidthRatio, height * m_LabelRibbonTopFraction, z - 0.01f);
 
             SetFade(1f);
         }
@@ -86,20 +51,7 @@ namespace GhostPalsSort.Presentation.Tube
                 return;
             }
 
-            if (m_Label != null)
-            {
-                m_Label.Show(visual.DisplayTint);
-            }
-
-            if (m_SymbolRenderer != null && m_Label == null)
-            {
-                m_SymbolRenderer.sprite = visual.Symbol;
-            }
-
-            if (m_ClothRenderer != null && visual.CoverMaterial != null)
-            {
-                m_ClothRenderer.sharedMaterial = visual.CoverMaterial;
-            }
+            m_Label.Show(visual.DisplayTint);
         }
 
         public void Lift()
@@ -163,27 +115,6 @@ namespace GhostPalsSort.Presentation.Tube
             m_HomeCached = true;
         }
 
-        private void CacheFit()
-        {
-            if (m_FitCached)
-            {
-                return;
-            }
-
-            if (m_ClothRenderer != null)
-            {
-                m_ClothAuthoredPosition = m_ClothRenderer.transform.localPosition;
-                m_ClothAuthoredScale = m_ClothRenderer.transform.localScale;
-            }
-
-            if (m_SymbolRenderer != null)
-            {
-                m_SymbolAuthoredPosition = m_SymbolRenderer.transform.localPosition;
-            }
-
-            m_FitCached = true;
-        }
-
         private void Restore()
         {
             transform.localPosition = m_HomePosition;
@@ -206,10 +137,7 @@ namespace GhostPalsSort.Presentation.Tube
                 m_ClothSprite.color = color;
             }
 
-            if (m_Label != null)
-            {
-                m_Label.SetAlpha(fade);
-            }
+            m_Label.SetAlpha(fade);
         }
 
         private void KillLift()

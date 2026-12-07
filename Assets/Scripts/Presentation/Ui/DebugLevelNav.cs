@@ -1,4 +1,3 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Session;
@@ -23,6 +22,14 @@ namespace GhostPalsSort.Presentation.Ui
         {
             m_LevelFlow = levelFlow;
             m_Subscription = levelStarted.Subscribe(OnLevelStarted);
+        }
+
+        private void Awake()
+        {
+            if (!Application.isEditor && !Debug.isDebugBuild)
+            {
+                gameObject.SetActive(false);
+            }
         }
 
         private void OnEnable()
@@ -61,4 +68,3 @@ namespace GhostPalsSort.Presentation.Ui
         }
     }
 }
-#endif

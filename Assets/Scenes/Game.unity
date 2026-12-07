@@ -2100,7 +2100,10 @@ MonoBehaviour:
   parentReference:
     TypeName: GhostPalsSort.App.Scopes.RootLifetimeScope
   autoRun: 1
-  autoInjectGameObjects: []
+  autoInjectGameObjects:
+  - {fileID: 779319406}
+  - {fileID: 1710000227}
+  - {fileID: 1529409254}
 --- !u!4 &1548698800
 Transform:
   m_ObjectHideFlags: 0
@@ -7465,6 +7468,7 @@ GameObject:
   - component: {fileID: 1804130465}
   - component: {fileID: 1804130464}
   - component: {fileID: 1804130463}
+  - component: {fileID: 1804130468}
   m_Layer: 0
   m_Name: Canvas_Hud
   m_TagString: Untagged
@@ -7573,6 +7577,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1804130468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1804130462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61255059d8744458ba93d861f4022b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Layout.ScreenWatcher
 --- !u!1 &1861110842
 GameObject:
   m_ObjectHideFlags: 0

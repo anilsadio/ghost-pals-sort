@@ -25,7 +25,7 @@ namespace GhostPalsSort.Config
         [SerializeField] private float m_TubeFrontZ = 0.3f;
         [SerializeField] private float m_AirborneZ = 0.6f;
 
-        [Header("Second art drop (v1.6)")]
+        [Header("Giver, cap and cover art")]
         [Tooltip("Giver arch width as a multiple of the tube width (PalGiver.png keeps its 949:1147 aspect).")]
         [SerializeField, Min(0.1f)] private float m_GiverWidthRatio = 1.15f;
         [Tooltip("Local y of the giver's Pal slot, on the arch's bottom plate.")]

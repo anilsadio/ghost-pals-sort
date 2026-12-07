@@ -15,8 +15,6 @@ namespace GhostPalsSort.Presentation.Tube
         private float m_DropHeight;
         private bool m_Placed;
 
-        public bool IsShown => gameObject.activeSelf;
-
         public void Place(float rimTopLocalY, float width, float dropHeight, float z)
         {
             KillDrop();
@@ -32,7 +30,7 @@ namespace GhostPalsSort.Presentation.Tube
             }
         }
 
-        public void Show(bool instant = true)
+        public void Show()
         {
             if (!m_Placed)
             {

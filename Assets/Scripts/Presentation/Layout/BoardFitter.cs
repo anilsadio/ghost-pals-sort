@@ -1,8 +1,11 @@
+using System;
 using System.Diagnostics;
 using DG.Tweening;
 using GhostPalsSort.Config;
+using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
+using MessagePipe;
 using UnityEngine;
 using VContainer;
 
@@ -27,31 +30,22 @@ namespace GhostPalsSort.Presentation.Layout
         private Sequence m_RefitTween;
         private bool m_Blocking;
         private bool m_ShelfCapWarned;
-        private Rect m_LastSafeArea;
-        private Vector2Int m_LastResolution;
+        private IDisposable m_Subscription;
 
         [Inject]
-        public void Construct(IBoardReader board, BoardLayoutConfig layout, GameFeelConfig gameFeel, IInputGate gate)
+        public void Construct(IBoardReader board, BoardLayoutConfig layout, GameFeelConfig gameFeel, IInputGate gate,
+            ISubscriber<ScreenChangedMessage> screenChanged)
         {
             m_Board = board;
             m_Layout = layout;
             m_GameFeel = gameFeel;
             m_Gate = gate;
+            m_Subscription = screenChanged.Subscribe(OnScreenChanged);
         }
 
-        private void LateUpdate()
+        private void OnScreenChanged(ScreenChangedMessage message)
         {
-            Rect safeArea = Screen.safeArea;
-            var resolution = new Vector2Int(Screen.width, Screen.height);
-            if (safeArea == m_LastSafeArea && resolution == m_LastResolution)
-            {
-                return;
-            }
-
-            bool firstFrame = m_LastResolution == Vector2Int.zero;
-            m_LastSafeArea = safeArea;
-            m_LastResolution = resolution;
-            if (!firstFrame && m_Board.TubeCount > 0)
+            if (m_Board.TubeCount > 0)
             {
                 FitNow();
             }
@@ -64,6 +58,7 @@ namespace GhostPalsSort.Presentation.Layout
 
         private void OnDestroy()
         {
+            m_Subscription?.Dispose();
             KillRefit();
         }
 
@@ -126,8 +121,7 @@ namespace GhostPalsSort.Presentation.Layout
                 m_ShelfPositions[shelfIndex] = new Vector2(m_Board.GetShelfX(shelfIndex), m_Board.GetShelfY(shelfIndex));
             }
 
-            LayoutMetrics metrics = BoardLayout.Metrics(m_Layout.TubeWidth, m_Layout.SlotHeight, m_Layout.TubeBaseHeight,
-                m_Layout.TubeRimHeight, m_Layout.GiverWidthRatio, m_Layout.GiverSlotY);
+            LayoutMetrics metrics = m_Layout.ToMetrics();
             Rect bounds = BoardLayout.BoardBounds(
                 new System.ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new System.ReadOnlySpan<int>(m_Capacities, 0, count),

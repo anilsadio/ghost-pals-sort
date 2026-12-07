@@ -37,12 +37,11 @@ namespace GhostPalsSort.Presentation.Input
 
         private void Awake()
         {
-            EnsureControls();
+            m_Controls = new GameControls();
         }
 
         private void OnEnable()
         {
-            EnsureControls();
             m_Controls.Gameplay.Enable();
             m_Controls.Gameplay.Tap.performed += OnTap;
         }
@@ -63,14 +62,6 @@ namespace GhostPalsSort.Presentation.Input
             if (m_Controls != null)
             {
                 m_Controls.Dispose();
-            }
-        }
-
-        private void EnsureControls()
-        {
-            if (m_Controls == null)
-            {
-                m_Controls = new GameControls();
             }
         }
 

@@ -12,38 +12,25 @@ namespace GhostPalsSort.Config
         public struct ColorVisual
         {
             [SerializeField] private PalColor m_Color;
-            [SerializeField] private Mesh m_Mesh;
             [SerializeField] private Material m_Material;
             [SerializeField] private Material m_DimmedMaterial;
-            [SerializeField] private Material m_ColorTubeMaterial;
-            [SerializeField] private Material m_CoverMaterial;
-            [SerializeField] private Sprite m_Symbol;
             [SerializeField] private Color m_DisplayTint;
 
             public PalColor Color => m_Color;
-            public Mesh Mesh => m_Mesh;
             public Material Material => m_Material;
             public Material DimmedMaterial => m_DimmedMaterial;
-            public Material ColorTubeMaterial => m_ColorTubeMaterial;
-            public Material CoverMaterial => m_CoverMaterial;
-            public Sprite Symbol => m_Symbol;
             public Color DisplayTint => m_DisplayTint;
         }
 
         [SerializeField] private List<ColorVisual> m_Entries = new();
-        [SerializeField] private Mesh m_MysteryMesh;
-        [SerializeField] private Material m_MysteryMaterial;
         [SerializeField] private Material m_EyesMaterial;
         [SerializeField] private Material m_HiddenMaterial;
 
         private ColorVisual[] m_Lookup;
         private bool[] m_Present;
 
-        public Mesh MysteryMesh => m_MysteryMesh;
-        public Material MysteryMaterial => m_MysteryMaterial;
         public Material EyesMaterial => m_EyesMaterial;
         public Material HiddenMaterial => m_HiddenMaterial;
-        public Material MysteryLook => m_HiddenMaterial != null ? m_HiddenMaterial : m_MysteryMaterial;
 
         public bool TryGet(PalColor color, out ColorVisual entry)
         {

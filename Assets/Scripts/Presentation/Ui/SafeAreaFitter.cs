@@ -1,4 +1,8 @@
+using System;
+using GhostPalsSort.Logic.Events;
+using MessagePipe;
 using UnityEngine;
+using VContainer;
 
 namespace GhostPalsSort.Presentation.Ui
 {
@@ -6,8 +10,13 @@ namespace GhostPalsSort.Presentation.Ui
     public sealed class SafeAreaFitter : MonoBehaviour
     {
         private RectTransform m_Rect;
-        private Rect m_AppliedSafeArea;
-        private Vector2Int m_AppliedResolution;
+        private IDisposable m_Subscription;
+
+        [Inject]
+        public void Construct(ISubscriber<ScreenChangedMessage> screenChanged)
+        {
+            m_Subscription = screenChanged.Subscribe(OnScreenChanged);
+        }
 
         private void Awake()
         {
@@ -19,31 +28,36 @@ namespace GhostPalsSort.Presentation.Ui
             Apply();
         }
 
-        private void Update()
+        private void OnDestroy()
         {
-            if (Screen.safeArea != m_AppliedSafeArea
-                || Screen.width != m_AppliedResolution.x
-                || Screen.height != m_AppliedResolution.y)
-            {
-                Apply();
-            }
+            m_Subscription?.Dispose();
         }
 
-        private void Apply()
+        private void OnScreenChanged(ScreenChangedMessage message)
         {
-            m_AppliedSafeArea = Screen.safeArea;
-            m_AppliedResolution = new Vector2Int(Screen.width, Screen.height);
-            if (m_AppliedResolution.x <= 0 || m_AppliedResolution.y <= 0)
+            // An inactive fitter (e.g. the debug canvas in release) may never have run Awake; OnEnable re-applies.
+            if (!isActiveAndEnabled)
             {
                 return;
             }
 
-            Vector2 min = m_AppliedSafeArea.position;
-            Vector2 max = min + m_AppliedSafeArea.size;
-            min.x /= m_AppliedResolution.x;
-            min.y /= m_AppliedResolution.y;
-            max.x /= m_AppliedResolution.x;
-            max.y /= m_AppliedResolution.y;
+            Apply();
+        }
+
+        private void Apply()
+        {
+            if (Screen.width <= 0 || Screen.height <= 0)
+            {
+                return;
+            }
+
+            Rect safeArea = Screen.safeArea;
+            Vector2 min = safeArea.position;
+            Vector2 max = min + safeArea.size;
+            min.x /= Screen.width;
+            min.y /= Screen.height;
+            max.x /= Screen.width;
+            max.y /= Screen.height;
 
             m_Rect.anchorMin = min;
             m_Rect.anchorMax = max;

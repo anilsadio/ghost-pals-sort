@@ -1,4 +1,8 @@
+using System;
+using GhostPalsSort.Logic.Events;
+using MessagePipe;
 using UnityEngine;
+using VContainer;
 
 namespace GhostPalsSort.Presentation.Board
 {
@@ -7,9 +11,13 @@ namespace GhostPalsSort.Presentation.Board
         [SerializeField] private SpriteRenderer m_Renderer;
         [SerializeField] private Camera m_Camera;
 
-        private Vector2Int m_LastScreen;
-        private float m_LastOrthoSize;
-        private bool m_Fitted;
+        private IDisposable m_Subscription;
+
+        [Inject]
+        public void Construct(ISubscriber<ScreenChangedMessage> screenChanged)
+        {
+            m_Subscription = screenChanged.Subscribe(OnScreenChanged);
+        }
 
         private void Awake()
         {
@@ -24,19 +32,13 @@ namespace GhostPalsSort.Presentation.Board
             Fit();
         }
 
-        private void LateUpdate()
+        private void OnDestroy()
         {
-            if (m_Camera == null)
-            {
-                return;
-            }
+            m_Subscription?.Dispose();
+        }
 
-            if (m_Fitted && Screen.width == m_LastScreen.x && Screen.height == m_LastScreen.y
-                && Mathf.Approximately(m_Camera.orthographicSize, m_LastOrthoSize))
-            {
-                return;
-            }
-
+        private void OnScreenChanged(ScreenChangedMessage message)
+        {
             Fit();
         }
 
@@ -46,10 +48,6 @@ namespace GhostPalsSort.Presentation.Board
             {
                 return;
             }
-
-            m_LastScreen = new Vector2Int(Screen.width, Screen.height);
-            m_LastOrthoSize = m_Camera.orthographicSize;
-            m_Fitted = true;
 
             Vector2 spriteSize = m_Renderer.sprite.bounds.size;
             if (spriteSize.x <= 0f || spriteSize.y <= 0f)

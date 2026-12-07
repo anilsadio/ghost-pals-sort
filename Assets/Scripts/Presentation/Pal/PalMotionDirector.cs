@@ -41,8 +41,6 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
-        public int ActiveCount => m_Active.Count;
-
         public void FastForwardAll()
         {
             float multiplier = m_Feel.FastForwardMultiplier;
@@ -130,7 +128,7 @@ namespace GhostPalsSort.Presentation.Pal
             motion.ExpectSettled();
         }
 
-        // Up out of the source, across above both rims, then straight down into the target (v1.2).
+        // Up out of the source, across above both rims, then straight down into the target.
         public void Travel(PalView pal, TubeView source, TubeView target, int slot, int orderIndex)
         {
             PalMotion motion = GetMotion(pal);

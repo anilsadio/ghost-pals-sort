@@ -13,7 +13,6 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_TravelClearance = 0.25f;
         [SerializeField, Min(0f)] private float m_LiftDuration = 0.15f;
         [SerializeField, Min(0f)] private float m_TravelDuration = 0.28f;
-        [SerializeField, Min(0f)] private float m_ArcHeight = 0.8f;
         [SerializeField, Min(0f)] private float m_LandSquash = 0.15f;
         [SerializeField, Min(0f)] private float m_ReturnDuration = 0.18f;
         [SerializeField, Min(1f)] private float m_FastForwardMultiplier = 3f;
@@ -42,7 +41,6 @@ namespace GhostPalsSort.Config
         public float TravelClearance => m_TravelClearance;
         public float LiftDuration => m_LiftDuration;
         public float TravelDuration => m_TravelDuration;
-        public float ArcHeight => m_ArcHeight;
         public float LandSquash => m_LandSquash;
         public float ReturnDuration => m_ReturnDuration;
         public float FastForwardMultiplier => m_FastForwardMultiplier;

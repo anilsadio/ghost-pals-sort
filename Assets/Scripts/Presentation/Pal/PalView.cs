@@ -18,10 +18,7 @@ namespace GhostPalsSort.Presentation.Pal
         private static readonly int s_QuestionIntensityId = Shader.PropertyToID("_QuestionIntensity");
 
         [SerializeField] private Animator m_Animator;
-        [SerializeField] private Renderer m_Renderer;
-        [SerializeField] private MeshFilter m_MeshFilter;
         [SerializeField] private SkinnedMeshRenderer m_SkinnedRenderer;
-        [SerializeField] private GameObject m_MysteryVisual;
 
         private PalCatalog m_Catalog;
         private float m_SpeedMin = 1f;
@@ -70,20 +67,15 @@ namespace GhostPalsSort.Presentation.Pal
             m_Catalog = catalog;
             Color = color;
             IsHidden = hidden;
-            if (m_MysteryVisual != null)
-            {
-                m_MysteryVisual.SetActive(hidden);
-            }
-
             if (hidden)
             {
-                SetVisual(catalog.MysteryMesh, catalog.MysteryLook, GetMysterySet());
+                SetMaterials(GetMysterySet());
                 return;
             }
 
-            if (catalog.TryGet(color, out PalCatalog.ColorVisual visual))
+            if (catalog.TryGet(color, out _))
             {
-                SetVisual(visual.Mesh, visual.Material, GetSet(color, false));
+                SetMaterials(GetSet(color, false));
             }
         }
 
@@ -97,11 +89,6 @@ namespace GhostPalsSort.Presentation.Pal
             FinishWipe();
             Color = color;
             IsHidden = false;
-            if (m_MysteryVisual != null)
-            {
-                m_MysteryVisual.SetActive(false);
-            }
-
             clone.SetColor(s_BaseColorId, tint);
             clone.SetFloat(s_QuestionIntensityId, 1f);
             m_WipeSet ??= new Material[2];
@@ -134,7 +121,7 @@ namespace GhostPalsSort.Presentation.Pal
             }
 
             bool useDimmed = dimmed && visual.DimmedMaterial != null;
-            SetVisual(null, useDimmed ? visual.DimmedMaterial : visual.Material, GetSet(Color, useDimmed));
+            SetMaterials(GetSet(Color, useDimmed));
         }
 
         public void SetAirborne(bool airborne)
@@ -159,10 +146,9 @@ namespace GhostPalsSort.Presentation.Pal
             }
 
             gameObject.layer = layer;
-            Renderer renderer = GetRenderer();
-            if (renderer != null)
+            if (m_SkinnedRenderer != null)
             {
-                renderer.gameObject.layer = layer;
+                m_SkinnedRenderer.gameObject.layer = layer;
             }
         }
 
@@ -244,17 +230,12 @@ namespace GhostPalsSort.Presentation.Pal
             Action<Material> release = m_WipeRelease;
             m_WipeClone = null;
             m_WipeRelease = null;
-            if (m_Catalog != null && m_Catalog.TryGet(Color, out PalCatalog.ColorVisual visual))
+            if (m_Catalog != null && m_Catalog.TryGet(Color, out _))
             {
-                SetVisual(visual.Mesh, visual.Material, GetSet(Color, false));
+                SetMaterials(GetSet(Color, false));
             }
 
             release?.Invoke(clone);
-        }
-
-        private Renderer GetRenderer()
-        {
-            return m_SkinnedRenderer != null ? m_SkinnedRenderer : m_Renderer;
         }
 
         private Material[] GetSet(PalColor color, bool dimmed)
@@ -267,24 +248,11 @@ namespace GhostPalsSort.Presentation.Pal
             return m_SkinnedRenderer != null && m_MaterialSets != null ? m_MaterialSets.Mystery : null;
         }
 
-        private void SetVisual(Mesh mesh, Material material, Material[] materialSet)
+        private void SetMaterials(Material[] materialSet)
         {
-            // The rigged model shares one mesh; only the MeshFilter path swaps meshes.
-            if (mesh != null && m_SkinnedRenderer == null && m_MeshFilter != null)
-            {
-                m_MeshFilter.sharedMesh = mesh;
-            }
-
             if (materialSet != null)
             {
                 m_SkinnedRenderer.sharedMaterials = materialSet;
-                return;
-            }
-
-            Renderer renderer = GetRenderer();
-            if (material != null && renderer != null)
-            {
-                renderer.sharedMaterial = material;
             }
         }
     }

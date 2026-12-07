@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
@@ -21,7 +22,6 @@ namespace GhostPalsSort.Presentation.Board
         private const int k_PalPoolSize = 110;
         private const int k_TubePoolSize = 20;
         private const int k_PalsPerTube = 12;
-        private const float k_HoverHeadroomSlots = 1.5f;
         private const float k_LandFeedbackInterval = 0.05f;
 
         [SerializeField] private PalView m_PalPrefab;
@@ -51,6 +51,7 @@ namespace GhostPalsSort.Presentation.Board
         private BoardFitter m_Fitter;
         private IAudioService m_Audio;
         private IHapticsService m_Haptics;
+        private HapticsConfig m_HapticsConfig;
         private IPublisher<WinPresentationDoneMessage> m_WinDonePublisher;
         private PalMotionDirector m_Director;
         private ComponentPool<PalView> m_PalPool;
@@ -90,6 +91,7 @@ namespace GhostPalsSort.Presentation.Board
             BoardFitter fitter,
             IAudioService audio,
             IHapticsService haptics,
+            HapticsConfig hapticsConfig,
             ISubscriber<LevelStartedMessage> levelStarted,
             ISubscriber<GroupLiftedMessage> groupLifted,
             ISubscriber<GroupDroppedMessage> groupDropped,
@@ -111,6 +113,7 @@ namespace GhostPalsSort.Presentation.Board
             m_Fitter = fitter;
             m_Audio = audio;
             m_Haptics = haptics;
+            m_HapticsConfig = hapticsConfig;
             m_WinDonePublisher = winDonePublisher;
             m_Director = new PalMotionDirector(feel, catalog, this, k_PalPoolSize);
             m_RevealPool = new RevealMaterialPool();
@@ -140,17 +143,6 @@ namespace GhostPalsSort.Presentation.Board
                 Transform shelfRoot = m_ShelvesRoot != null ? m_ShelvesRoot : transform;
                 m_ShelfPool = new ComponentPool<ShelfView>(m_ShelfPrefab, shelfRoot, BoardLayout.k_MaxShelves, BoardLayout.k_MaxShelves);
             }
-        }
-
-        private void LateUpdate()
-        {
-            if (!m_AssertPending)
-            {
-                return;
-            }
-
-            m_AssertPending = false;
-            m_Mirror.AssertMatches(m_Reader);
         }
 
         private void OnDestroy()
@@ -187,7 +179,7 @@ namespace GhostPalsSort.Presentation.Board
 
             m_LastLandFeedback[tubeId] = now;
             m_Audio.Play(SfxId.Land);
-            m_Haptics.Impact(HapticLevel.Light);
+            m_Haptics.Impact(m_HapticsConfig.Land);
         }
 
         public void OnPalSettled(int sourceTube, int targetTube)
@@ -211,6 +203,8 @@ namespace GhostPalsSort.Presentation.Board
                 m_LockPendingCount--;
                 StartCompletion(targetTube);
             }
+
+            AssertMirrorWhenSettled();
         }
 
         public void OnTubeCompleted(int tubeId)
@@ -235,6 +229,7 @@ namespace GhostPalsSort.Presentation.Board
 
             m_Fitter.FitNow();
             m_AssertPending = true;
+            AssertMirrorWhenSettled();
         }
 
         private void OnGroupLifted(GroupLiftedMessage message)
@@ -259,7 +254,7 @@ namespace GhostPalsSort.Presentation.Board
             FastForward();
             HideSelectionFx();
             m_Mirror.MoveTop(message.FromTube, message.ToTube, message.MovedCount);
-            // The top Pal of the group leaves first and settles in the lowest free slot (v1.2).
+            // The top Pal of the group leaves first and settles in the lowest free slot.
             m_Mirror.ReverseTopKeepingIds(message.ToTube, message.MovedCount);
 
             List<PalView> targetPals = m_Mirror.GetPals(message.ToTube);
@@ -302,7 +297,7 @@ namespace GhostPalsSort.Presentation.Board
             for (int stepIndex = 0; stepIndex < message.Count; stepIndex++)
             {
                 int slot = pals.Count;
-                PalView pal = SpawnPal(message.TubeId, tube, slot, -1, true);
+                PalView pal = SpawnPal(message.TubeId, tube, slot, true);
                 m_Director.StepOut(pal, tube, slot, stepIndex);
             }
 
@@ -540,7 +535,7 @@ namespace GhostPalsSort.Presentation.Board
                 return;
             }
 
-            LayoutMetrics metrics = BuildMetrics();
+            LayoutMetrics metrics = m_Layout.ToMetrics();
             Transform parent = m_ShelvesRoot != null ? m_ShelvesRoot : m_BoardRoot;
             int shelfCount = Mathf.Min(m_Reader.ShelfCount, BoardLayout.k_MaxShelves);
             for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
@@ -570,10 +565,9 @@ namespace GhostPalsSort.Presentation.Board
                 m_Reader.GetKind(tubeId),
                 m_Reader.GetCapacity(tubeId),
                 new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)),
-                BuildMetrics(),
+                m_Layout.ToMetrics(),
                 m_Layout.TubeFrontZ,
                 m_Layout);
-            tube.SetLiftHeight(m_Feel.LiftHeight);
             tube.SetLocked(m_Reader.IsLocked(tubeId));
             ConfigureObstacles(tubeId, tube);
             m_Tubes.Add(tube);
@@ -581,7 +575,7 @@ namespace GhostPalsSort.Presentation.Board
             int count = m_Reader.GetCount(tubeId);
             for (int slot = 0; slot < count; slot++)
             {
-                SpawnPal(tubeId, tube, slot, -1);
+                SpawnPal(tubeId, tube, slot);
             }
 
             RefreshGlow(tubeId);
@@ -611,20 +605,13 @@ namespace GhostPalsSort.Presentation.Board
             }
         }
 
-        private PalView SpawnPal(int tubeId, TubeView tube, int slot, int hoverIndex, bool fromGiver = false)
+        private PalView SpawnPal(int tubeId, TubeView tube, int slot, bool fromGiver = false)
         {
             var data = m_Reader.GetPal(tubeId, slot);
             PalView pal = m_PalPool.Get();
             Transform palTransform = pal.transform;
             palTransform.SetParent(tube.PalAnchor, false);
-            if (fromGiver)
-            {
-                palTransform.localPosition = tube.GetSpawnLocalPosition(slot);
-            }
-            else
-            {
-                palTransform.localPosition = hoverIndex >= 0 ? tube.GetHoverLocalPosition(hoverIndex) : tube.GetSlotLocalPosition(slot);
-            }
+            palTransform.localPosition = fromGiver ? tube.GetSpawnLocalPosition(slot) : tube.GetSlotLocalPosition(slot);
 
             palTransform.localRotation = Quaternion.identity;
             pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets, m_Feel.IdleRestMin, m_Feel.IdleRestMax);
@@ -642,16 +629,24 @@ namespace GhostPalsSort.Presentation.Board
             return pal;
         }
 
-        private LayoutMetrics BuildMetrics()
+        [Conditional("UNITY_EDITOR")]
+        private void AssertMirrorWhenSettled()
         {
-            return new LayoutMetrics(
-                m_Layout.TubeWidth,
-                m_Layout.SlotHeight,
-                m_Layout.TubeBaseHeight,
-                m_Layout.TubeRimHeight,
-                m_Layout.SlotHeight * k_HoverHeadroomSlots,
-                m_Layout.GiverWidthRatio,
-                m_Layout.GiverSlotY);
+            if (!m_AssertPending)
+            {
+                return;
+            }
+
+            for (int tubeId = 0; tubeId < k_TubePoolSize; tubeId++)
+            {
+                if (m_PendingDepartures[tubeId] > 0 || m_PendingArrivals[tubeId] > 0)
+                {
+                    return;
+                }
+            }
+
+            m_AssertPending = false;
+            m_Mirror.AssertMatches(m_Reader);
         }
     }
 }

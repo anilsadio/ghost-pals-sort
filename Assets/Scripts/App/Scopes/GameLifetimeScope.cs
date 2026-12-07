@@ -21,15 +21,15 @@ namespace GhostPalsSort.App.Scopes
 
             builder.Register<MessagePipeGameEventSink>(Lifetime.Singleton).As<IGameEventSink>();
             builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>().As<IBoardReader>().AsSelf();
-            builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>().AsSelf();
+            builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>();
 
-            builder.RegisterEntryPoint<InputGateNotifier>();
             builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
             builder.RegisterEntryPoint<FailTimerSystem>();
             builder.RegisterEntryPoint<SfxHapticsReactor>();
 
             builder.RegisterComponentInHierarchy<BoardView>();
             builder.RegisterComponentInHierarchy<BoardFitter>();
+            builder.RegisterComponentInHierarchy<ScreenWatcher>();
             builder.RegisterComponentInHierarchy<InputView>();
             builder.RegisterComponentInHierarchy<HudView>();
             builder.RegisterComponentInHierarchy<LevelCompletePopup>();
@@ -57,7 +57,7 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterMessageBroker<LevelWonMessage>(options);
             builder.RegisterMessageBroker<WinPresentationDoneMessage>(options);
             builder.RegisterMessageBroker<LevelFailedMessage>(options);
-            builder.RegisterMessageBroker<InputBlockChangedMessage>(options);
+            builder.RegisterMessageBroker<ScreenChangedMessage>(options);
         }
     }
 }
