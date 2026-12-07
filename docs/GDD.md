@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.4
+**Version:** 1.5
 **Date:** 2026-12-07
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -13,6 +13,8 @@
 > **v1.3 (2026-12-07):** Second art drop. The **Pal Giver** is no longer a tube: a stone arch placed anywhere that holds one ghost at a time (5.7.3). Color tubes wear a color **label** around the gold base (5.7.2). The covered tube is a white cloth with a label in the required color (5.7.4). A locked tube gets a **cap** (5.5). Mystery Pals use a scrolling question-mark material and reveal with a bottom-up wipe (5.7.1). New high-res tube and shelf art and a game **background** (8).
 >
 > **v1.4 (2026-12-07):** Idle is no longer continuous: a Pal plays its idle motion once, holds still for a random 3–5 s, then plays it again (5.8).
+>
+> **v1.5 (2026-12-07):** "Play this level" in the level editor also plays levels that are not in the roster (test levels), like the bus-lane-sort desk (7.4).
 
 ---
 
@@ -292,7 +294,7 @@ Product will keep using it after the jam, so it must be easy to use.
 - Level settings: target capacity, color count (derived), id/name.
 - **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4 *(v1.3: a giver has exactly 1 visible slot)*.
 - **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
-- "Play this level" button: enters Play Mode on that level.
+- "Play this level" button: enters Play Mode on that level. *(v1.5: works for levels outside the roster too. Such a test level shows "Test" as its level label, has boosters unlocked, and never changes saved progress; Restart replays it, Next goes on to the first roster level.)*
 
 ### 7.5 Input handling
 - New Input System, single pointer tap (touch on device, mouse in editor). Tap = press + release within a small movement threshold; resolved on press for responsiveness.

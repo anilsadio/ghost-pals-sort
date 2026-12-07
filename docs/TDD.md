@@ -1,7 +1,7 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.7
+**Version:** 1.8
 **Date:** 2026-12-07
-**Based on:** GDD v1.4
+**Based on:** GDD v1.5
 **Status:** Complete — Ready for Workflow Planning
 
 > **v1.1 (2026-11-29):** Tube behavior moved from `TubeKind` branches into composed rule strategies (`IAccessRule`, `ILockRule`, `ISupplyRule`; see §8.2). Pals stay plain color data (`Pal` struct + `PalCatalog`).
@@ -26,6 +26,8 @@
 
 >
 > **v1.7 (2026-12-07):** Idle rest (GDD v1.4) is done in the Animator, with no per-Pal `Update`: `Idle` → (exit time 1) → `IdleRest` (static 1 s clip of the idle's first frame, speed multiplier parameter `RestSpeed`) → (exit time 1) → `Idle`. `PalView.PlayState(Idle)` sets `RestSpeed` = 1 / random(`IdleRestMin`, `IdleRestMax`) and starts either in `Idle` at a random phase or in `IdleRest` at a random time (§8.11).
+>
+> **v1.8 (2026-12-07):** Play a level that is not in the roster (pattern from bus-lane-sort's `PlayLevelPin`): the editor pins the level **asset path** in EditorPrefs; `LevelOverride.TryGetAsset` (App, `#if UNITY_EDITOR`, loads the `LevelDefinition` with `AssetDatabase`) lets `LevelFlowController.Start` play it (§8.9, §8.17).
 ---
 
 ## 1. Architecture Overview
@@ -430,7 +432,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
   - **Shelves (v1.4):** "+ Shelf" in the level header adds a shelf under the selected tube (tube position) or at the view center. `LevelCanvasDrawer` draws shelves first (behind tubes) with the `Shelf.png` texture at `BoardLayout.ShelfBounds`; click selects, drag moves (snap applies), Delete / "Remove" deletes. `SelectionPanel` shows a third mutually exclusive state set: shelf position + remove. Shelf hit testing comes after tubes and Pals (a tube on a shelf wins the click).
   - All edits go through `LevelEdits` on the level's `SerializedObject`. Target tubes always use the level's target capacity; a giver's visible slots always equal its capacity. *(v1.6: a giver is always capacity 1 / 1 slot; the slot and capacity fields are hidden for givers, the canvas draws givers with the `PalGiver` texture at `GiverBounds` and the queue's next ghost in the opening; Mystery ghosts in the editor use `HiddenPal.png` as their icon.)*
   - **Giver migration (v1.6):** `Editor/Tools/LevelGiverMigration` (menu *GhostPalsSort → Migrate Givers To Arch*) rewrites every level whose giver has more than 1 slot: the visible Pals go to the front of the queue in take order (top first), slots = capacity = 1, contents = the new queue head. It re-runs the validator and the solver per level and logs any level that becomes unsolvable.
-- Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode.
+- Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode. *(v1.8: a level outside the roster is pinned by asset path instead (`GhostPalsSort.PlayLevelOverrideAsset`); index and asset keys clear each other. `LevelOverride.TryGetAsset(out LevelDefinition)` reads and deletes the key. `LevelFlowController` then plays that definition with level index −1 (`m_PinnedLevel`): Restart replays it, boosters unlocked, `OnWinPresentationDone` does not write `ISaveService`, and Next clears the pin and loads roster index 0. `HudView` shows "Test" for index < 0. `LevelProgression` is not involved while pinned.)*
 - Edits go through `SerializedObject` so Unity undo works; the window saves the level asset after each edit (not mid-drag).
 
 ## 9. UI Architecture
