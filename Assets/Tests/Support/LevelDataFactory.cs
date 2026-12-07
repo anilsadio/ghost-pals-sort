@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using GhostPalsSort.Logic.Model;
 
-namespace GhostPalsSort.Logic.Tests.Support
+namespace GhostPalsSort.Tests.Support
 {
     // Builds LevelData from a compact DSL.
     // Grammar: [options ' ']* tube ('|' tube)*

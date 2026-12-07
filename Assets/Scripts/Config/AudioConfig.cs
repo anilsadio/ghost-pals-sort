@@ -22,7 +22,11 @@ namespace GhostPalsSort.Config
             public float PitchJitter => m_PitchJitter;
         }
 
+        [Tooltip("Pooled AudioSources; the most sounds that can overlap before the oldest is reused.")]
+        [SerializeField, Min(1)] private int m_SourcePoolSize = 8;
         [SerializeField] private List<SfxEntry> m_Entries = new();
+
+        public int SourcePoolSize => m_SourcePoolSize;
 
         public bool TryGet(SfxId id, out SfxEntry entry)
         {

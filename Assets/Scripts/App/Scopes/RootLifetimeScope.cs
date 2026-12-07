@@ -1,8 +1,10 @@
+using System;
 using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Services;
 using GhostPalsSort.Config;
 using GhostPalsSort.Config.Levels;
 using GhostPalsSort.Logic.Services;
+using GhostPalsSort.Presentation.Fx;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -20,22 +22,41 @@ namespace GhostPalsSort.App.Scopes
 
         protected override void Configure(IContainerBuilder builder)
         {
-            builder.RegisterInstance(m_GameFeelConfig);
-            builder.RegisterInstance(m_BoardLayoutConfig);
-            builder.RegisterInstance(m_PalCatalog);
-            builder.RegisterInstance(m_AudioConfig);
-            builder.RegisterInstance(m_HapticsConfig);
-            builder.RegisterInstance(m_LevelSequence);
+            builder.RegisterInstance(Require(m_GameFeelConfig, nameof(m_GameFeelConfig)));
+            builder.RegisterInstance(Require(m_BoardLayoutConfig, nameof(m_BoardLayoutConfig)));
+            builder.RegisterInstance(Require(m_PalCatalog, nameof(m_PalCatalog)));
+            builder.RegisterInstance(Require(m_AudioConfig, nameof(m_AudioConfig)));
+            builder.RegisterInstance(Require(m_HapticsConfig, nameof(m_HapticsConfig)));
+            builder.RegisterInstance(Require(m_LevelSequence, nameof(m_LevelSequence)));
 
             builder.Register<PlayerPrefsSaveService>(Lifetime.Singleton).As<ISaveService>();
             builder.Register<AudioService>(Lifetime.Singleton).As<IAudioService>();
-#if UNITY_IOS && !UNITY_EDITOR
-            builder.Register<IosHapticsService>(Lifetime.Singleton).As<IHapticsService>();
-#else
-            builder.Register<NullHapticsService>(Lifetime.Singleton).As<IHapticsService>();
-#endif
+            builder.Register<IHapticsService>(
+                _ => new ConfiguredHapticsService(CreatePlatformHaptics(), m_HapticsConfig),
+                Lifetime.Singleton);
 
+            builder.RegisterEntryPoint<TweenBootstrap>();
             builder.RegisterEntryPoint<BootLoader>();
+        }
+
+        private static IHapticsService CreatePlatformHaptics()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new IosHapticsService();
+#else
+            return new NullHapticsService();
+#endif
+        }
+
+        private static T Require<T>(T reference, string fieldName) where T : UnityEngine.Object
+        {
+            if (reference == null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(RootLifetimeScope)}: serialized field '{fieldName}' is not assigned. Assign it on the Boot scene's scope.");
+            }
+
+            return reference;
         }
     }
 }

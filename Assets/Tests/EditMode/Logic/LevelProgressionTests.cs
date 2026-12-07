@@ -110,5 +110,22 @@ namespace GhostPalsSort.Logic.Tests
 
             Assert.That(progression.Current, Is.EqualTo(4));
         }
+
+        [Test]
+        public void Next_MiddleLevel_IsTheFollowingIndexAndDoesNotMove()
+        {
+            var progression = new LevelProgression(5, 2);
+
+            Assert.That(progression.Next, Is.EqualTo(3));
+            Assert.That(progression.Current, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Next_LastLevel_WrapsToZero()
+        {
+            var progression = new LevelProgression(5, 4);
+
+            Assert.That(progression.Next, Is.EqualTo(0));
+        }
     }
 }

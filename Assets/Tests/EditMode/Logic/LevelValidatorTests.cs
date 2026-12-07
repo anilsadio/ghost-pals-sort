@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GhostPalsSort.Logic.Model;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using GhostPalsSort.Logic.Validation;
 using NUnit.Framework;
 

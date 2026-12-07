@@ -1,7 +1,8 @@
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
+using GhostPalsSort.Tests.Support;
 
-namespace GhostPalsSort.Logic.Tests.Support
+namespace GhostPalsSort.Logic.Tests
 {
     internal static class TestBoards
     {

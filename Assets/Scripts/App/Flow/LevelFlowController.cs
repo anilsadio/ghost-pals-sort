@@ -1,78 +1,77 @@
 using System;
-using GhostPalsSort.Config.Levels;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Flow;
-using GhostPalsSort.Logic.Model;
-using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
 using MessagePipe;
 using VContainer.Unity;
 
 namespace GhostPalsSort.App.Flow
 {
-    public sealed class LevelFlowController : IStartable, ILevelFlow, ILevelDebugNavigation, IDisposable
+    /// <summary>
+    /// Starts levels and follows their lifecycle through <see cref="LevelFlowStateMachine"/>. Where to start comes
+    /// from <see cref="ILevelStartOverride"/> or the saved progress; what is current and what comes next is the
+    /// <see cref="ICurrentLevel"/> strategy.
+    /// </summary>
+    public sealed class LevelFlowController : IInitializable, IStartable, ILevelFlow, ILevelDebugNavigation, IDisposable
     {
         private readonly IGameSession m_Session;
-        private readonly IInputGate m_Gate;
-        private readonly ISaveService m_Save;
-        private readonly LevelSequence m_Sequence;
-        private readonly IDisposable m_Subscriptions;
-
-        private LevelProgression m_Progression;
-        private bool m_AdvancedOnWin;
-        private LevelDefinition m_PinnedLevel;
-
-        private const int k_PinnedLevelIndex = -1;
+        private readonly ILevelCatalog m_Catalog;
+        private readonly ILevelStartOverride m_StartOverride;
+        private readonly LevelProgressService m_Progress;
+        private readonly ISubscriber<NoMovesMessage> m_NoMoves;
+        private readonly ISubscriber<MovesRestoredMessage> m_MovesRestored;
+        private readonly ISubscriber<LevelFailedMessage> m_LevelFailed;
+        private readonly ISubscriber<LevelWonMessage> m_LevelWon;
+        private readonly ISubscriber<WinPresentationDoneMessage> m_WinPresentationDone;
+        private readonly LevelFlowStateMachine m_State = new LevelFlowStateMachine();
+        private ICurrentLevel m_Current;
+        private IDisposable m_Subscriptions;
 
         public LevelFlowController(
             IGameSession session,
-            IInputGate gate,
-            ISaveService save,
-            LevelSequence sequence,
+            ILevelCatalog catalog,
+            ILevelStartOverride startOverride,
+            LevelProgressService progress,
+            ISubscriber<NoMovesMessage> noMoves,
+            ISubscriber<MovesRestoredMessage> movesRestored,
+            ISubscriber<LevelFailedMessage> levelFailed,
             ISubscriber<LevelWonMessage> levelWon,
-            ISubscriber<WinPresentationDoneMessage> winPresentationDone,
-            ISubscriber<LevelFailedMessage> levelFailed)
+            ISubscriber<WinPresentationDoneMessage> winPresentationDone)
         {
             m_Session = session;
-            m_Gate = gate;
-            m_Save = save;
-            m_Sequence = sequence;
+            m_Catalog = catalog;
+            m_StartOverride = startOverride;
+            m_Progress = progress;
+            m_NoMoves = noMoves;
+            m_MovesRestored = movesRestored;
+            m_LevelFailed = levelFailed;
+            m_LevelWon = levelWon;
+            m_WinPresentationDone = winPresentationDone;
+        }
 
+        public LevelFlowState State => m_State.State;
+
+        public void Initialize()
+        {
             DisposableBagBuilder bag = DisposableBag.CreateBuilder();
-            levelWon.Subscribe(OnLevelWon).AddTo(bag);
-            winPresentationDone.Subscribe(OnWinPresentationDone).AddTo(bag);
-            levelFailed.Subscribe(OnLevelFailed).AddTo(bag);
+            m_NoMoves.Subscribe(_ => m_State.TryEnter(LevelFlowState.FailGrace)).AddTo(bag);
+            m_MovesRestored.Subscribe(_ => m_State.TryEnter(LevelFlowState.Playing)).AddTo(bag);
+            m_LevelFailed.Subscribe(_ => m_State.TryEnter(LevelFlowState.FailPopup)).AddTo(bag);
+            m_LevelWon.Subscribe(_ => m_State.TryEnter(LevelFlowState.WinPresenting)).AddTo(bag);
+            m_WinPresentationDone.Subscribe(_ => OnWinPresentationDone()).AddTo(bag);
             m_Subscriptions = bag.Build();
         }
 
         public void Start()
         {
-            if (LevelOverride.TryGetAsset(out LevelDefinition pinned))
-            {
-                m_PinnedLevel = pinned;
-                m_Progression = new LevelProgression(m_Sequence.Count, 0);
-                LoadCurrent();
-                return;
-            }
-
-            int startIndex = LevelOverride.TryGet(out int overrideIndex) ? overrideIndex : m_Save.LevelIndex;
-            m_Progression = new LevelProgression(m_Sequence.Count, startIndex);
-            LoadCurrent();
+            Begin(m_StartOverride.TryTake(out LevelStartRequest request)
+                ? request
+                : LevelStartRequest.Roster(m_Progress.Current));
         }
 
         public void Next()
         {
-            if (m_PinnedLevel != null)
-            {
-                m_PinnedLevel = null;
-                m_Progression.Set(0);
-            }
-            else if (!m_AdvancedOnWin)
-            {
-                m_Progression.Advance();
-            }
-
-            LoadCurrent();
+            Begin(m_Current.NextRequest(m_Progress));
         }
 
         public void Restart()
@@ -82,53 +81,44 @@ namespace GhostPalsSort.App.Flow
 
         public void Load(int index)
         {
-            m_PinnedLevel = null;
-            m_Progression.Set(index);
-            LoadCurrent();
+            Begin(LevelStartRequest.Roster(index));
         }
 
         public void Dispose()
         {
-            m_Subscriptions.Dispose();
+            m_Subscriptions?.Dispose();
+        }
+
+        private void Begin(LevelStartRequest request)
+        {
+            if (request.IsPinned)
+            {
+                m_Current = new PinnedLevel(request.PinnedLevel);
+            }
+            else
+            {
+                m_Progress.Begin(request.RosterIndex);
+                m_Current = new RosterLevel(m_Catalog, m_Progress.Current);
+            }
+
+            LoadCurrent();
         }
 
         private void LoadCurrent()
         {
-            m_Gate.Unblock(InputBlockReason.Popup | InputBlockReason.WinPresenting);
-            m_AdvancedOnWin = false;
-            if (m_PinnedLevel != null)
+            m_State.TryEnter(LevelFlowState.Loading);
+
+            // Playing before Start: Start may publish NoMoves at once, and Loading -> FailGrace is not allowed.
+            m_State.TryEnter(LevelFlowState.Playing);
+            m_Session.Start(m_Current.Data, m_Current.Index, m_Current.BoostersUnlocked);
+        }
+
+        private void OnWinPresentationDone()
+        {
+            if (m_State.TryEnter(LevelFlowState.WinPopup) && m_Current.SavesProgress)
             {
-                m_Session.Start(LevelDataConverter.Convert(m_PinnedLevel), k_PinnedLevelIndex, true);
-                return;
+                m_Progress.RecordWin();
             }
-
-            int index = m_Progression.Current;
-            LevelData data = LevelDataConverter.Convert(m_Sequence.Get(index));
-            m_Session.Start(data, index, m_Sequence.AreBoostersUnlocked(index));
-        }
-
-        private void OnLevelWon(LevelWonMessage message)
-        {
-            m_Gate.Block(InputBlockReason.WinPresenting);
-        }
-
-        private void OnWinPresentationDone(WinPresentationDoneMessage message)
-        {
-            if (m_PinnedLevel != null)
-            {
-                m_Gate.Block(InputBlockReason.Popup);
-                return;
-            }
-
-            m_Progression.Advance();
-            m_AdvancedOnWin = true;
-            m_Save.LevelIndex = m_Progression.Current;
-            m_Gate.Block(InputBlockReason.Popup);
-        }
-
-        private void OnLevelFailed(LevelFailedMessage message)
-        {
-            m_Gate.Block(InputBlockReason.Popup);
         }
     }
 }

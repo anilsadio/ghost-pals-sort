@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using GhostPalsSort.Logic.Events;
 using NUnit.Framework;
 
-namespace GhostPalsSort.Logic.Tests.Support
+namespace GhostPalsSort.Tests.Support
 {
     // Records every sink call in order. Payloads are boxed message structs (test-only code).
     public sealed class RecordingEventSink : IGameEventSink

@@ -1,6 +1,7 @@
 using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Messages;
 using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Logic.Flow;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Input;
@@ -27,10 +28,19 @@ namespace GhostPalsSort.App.Scopes
                 .As<IBoardState>();
             builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>();
 
+            builder.Register<LevelSequenceCatalog>(Lifetime.Singleton).As<ILevelCatalog>();
+            // Concrete on purpose: LevelFlowController is its only consumer and it stays App-internal.
+            builder.Register<LevelProgressService>(Lifetime.Singleton);
+#if UNITY_EDITOR
+            builder.Register<EditorPrefsLevelStartOverride>(Lifetime.Singleton).As<ILevelStartOverride>();
+#else
+            builder.Register<NoLevelStartOverride>(Lifetime.Singleton).As<ILevelStartOverride>();
+#endif
             RegistrationBuilder levelFlow = builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             levelFlow.As<ILevelDebugNavigation>();
 #endif
+            builder.RegisterEntryPoint<PopupInputBlocker>();
             builder.RegisterEntryPoint<FailTimerSystem>();
             builder.RegisterEntryPoint<SfxHapticsReactor>();
 

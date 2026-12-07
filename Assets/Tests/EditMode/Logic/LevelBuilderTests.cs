@@ -2,7 +2,7 @@ using System;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Rules.Tube;
 using GhostPalsSort.Logic.Session;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
 namespace GhostPalsSort.Logic.Tests

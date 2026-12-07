@@ -1,6 +1,6 @@
 using GhostPalsSort.Logic.Services;
 
-namespace GhostPalsSort.Logic.Tests.Support
+namespace GhostPalsSort.Tests.Support
 {
     public sealed class FakeSaveService : ISaveService
     {

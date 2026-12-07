@@ -1,4 +1,4 @@
-namespace GhostPalsSort.Logic.Tests.Support
+namespace GhostPalsSort.Tests.Support
 {
     public enum EventKind
     {
