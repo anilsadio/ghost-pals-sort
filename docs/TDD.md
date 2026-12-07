@@ -92,15 +92,19 @@ Project-specific additions:
 | LevelBuilder + TubeRuleComposer | Logic | `LevelData` → fresh `BoardModel` with PalIds and composed tube rules |
 | Tube rules (Access / Lock / Supply) | Logic | Stateless strategies that define per-tube behavior |
 | MoveRules | Logic | Top group, valid target, partial-placement math; asks tube rules, never checks the kind |
-| MoveExecutor | Logic | Applies a move and its consequences (reveal, lock, cover open, giver refill) |
+| MoveExecutor | Logic | Applies a move and its consequences (reveal, lock, cover open, giver refill); `Revert` for undo |
+| MysteryReveal | Logic | *(v1.9)* Reveal rules shared by the executor and the builder |
 | SelectionMachine | Logic | Two-tap Waiting/Selected state machine |
 | UndoHistory | Logic | Move records, irreversible-move cut |
 | BoosterState | Logic | Extra-tube-used flag; undo availability |
+| MoveAvailabilityTracker | Logic | *(v1.9)* Reports NoMoves / MovesRestored only on change |
 | MoveFinder | Logic | "Any valid move?" check |
 | GameSession | Logic | Facade: Tap / Undo / UseExtraTube / Start; emits events |
+| BoardReader | Logic | *(v1.9)* Stable masked read view (`IBoardReader` = `IBoardLayout` + `IBoardState`) over the current board |
+| LevelFlowStateMachine | Logic | *(v1.9)* Level lifecycle states with a guarded transition table (wired into the App flow in a later step) |
 | FailTimer | Logic | 2 s grace countdown, cancellable |
 | LevelProgression | Logic | Current index, advance with wrap |
-| Solver | Logic | Solvability search for the editor and tests |
+| Solver | Logic | Solvability search for the editor and tests (*v1.9:* move ranking in `MoveOrdering`) |
 | LevelValidator | Logic | Static level rules (counts, uniqueness, ranges) |
 | Config SOs + LevelDataConverter | Config | Designer data → pure `LevelData` |
 | LevelFlowController | App | Boot level, win/fail popups, next/restart |
@@ -167,7 +171,7 @@ Assets/
   Prefabs/                Board/ (PalView, TubeView, SelectionFx, LandPuff, RevealGlow, SleepFx), UI/
   Scenes/                 Boot.unity, Game.unity
   Scripts/
-    Logic/                Model/, Rules/ (Rules/Tube/ = access/lock/supply strategies), Session/, Undo/, Flow/, Solver/, Validation/, Events/
+    Logic/                Model/, Rules/ (Rules/Tube/ = access/lock/supply strategies), Session/, Undo/, Flow/, Solving/ *(v1.9: folder renamed to match the namespace)*, Validation/, Events/
     Config/
     App/                  Scopes/, Flow/, Services/, Messages/
     Presentation/         Board/, Pal/, Tube/, Input/, Ui/, Fx/, Layout/
@@ -226,7 +230,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 
 ### 7.4 DI (VContainer)
 - **Root:** Config SO instances, `ISaveService`, `IAudioService`, `IHapticsService`, `BootLoader` (entry point).
-- **Game:** `BoardModel`, `GameSession` (as `IGameSession`, `IBoardReader`), `InputGate` (`IInputGate`), `FailTimer`, `LevelProgression`, `MessagePipeGameEventSink` (`IGameEventSink`), `LevelFlowController` (entry point, `ILevelFlow`), `FailTimerSystem` (entry point), `SfxHapticsReactor` (entry point), MessagePipe brokers, and scene components (`BoardView`, `InputView`, `HudView`, `PopupsView`, `BoardFitter`).
+- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `FailTimerSystem` (entry point), `SfxHapticsReactor` (entry point), MessagePipe brokers, and scene components (`BoardView`, `InputView`, `HudView`, `PopupsView`, `BoardFitter`).
 - Constructor injection for plain C#; `[Inject] Construct(...)` for MonoBehaviours.
 
 ### 7.5 State Machines
@@ -246,14 +250,14 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 ## 8. Gameplay Systems
 
 ### 8.1 Board Model & Level Build
-- **Model:** `BoardModel` holds `TubeModel[]` (grows by one for the Extra tube; capacity pre-sized to `tubes + 1`), `ColorCount`, `LockedColorCount`, `ExtraTubeUsed`, `HasColorTube(color)`.
+- **Model:** `BoardModel` (internal) holds `TubeModel[]` (grows by one for the Extra tube; capacity pre-sized to `tubes + 1`), `ColorCount`, `LockedColorCount`, `IsSolved`, `HasBoundTubeFor(color)`. *(v1.9: `ExtraTubeUsed` moved to `BoosterState`; state changes go through `AddLockedColor()`, and on `TubeModel` through `Uncover()`, `Close()`, `MarkLocked()`, `RevealAt(slot)`.)*
 - `TubeModel` is **data + three rule references**:
   - Data: Id, Kind (Target/Reserve/Giver; used for visuals and level validation only), Capacity, BoundColor (or None), CoverColor (or None), IsCovered, IsLocked, IsClosed, `Pal[]` stack + count. A giver also has a `Pal[]` queue + head index and VisibleSlots.
   - Behavior: `Access` (`IAccessRule`), `Lock` (`ILockRule`), `Supply` (`ISupplyRule`). See §8.2.
 - `Pal` (struct): PalId, Color, IsHidden. **There is no Pal class hierarchy.** Every Pal follows the same rules, and color is the only difference. Mystery is the `IsHidden` flag. Per-color visuals come from `PalCatalog` (color → mesh, materials, symbol), so a new character is a catalog entry, not code. A future Pal-level obstacle (e.g. frozen) would be a `PalModifier` flag read by the rules, not a subclass.
 - **LevelBuilder:** assigns PalIds, copies stacks, composes each tube's rules through `TubeRuleComposer`, fills giver visible slots from the queue head, and reveals top Mystery Pals (GDD 5.7.1).
-- **Shelves (v1.4):** `LevelData.Shelves` (`IReadOnlyList<ShelfData>`, `ShelfData` = readonly struct X, Y in board units: middle of the shelf's top edge) is an `init` property defaulting to empty, so existing `LevelData` constructor calls are unchanged. `LevelBuilder` hands the list to `BoardModel` (kept as a reference; `BoardModel.Copy` shares it, the solver never reads it). Shelves are decoration: no rule, validator or solver reads them.
-- `IBoardReader` gives the view read-only access: tube count, kind, capacity, `GetPal(tube, slot)`, IsLocked, IsCovered, BoundColor, CoverColor, giver remaining, `ShelfCount`, `GetShelfX(i)`, `GetShelfY(i)` (v1.4). Hidden Pals and covered contents read as `PalColor.Hidden`.
+- **Shelves (v1.4):** `LevelData.Shelves` (`IReadOnlyList<ShelfData>`, `ShelfData` = readonly struct X, Y in board units: middle of the shelf's top edge) is an `init` property defaulting to empty, so existing `LevelData` constructor calls are unchanged. `LevelBuilder` hands the list to `BoardModel` (kept as a reference; `BoardModel.Clone` shares it, the solver never reads it). Shelves are decoration: no rule, validator or solver reads them.
+- `IBoardReader` gives the view read-only access: tube count, kind, capacity, `GetPal(tube, slot)`, IsLocked, IsCovered, BoundColor, CoverColor, giver remaining, `ShelfCount`, `GetShelfX(i)`, `GetShelfY(i)` (v1.4). Hidden Pals and covered contents read as `PalColor.Hidden`. *(v1.9: implemented by `BoardReader`; split into `IBoardLayout` + `IBoardState`; `TargetCapacity` and `GetVisibleSlots` removed.)*
 
 ### 8.2 Tube Rules (composition) & MoveRules
 
@@ -306,6 +310,7 @@ Apply(src, dst):
   emit events in causal order; return record + irreversible
 ```
 Edge: a revealed Pal is never hidden again. Giver refill Pals arrive revealed (unknown only before arrival).
+*(v1.9)* Reveals go through `MysteryReveal.RevealTop` / `RevealAll` (also used by `LevelBuilder`); the lock and the cover opening are `TryLock` and `OpenCovers(board, color, sink)`; undo is `MoveExecutor.Revert(board, record, sink)`. The sink is never null (`NullGameEventSink.Instance` for the solver and builder).
 
 ### 8.4 SelectionMachine
 ```
@@ -327,7 +332,7 @@ Tap(tubeId or None):
 - If a group is selected, `GameSession.Undo` drops it first.
 
 ### 8.6 BoosterState & Extra Tube
-- `UseExtraTube`: if !used → append a Reserve `TubeModel(capacity = level.TargetCapacity)` at `level.ExtraTubeSpot`, set used, emit `ExtraTubeAdded`. History is not cleared. Selection is kept.
+- `UseExtraTube`: if !used (*v1.9: flag on `BoosterState`*) → append a Reserve `TubeModel(capacity = level.TargetCapacity)` at `level.ExtraTubeSpot`, set used, emit `ExtraTubeAdded`. History is not cleared. Selection is kept.
 - View: spawn the TubeView at the spot, then `BoardFitter.Refit(animated)`. The input gate blocks for `RefitDuration`. A lifted group is parented under its tube's hover anchor, so it rides along.
 
 ### 8.7 MoveFinder & Fail
@@ -339,10 +344,10 @@ HasAnyMove(board): for each src with TopGroup g: for each dst: if ValidTarget(sr
 - Win takes priority. It is checked before the no-move check, so the last lock never triggers a fail.
 
 ### 8.8 GameSession (facade)
-- API: `Start(LevelData, int levelIndex)`, `Tap(int tubeId)` (−1 = outside), `Undo()`, `UseExtraTube()`. `GameSession` itself implements `IBoardReader` by forwarding to the current `BoardModel`, so views hold one stable reader across restarts. Extra tubes are built by `LevelBuilder.CreateExtraTube`.
+- API: `Start(LevelData, int levelIndex, bool boostersUnlocked)`, `Tap(int tubeId)` (−1 = outside), `Undo()`, `UseExtraTube()`, `Board`, `IsFinished`. *(v1.9)* `Board` returns one `BoardReader` that the session re-points at each new `BoardModel`, so views hold one stable reader across restarts. Every mutation ends in `AfterBoardChanged()` (booster refresh, then `MoveAvailabilityTracker`); `CanAct` guards Tap/Undo/Extra. Extra tubes are built by `LevelBuilder.CreateExtraTube`.
 - `Start` resets move availability to "has moves" without an event, so `FailTimerSystem` also cancels on `LevelStartedMessage`.
 - Composes the parts above, emits via `IGameEventSink`, and is the only mutator of `BoardModel`.
-- Win: after a lock, `LockedColorCount == ColorCount` → emit `LevelWon`. Later taps are ignored, and the session is marked finished.
+- Win: after a lock, `BoardModel.IsSolved` (`LockedColorCount == ColorCount`) → emit `LevelWon`. Later taps are ignored, and the session is marked finished.
 
 ### 8.9 LevelFlowController (App)
 *(v1.9: split; see §8.18.4. The flow below is unchanged except that the current level only advances on Next, so Restart before Next replays the won level; the save timing is unchanged.)*
@@ -426,7 +431,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 
 ### 8.16 Solver & Validator (Logic, used by the editor and tests)
 - **Validator:** per-color totals == target capacity (contents + mystery + giver queues); targets ≥ colors; unique bound colors; cover colors exist in level; reserve capacity 1–3; giver slots 1–4; target capacities 4–10 and **every target capacity == TargetCapacity** (win counts locked tubes, so a smaller target could lock part of a color); extra tube spot set.
-- **Solver:** greedy DFS (explicit stack, board copy per depth) over true state with a visited `HashSet<ulong>` (64-bit hash of a canonical encoding; interchangeable plain tubes are sorted to fold symmetric states). Move pruning: skip moving a whole single-color tube into an empty equivalent tube unless it would fill (and lock) the destination; skip the exact inverse of the previous move only when that move had no side effects (no reveal, lock, cover open or refill). Move counts are DFS path lengths (a rough difficulty signal, not the shortest solution). A level whose tubes start already sorted is reported Unsolvable, matching the game (tubes lock only through moves). Heuristic order: moves that lock > moves that reveal/open/refill > moves onto same color > moves into empty tubes. Budget: `maxStates` (default 2,000,000). Result: Solvable(moves list) / Unsolvable / Unknown(budget).
+- **Solver:** greedy DFS (explicit stack, board copy per depth) over true state with a visited `HashSet<ulong>` (64-bit hash of a canonical encoding; interchangeable plain tubes are sorted to fold symmetric states). Move pruning: skip moving a whole single-color tube into an empty equivalent tube unless it would fill (and lock) the destination; skip the exact inverse of the previous move only when that move had no side effects (no reveal, lock, cover open or refill). Move counts are DFS path lengths (a rough difficulty signal, not the shortest solution). A level whose tubes start already sorted is reported Unsolvable, matching the game (tubes lock only through moves). Heuristic order: moves that lock > moves that reveal/open/refill > moves onto same color > moves into empty tubes. *(v1.9: `MoveOrdering` asks `ILockRule.WouldLockWith` and `ISupplyRule.ReactsToEmptying`; tube equivalence for relabel pruning and hash folding compares rule objects, never `TubeKind`; the search is `Solve` → `Search` → `TryExpand` + `IsPlainMove`; visited states are 64-bit hashes, the collision risk is documented in `Solver`.)* Budget: `maxStates` (default 2,000,000). Result: Solvable(moves list) / Unsolvable / Unknown(budget).
 - The editor runs it on a background `Task` with a cancel token; Logic is thread-safe because the solver works on its own copy.
 
 ### 8.17 Level Editor (Editor assembly)
@@ -468,7 +473,7 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 
 #### 8.18.3 Logic
 - `BoardReader : IBoardReader` (Session): stable instance holding the current `BoardModel`, masks hidden Pals / covered contents. `GameSession.Board` returns it; `BoardModel` no longer implements `IBoardReader` (removes the forwarding code and the Model→Session namespace cycle).
-- ISP: `IBoardReader : IBoardLayout, IBoardState`. `IBoardLayout` = tube count, kind, capacity, X/Y, shelves, extra-tube spot; `IBoardState` = Pals, counts, locked/covered/bound/cover color, giver remaining. `BoardFitter` takes `IBoardLayout`. Dead `TargetCapacity` and `GetVisibleSlots` removed.
+- ISP: `IBoardReader : IBoardLayout, IBoardState`. `IBoardLayout` = tube count, kind, capacity, X/Y, shelves (the extra-tube spot has no reader consumer and stays off the interface); `IBoardState` = Pals, counts, locked/covered/bound/cover color, giver remaining. `BoardFitter` takes `IBoardLayout`. Dead `TargetCapacity` and `GetVisibleSlots` removed.
 - `NullGameEventSink.Instance` (Null Object); no `sink?.` anywhere; Solver and `LevelBuilder` pass it.
 - `MysteryReveal` (static): `RevealTop(tube, sink)` (top + same-color run below), `RevealAll(tube, sink)`; used by `MoveExecutor` and `LevelBuilder` (removes four copies and `RevealOpenedTop`).
 - `MoveExecutor.TryLock` and `OpenCovers(board, color, sink) → bool` are separate; `ApplyUndo` → `Revert`; redundant `srcId` parameters dropped; `k_NoPal` constant.
@@ -591,7 +596,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
   - Events: `RecordingEventSink` asserts causal order.
 - **EditMode Config:** every `LevelDefinition` in `LevelSequence` converts, validates and is solvable (solver budget per level), which makes level QA a test.
 - **EditMode Presentation:** `BoardLayout` fit math; mirror bookkeeping helper. v1.4: `ShelfBounds` size/anchor, `BoardBounds` with shelves (a shelf outside the tubes widens the bounds; no shelves = old result).
-- **EditMode Logic/Config (v1.4):** `LevelData` default `Shelves` is empty; `LevelBuilder` → `IBoardReader` exposes shelves in order; `BoardModel.Copy` keeps them; `LevelDataConverter` maps `m_Shelves`; a level asset without the field converts with zero shelves; validator and solver results don't change when shelves are added.
+- **EditMode Logic/Config (v1.4):** `LevelData` default `Shelves` is empty; `LevelBuilder` → `IBoardReader` exposes shelves in order; `BoardModel.Clone` keeps them; `LevelDataConverter` maps `m_Shelves`; a level asset without the field converts with zero shelves; validator and solver results don't change when shelves are added.
 - **v1.6:** `LevelValidator` rejects giver slots ≠ 1 and capacity ≠ 1; a 1-slot giver gives "take one, next steps out, close when empty" (existing `GiverQueue` tests with slots 1); `LevelGiverMigration` order (visible top first, then queue) as a pure helper test; `BoardLayout.GiverBounds` size/anchor and `BoardBounds` with a giver; every level in `LevelSequence` still validates and solves after migration; `RevealMaterialPool` hands out up to `RevealPoolSize`, then reports empty, and takes clones back.
 - **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
 - **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework.
@@ -642,12 +647,19 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `UndoHistory` | Logic | Record stack + cut |
 | `SelectionMachine` | Logic | Two-tap state |
 | `MoveFinder` | Logic | Any-move check |
-| `GameSession` / `IGameSession` / `IBoardReader` | Logic | Facade + read API |
+| `GameSession` / `IGameSession` | Logic | Facade |
+| `IBoardReader` (`IBoardLayout` + `IBoardState`), `BoardReader` | Logic | *(v1.9)* Read API and its masking proxy |
+| `MoveAvailabilityTracker`, `BoosterState` | Logic | *(v1.9)* NoMoves/MovesRestored on change; booster availability + extra-tube flag |
+| `MysteryReveal`, `NullGameEventSink` | Logic | *(v1.9)* Reveal rules; Null Object sink |
+| `MoveOrdering`, `SolverFrame`, `StateHasher` | Logic | *(v1.9)* Solver move ranking, search frame, visited-state hash |
+| `PalColors`, `TubeIds` | Logic | *(v1.9)* Color table size / playable colors; `k_NoTube` |
+| `LevelFlowState`, `LevelFlowStateMachine` | Logic | *(v1.9)* Level lifecycle state machine |
+| `ILevelDebugNavigation`, `ILevelCatalog` | Logic | *(v1.9)* Debug level jump; level source for the flow |
 | `IGameEventSink` | Logic | Domain event output |
 | `FailTimer` | Logic | Grace countdown |
 | `LevelProgression` | Logic | Index + wrap |
 | `IInputGate` / `InputGate` | Logic | Block flags (popup, refit, win) |
-| `ILevelFlow` | Logic | Next/Restart for popups |
+| `ILevelFlow` | Logic | Next/Restart for popups *(v1.9: `Load` moved to `ILevelDebugNavigation`)* |
 | `ISaveService`, `IAudioService`, `IHapticsService`, `SfxId` | Logic | Service contracts |
 | `Solver`, `SolverResult` | Logic | Solvability search |
 | `LevelValidator`, `ValidationReport` | Logic | Static checks |

@@ -10,14 +10,16 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | Tube rules | Per-tube behavior: Access (Open/Covered), Lock (AnyColor/BoundColor/Never), Supply (StaticStack/GiverQueue) | `IAccessRule`, `ILockRule`, `ISupplyRule` | Logic |
 | LevelBuilder + TubeRuleComposer | `LevelData` → `BoardModel` with PalIds + composed rules | — | Logic |
 | MoveRules / MoveFinder | Top group, valid target, move count, lock check, any-move check | static | Logic |
-| MoveExecutor | Apply move + reveal / lock / cover open / giver refill | `IGameEventSink` | Logic |
+| MoveExecutor / MysteryReveal | Apply / revert a move + reveal / lock / cover open / giver refill | `IGameEventSink` (`NullGameEventSink` when unobserved) | Logic |
 | SelectionMachine | Two-tap Waiting/Selected state | — | Logic |
 | UndoHistory | Move records; cleared on irreversible moves | — | Logic |
-| GameSession | Facade: Start, Tap, Undo, UseExtraTube; the only board mutator | `IGameSession`, `IBoardReader` | Logic |
+| GameSession | Facade: Start, Tap, Undo, UseExtraTube; the only board mutator | `IGameSession` | Logic |
+| BoardReader | Stable masked read view of the current board (`GameSession.Board`) | `IBoardReader` (`IBoardLayout` + `IBoardState`) | Logic |
 | FailTimer / LevelProgression / InputGate | 2 s no-move grace; level index wrap; input block reasons | `IInputGate` | Logic |
-| Solver / LevelValidator | Solvability search; static level checks (editor + tests) | — | Logic |
+| LevelFlowStateMachine | Level lifecycle (Loading/Playing/FailGrace/FailPopup/WinPresenting/WinPopup), guarded transitions | — (flow contracts: `ILevelFlow`, `ILevelDebugNavigation`, `ILevelCatalog`) | Logic |
+| Solver / MoveOrdering / LevelValidator | Solvability search and move ranking; static level checks (editor + tests) | — | Logic |
 | Config SOs + LevelDataConverter | Tuning, catalog, levels → pure `LevelData` | — | Config |
-| LevelFlowController | Load level, win/fail popups, next/restart, save index | `ILevelFlow` | App |
+| LevelFlowController | Load level, win/fail popups, next/restart, save index | `ILevelFlow`, `ILevelDebugNavigation` | App |
 | FailTimerSystem | Ticks FailTimer, publishes `LevelFailedMessage` | ITickable | App |
 | MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
 | Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics | `ISaveService`, `IAudioService`, `IHapticsService` | App |
@@ -38,7 +40,7 @@ Assets/
   Input/GameControls.inputactions   Plugins/Demigiant/DOTween   Plugins/iOS/
   Prefabs/Board/  Prefabs/UI/   Scenes/Boot.unity  Scenes/Game.unity
   Scripts/
-    Logic/        Model/ Rules/ Rules/Tube/ Session/ Undo/ Flow/ Solver/ Validation/ Events/ Services/
+    Logic/        Model/ Rules/ Rules/Tube/ Session/ Undo/ Flow/ Solving/ Validation/ Events/ Services/
     Config/       Config/Levels/
     App/          Scopes/ Flow/ Services/ Messages/
     Presentation/ Board/ Pal/ Tube/ Input/ Ui/ Fx/ Layout/ Pooling/
