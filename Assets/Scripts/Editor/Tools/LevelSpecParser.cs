@@ -9,7 +9,7 @@ namespace GhostPalsSort.Editor.Tools
     // tube:   Kind Capacity ['@' Color] ['C(' Color ')'] ':' contents
     // Kind:   T (Target) | R (Reserve) | G (Giver)
     // contents (T/R): Pal* bottom to top, Pal = ['?'] Color
-    // contents (G):   'queue=' Pal* (front first); Capacity is the visible slot count
+    // contents (G):   'queue=' Pal* (front first); a giver is one slot, write G1 (the front Pal is shown first)
     // Colors: R O Y G T B P K W L
     public static class LevelSpecParser
     {

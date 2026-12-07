@@ -92,18 +92,18 @@ MonoBehaviour:
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 2
-    m_Capacity: 3
+    m_Capacity: 1
     m_Position: {x: -0.75, y: -5.5}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
-    m_GiverVisibleSlots: 3
+    m_GiverVisibleSlots: 1
     m_GiverQueue:
-    - m_Color: 8
+    - m_Color: 2
       m_IsMystery: 0
     - m_Color: 5
       m_IsMystery: 0
-    - m_Color: 2
+    - m_Color: 8
       m_IsMystery: 0
     - m_Color: 7
       m_IsMystery: 0
@@ -112,3 +112,4 @@ MonoBehaviour:
     - m_Color: 8
       m_IsMystery: 0
   m_ExtraTubeSpot: {x: 0.75, y: -5.5}
+  m_Shelves: []

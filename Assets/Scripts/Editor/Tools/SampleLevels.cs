@@ -26,14 +26,14 @@ namespace GhostPalsSort.Editor.Tools
             "T4:R?YTB|T4:BRYG|T4:YRTG|T4:RYBT|T4C(Y):GTBG|T4:|T4:|R2:",
             "T4:WBGO|T4:KWLB|T4:GWOK|T4:BLGW|T4C(W):LOLK|T4C(L):BGOK|T4:|T4:|R2:",
 
-            // L14-16: Pal Giver
-            "T4:BRGY|T4:GBRG|T4:RBGY|T4:|T4:|G2:queue=YRBY",
-            "T4:TOPW|T4:WPKT|T4:OKTP|T4:OW|T4:|T4:|G3:queue=KTOPWK",
-            "T4:BRGL|T4:?RBYL|T4:?BRGY|T4:|T4:|T4:|R2:|G2:queue=LYGB|G1:queue=RLGY",
+            // L14-16: Pal Giver (always one slot; queue head is taken first)
+            "T4:BRGY|T4:GBRG|T4:RBGY|T4:|T4:|G1:queue=RYBY",
+            "T4:TOPW|T4:WPKT|T4:OKTP|T4:OW|T4:|T4:|G1:queue=OTKPWK",
+            "T4:BRGL|T4:?RBYL|T4:?BRGY|T4:|T4:|T4:|R2:|G1:queue=YLGB|G1:queue=RLGY",
 
             // L17-18: mixed obstacles, larger capacity
-            "cap=5 T5@Y:GBPYO|T5:Y?GRKB|T5:P?GOBY|T5:RPGK|T5:KO?GR|T5:BYP|T5C(G):OKYRO|T5:|T5:|R3:|G2:queue=BPRK",
-            "cap=6 T6@G:ROYGTG|T6:Y?GR?TBP|T6:G?TBR?PW|T6:T?BPWRO|T6:B?PWOYR|T6:R?P?WOYG|T6C(R):OYTWBG|T6:|T6:|R3:|R2:|G3:queue=PTOBYW"
+            "cap=5 T5@Y:GBPYO|T5:Y?GRKB|T5:P?GOBY|T5:RPGK|T5:KO?GR|T5:BYP|T5C(G):OKYRO|T5:|T5:|R3:|G1:queue=PBRK",
+            "cap=6 T6@G:ROYGTG|T6:Y?GR?TBP|T6:G?TBR?PW|T6:T?BPWRO|T6:B?PWOYR|T6:R?P?WOYG|T6C(R):OYTWBG|T6:|T6:|R3:|R2:|G1:queue=OTPBYW"
         };
     }
 }

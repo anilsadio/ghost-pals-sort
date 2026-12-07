@@ -11,7 +11,7 @@ namespace GhostPalsSort.Logic.Validation
         private const int k_MinReserveCapacity = 1;
         private const int k_MaxReserveCapacity = 3;
         private const int k_MinGiverSlots = 1;
-        private const int k_MaxGiverSlots = 4;
+        private const int k_MaxGiverSlots = 1;
         private const int k_ColorSlots = 256;
 
         public static ValidationReport Validate(LevelData level)
@@ -110,12 +110,12 @@ namespace GhostPalsSort.Logic.Validation
         {
             if (tube.GiverVisibleSlots < k_MinGiverSlots || tube.GiverVisibleSlots > k_MaxGiverSlots)
             {
-                report.Add(ValidationIssueKind.GiverSlotsOutOfRange, tubeIndex, $"Giver tube {tubeIndex} has {tube.GiverVisibleSlots} visible slots, expected {k_MinGiverSlots}-{k_MaxGiverSlots}");
+                report.Add(ValidationIssueKind.GiverSlotsOutOfRange, tubeIndex, $"Giver tube {tubeIndex} has {tube.GiverVisibleSlots} visible slots, expected exactly {k_MaxGiverSlots} (a giver is one slot)");
             }
 
             if (tube.Capacity != tube.GiverVisibleSlots)
             {
-                report.Add(ValidationIssueKind.GiverCapacityMismatch, tubeIndex, $"Giver tube {tubeIndex} capacity {tube.Capacity} differs from visible slots {tube.GiverVisibleSlots}");
+                report.Add(ValidationIssueKind.GiverCapacityMismatch, tubeIndex, $"Giver tube {tubeIndex} capacity {tube.Capacity} differs from visible slots {tube.GiverVisibleSlots} (a giver has capacity 1)");
             }
         }
 

@@ -16,16 +16,16 @@ MonoBehaviour:
   m_TargetCapacity: 4
   m_Tubes:
   - m_Kind: 2
-    m_Capacity: 2
+    m_Capacity: 1
     m_Position: {x: -3, y: 0}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
-    m_GiverVisibleSlots: 2
+    m_GiverVisibleSlots: 1
     m_GiverQueue:
-    - m_Color: 1
-      m_IsMystery: 0
     - m_Color: 4
+      m_IsMystery: 0
+    - m_Color: 1
       m_IsMystery: 0
     - m_Color: 1
       m_IsMystery: 0
@@ -80,3 +80,4 @@ MonoBehaviour:
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 0, y: -4.5}
+  m_Shelves: []
