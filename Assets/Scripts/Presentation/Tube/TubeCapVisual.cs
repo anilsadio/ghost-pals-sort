@@ -3,23 +3,30 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
+    // The lid a locked tube gets. Unplaced (a giver arch has no rim), Show and Play do nothing.
     public sealed class TubeCapVisual : MonoBehaviour
     {
         [SerializeField] private SpriteRenderer m_CapRenderer;
-        [SerializeField] private float m_DropDuration = 0.45f;
 
         private Tween m_Drop;
         private TweenCallback m_OnDropStart;
         private TweenCallback m_OnDropDone;
         private Vector3 m_RestPosition;
         private float m_DropHeight;
+        private float m_DropDuration;
         private bool m_Placed;
 
-        public void Place(float rimTopLocalY, float width, float dropHeight, float z)
+        private void OnDestroy()
+        {
+            KillDrop();
+        }
+
+        public void Place(float rimTopLocalY, float width, float dropHeight, float dropDuration, float z)
         {
             KillDrop();
             m_RestPosition = new Vector3(0f, rimTopLocalY, z);
             m_DropHeight = dropHeight;
+            m_DropDuration = dropDuration;
             m_Placed = true;
             transform.localPosition = m_RestPosition;
             if (m_CapRenderer != null && m_CapRenderer.sprite != null)
@@ -28,6 +35,12 @@ namespace GhostPalsSort.Presentation.Tube
                 float scale = spriteWidth > 0f ? width / spriteWidth : 1f;
                 m_CapRenderer.transform.localScale = new Vector3(scale, scale, 1f);
             }
+        }
+
+        public void Unplace()
+        {
+            Hide();
+            m_Placed = false;
         }
 
         public void Show()
@@ -71,11 +84,6 @@ namespace GhostPalsSort.Presentation.Tube
             }
 
             gameObject.SetActive(false);
-        }
-
-        private void OnDestroy()
-        {
-            KillDrop();
         }
 
         private void OnDropStart()

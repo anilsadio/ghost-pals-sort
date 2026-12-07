@@ -33,6 +33,38 @@ namespace GhostPalsSort.Config
         [Tooltip("Pooled Pal_Hidden clones for simultaneous reveal wipes.")]
         [SerializeField, Min(0)] private int m_RevealPoolSize = 8;
 
+        [Header("Pal motion details")]
+        [Tooltip("Seconds of each half of the landing squash (squash, then back to base scale).")]
+        [SerializeField, Min(0f)] private float m_LandSquashDuration = 0.07f;
+        [Tooltip("Seconds a locking Pal plays Sleep before it sinks.")]
+        [SerializeField, Min(0f)] private float m_SleepLeadIn = 0.3f;
+        [Tooltip("Seconds a locking Pal takes to sink by LockedSinkDepth.")]
+        [SerializeField, Min(0f)] private float m_SinkDuration = 0.25f;
+        [Tooltip("Scale (fraction of base) a giver Pal starts at when it steps out of the arch.")]
+        [SerializeField, Range(0.05f, 1f)] private float m_StepOutStartScale = 0.6f;
+        [Tooltip("Length in seconds of one Idle clip cycle at speed 1 (used to share time between Idle and IdleRest).")]
+        [SerializeField, Min(0.01f)] private float m_IdleCycleSeconds = 0.96f;
+
+        [Header("Tube parts")]
+        [Tooltip("Seconds the cover cloth takes to rise and fade.")]
+        [SerializeField, Min(0f)] private float m_CoverLiftDuration = 0.4f;
+        [Tooltip("Seconds the lock cap takes to drop onto the rim.")]
+        [SerializeField, Min(0f)] private float m_CapDropDuration = 0.45f;
+        [Tooltip("Peak scale of the color label glow pulse (multiple of its home scale).")]
+        [SerializeField, Min(1f)] private float m_LabelGlowScale = 1.1f;
+        [Tooltip("Seconds of one half of the color label glow pulse.")]
+        [SerializeField, Min(0.01f)] private float m_LabelGlowPulseDuration = 0.5f;
+
+        public float LandSquashDuration => m_LandSquashDuration;
+        public float SleepLeadIn => m_SleepLeadIn;
+        public float SinkDuration => m_SinkDuration;
+        public float StepOutStartScale => m_StepOutStartScale;
+        public float IdleCycleSeconds => m_IdleCycleSeconds;
+        public float CoverLiftDuration => m_CoverLiftDuration;
+        public float CapDropDuration => m_CapDropDuration;
+        public float LabelGlowScale => m_LabelGlowScale;
+        public float LabelGlowPulseDuration => m_LabelGlowPulseDuration;
+
         public float RevealWipeDuration => m_RevealWipeDuration;
         public int RevealPoolSize => m_RevealPoolSize;
         public float StaggerDelay => m_StaggerDelay;

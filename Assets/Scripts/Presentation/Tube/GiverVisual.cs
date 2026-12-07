@@ -3,19 +3,16 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
+    // The giver arch sprite and its remaining-Pals counter on the top block.
     public sealed class GiverVisual : MonoBehaviour
     {
         [SerializeField] private TextMeshPro m_Counter;
         [SerializeField] private SpriteRenderer m_ArchRenderer;
         [SerializeField] private float m_CounterHeightFraction = 0.9f;
         [SerializeField] private float m_CounterFrontOffsetZ = 0.05f;
-        [SerializeField] private float m_StepOutDepthZ = 0.1f;
-
-        private float m_BackZ;
 
         public void PlaceArch(float width, float backZ)
         {
-            m_BackZ = backZ;
             if (m_ArchRenderer == null || m_ArchRenderer.sprite == null)
             {
                 return;
@@ -30,20 +27,15 @@ namespace GhostPalsSort.Presentation.Tube
             m_Counter.transform.localPosition = new Vector3(0f, archHeight * m_CounterHeightFraction, backZ - m_CounterFrontOffsetZ);
         }
 
-        public Vector3 GetSpawnLocalPosition(Vector3 slotLocalPosition)
-        {
-            return new Vector3(slotLocalPosition.x, slotLocalPosition.y, m_BackZ + m_StepOutDepthZ);
-        }
-
         public void Activate()
         {
-            ResetState();
+            ShowCounter();
             gameObject.SetActive(true);
         }
 
         public void SetRemaining(int remaining)
         {
-            m_Counter.gameObject.SetActive(true);
+            ShowCounter();
             m_Counter.SetText("{0}", remaining);
         }
 
@@ -52,15 +44,15 @@ namespace GhostPalsSort.Presentation.Tube
             m_Counter.gameObject.SetActive(false);
         }
 
-        public void ResetState()
-        {
-            m_Counter.gameObject.SetActive(true);
-        }
-
         public void Hide()
         {
-            ResetState();
+            ShowCounter();
             gameObject.SetActive(false);
+        }
+
+        private void ShowCounter()
+        {
+            m_Counter.gameObject.SetActive(true);
         }
     }
 }

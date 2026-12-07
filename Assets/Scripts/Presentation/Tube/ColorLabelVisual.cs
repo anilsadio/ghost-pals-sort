@@ -3,23 +3,29 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
+    // A tinted ribbon label. A dimmable label is darker until it glows (a halo sprite pulsing behind it).
     public sealed class ColorLabelVisual : MonoBehaviour
     {
         private const float k_DimmedBrightness = 0.6f;
 
         [SerializeField] private SpriteRenderer m_LabelRenderer;
         [SerializeField] private SpriteRenderer m_GlowRenderer;
-        [SerializeField] private float m_GlowScale = 1.1f;
-        [SerializeField] private float m_GlowPulseDuration = 0.5f;
         [SerializeField, Range(0f, 1f)] private float m_RibbonTopFraction = 0.75f;
 
         private Tween m_Pulse;
         private Vector3 m_GlowHomeScale = Vector3.one;
         private Color m_Tint = Color.white;
         private float m_Alpha = 1f;
+        private float m_PulseScale = 1f;
+        private float m_PulseDuration = 1f;
         private bool m_Glowing;
         private bool m_Dimmable;
         private bool m_GlowCached;
+
+        private void OnDestroy()
+        {
+            KillPulse();
+        }
 
         public void Place(float width, float ribbonTopY, float z)
         {
@@ -36,20 +42,19 @@ namespace GhostPalsSort.Presentation.Tube
             transform.localPosition = new Vector3(-bounds.center.x * scale, ribbonTopY - ribbonLocalY * scale, z);
         }
 
-        public void Show(Color tint)
+        public void SetPulse(float scale, float duration)
         {
-            CacheGlow();
-            ResetState();
-            m_Tint = tint;
-            m_Dimmable = false;
-            gameObject.SetActive(true);
-            ApplyColors();
+            m_PulseScale = scale;
+            m_PulseDuration = duration;
         }
 
-        public void ShowDimmable(Color tint)
+        public void Show(Color tint, bool dimmable)
         {
-            Show(tint);
-            m_Dimmable = true;
+            CacheGlow();
+            ResetGlow();
+            m_Tint = tint;
+            m_Dimmable = dimmable;
+            gameObject.SetActive(true);
             ApplyColors();
         }
 
@@ -61,7 +66,6 @@ namespace GhostPalsSort.Presentation.Tube
             }
 
             CacheGlow();
-            m_Dimmable = true;
             m_Glowing = glowing;
             ApplyColors();
             KillPulse();
@@ -75,7 +79,7 @@ namespace GhostPalsSort.Presentation.Tube
             if (glowing)
             {
                 m_Pulse = m_GlowRenderer.transform
-                    .DOScale(m_GlowHomeScale * m_GlowScale, m_GlowPulseDuration)
+                    .DOScale(m_GlowHomeScale * m_PulseScale, m_PulseDuration)
                     .SetEase(Ease.InOutSine)
                     .SetLoops(-1, LoopType.Yoyo);
             }
@@ -87,31 +91,28 @@ namespace GhostPalsSort.Presentation.Tube
             ApplyColors();
         }
 
-        public void ResetState()
+        public void Hide()
+        {
+            ResetGlow();
+            gameObject.SetActive(false);
+        }
+
+        private void ResetGlow()
         {
             KillPulse();
             m_Glowing = false;
             m_Alpha = 1f;
-            if (m_GlowRenderer != null)
+            if (m_GlowRenderer == null)
             {
-                if (m_GlowCached)
-                {
-                    m_GlowRenderer.transform.localScale = m_GlowHomeScale;
-                }
-
-                m_GlowRenderer.gameObject.SetActive(false);
+                return;
             }
-        }
 
-        public void Hide()
-        {
-            ResetState();
-            gameObject.SetActive(false);
-        }
+            if (m_GlowCached)
+            {
+                m_GlowRenderer.transform.localScale = m_GlowHomeScale;
+            }
 
-        private void OnDestroy()
-        {
-            KillPulse();
+            m_GlowRenderer.gameObject.SetActive(false);
         }
 
         private void CacheGlow()

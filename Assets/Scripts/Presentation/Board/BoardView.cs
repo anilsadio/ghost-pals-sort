@@ -4,12 +4,10 @@ using System.Diagnostics;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
-using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Presentation.Fx;
 using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Pal;
-using GhostPalsSort.Presentation.Pooling;
 using GhostPalsSort.Presentation.Tube;
 using MessagePipe;
 using UnityEngine;
@@ -17,13 +15,11 @@ using VContainer;
 
 namespace GhostPalsSort.Presentation.Board
 {
-    public sealed class BoardView : MonoBehaviour, IPalMotionListener
+    // The animated board. Logic is already done when a message arrives: BoardView updates its mirror at once and
+    // asks the director to animate toward it; BoardSettleTracker decides when reveals, locks, covers and the win
+    // presentation may follow.
+    public sealed class BoardView : MonoBehaviour, IPalMotionListener, ITubeHitTarget
     {
-        private const int k_PalPoolSize = 110;
-        private const int k_TubePoolSize = 20;
-        private const int k_PalsPerTube = 12;
-        private const float k_LandFeedbackInterval = 0.05f;
-
         [SerializeField] private PalView m_PalPrefab;
         [SerializeField] private TubeView m_TubePrefab;
         [SerializeField] private Transform m_BoardRoot;
@@ -33,54 +29,33 @@ namespace GhostPalsSort.Presentation.Board
         [SerializeField] private ShelfView m_ShelfPrefab;
         [SerializeField] private Transform m_ShelvesRoot;
 
-        private readonly List<TubeView> m_Tubes = new(k_TubePoolSize);
-        private readonly List<ShelfView> m_Shelves = new(BoardLayout.k_MaxShelves);
-        private readonly List<IDisposable> m_Subscriptions = new(8);
-        private readonly BoardMirror m_Mirror = new(k_TubePoolSize, k_PalsPerTube);
-        private readonly int[] m_PendingDepartures = new int[k_TubePoolSize];
-        private readonly int[] m_PendingArrivals = new int[k_TubePoolSize];
-        private readonly bool[] m_LockPending = new bool[k_TubePoolSize];
-        private readonly List<PendingReveal> m_PendingReveals = new(k_PalPoolSize);
-        private readonly float[] m_LastLandFeedback = new float[k_TubePoolSize];
-        private readonly List<int> m_PendingCovers = new(k_TubePoolSize);
+        private readonly BoardSettleTracker m_Settle = new(BoardLayout.k_MaxTubes, BoardSpawner.k_PalPoolSize);
 
         private IBoardReader m_Reader;
         private GameFeelConfig m_Feel;
-        private BoardLayoutConfig m_Layout;
-        private PalCatalog m_Catalog;
-        private BoardFitter m_Fitter;
-        private IAudioService m_Audio;
-        private IHapticsService m_Haptics;
-        private HapticsConfig m_HapticsConfig;
+        private PalLandFeedback m_LandFeedback;
         private IPublisher<WinPresentationDoneMessage> m_WinDonePublisher;
+        private BoardSpawner m_Spawner;
         private PalMotionDirector m_Director;
-        private ComponentPool<PalView> m_PalPool;
-        private ComponentPool<TubeView> m_TubePool;
-        private ComponentPool<ShelfView> m_ShelfPool;
-        private PalMaterialSets m_MaterialSets;
-        private RevealMaterialPool m_RevealPool;
+        private IDisposable m_Subscriptions;
+        private Action<PalView, PalColor> m_RevealNow;
         private int m_LastFastForwardFrame = -1;
-        private int m_RunningCompletions;
-        private int m_LockPendingCount;
-        private bool m_Won;
-        private bool m_WinPublished;
         private bool m_AssertPending;
 
-        private readonly struct PendingReveal
+        public IReadOnlyList<TubeView> Tubes => m_Spawner.Tubes;
+
+        private BoardMirror Mirror => m_Spawner.Mirror;
+
+        private void OnDestroy()
         {
-            public readonly int TubeId;
-            public readonly PalView Pal;
-            public readonly PalColor Color;
-
-            public PendingReveal(int tubeId, PalView pal, PalColor color)
+            m_Subscriptions?.Dispose();
+            if (m_Director != null)
             {
-                TubeId = tubeId;
-                Pal = pal;
-                Color = color;
+                m_Director.KillAll();
             }
-        }
 
-        public IReadOnlyList<TubeView> Tubes => m_Tubes;
+            m_Spawner?.Dispose();
+        }
 
         [Inject]
         public void Construct(
@@ -88,10 +63,7 @@ namespace GhostPalsSort.Presentation.Board
             GameFeelConfig feel,
             BoardLayoutConfig layout,
             PalCatalog catalog,
-            BoardFitter fitter,
-            IAudioService audio,
-            IHapticsService haptics,
-            HapticsConfig hapticsConfig,
+            PalLandFeedback landFeedback,
             ISubscriber<LevelStartedMessage> levelStarted,
             ISubscriber<GroupLiftedMessage> groupLifted,
             ISubscriber<GroupDroppedMessage> groupDropped,
@@ -107,110 +79,63 @@ namespace GhostPalsSort.Presentation.Board
         {
             m_Reader = reader;
             m_Feel = feel;
-            m_Layout = layout;
-            m_Catalog = catalog;
-            m_MaterialSets = new PalMaterialSets(catalog);
-            m_Fitter = fitter;
-            m_Audio = audio;
-            m_Haptics = haptics;
-            m_HapticsConfig = hapticsConfig;
+            m_LandFeedback = landFeedback;
             m_WinDonePublisher = winDonePublisher;
-            m_Director = new PalMotionDirector(feel, catalog, this, k_PalPoolSize);
-            m_RevealPool = new RevealMaterialPool();
-            m_Director.RevealPool = m_RevealPool;
+            m_Spawner = new BoardSpawner(
+                new BoardSpawnerSetup(m_PalPrefab, m_TubePrefab, m_ShelfPrefab, m_BoardRoot, m_ShelvesRoot, m_PalPoolRoot, m_TubePoolRoot),
+                reader, layout, feel, catalog);
+            m_Director = new PalMotionDirector(feel, this, m_Spawner.RevealPool, BoardSpawner.k_PalPoolSize);
+            m_RevealNow = m_Director.Reveal;
 
-            m_Subscriptions.Add(levelStarted.Subscribe(OnLevelStarted));
-            m_Subscriptions.Add(groupLifted.Subscribe(OnGroupLifted));
-            m_Subscriptions.Add(groupDropped.Subscribe(OnGroupDropped));
-            m_Subscriptions.Add(palsMoved.Subscribe(OnPalsMoved));
-            m_Subscriptions.Add(palRevealed.Subscribe(OnPalRevealed));
-            m_Subscriptions.Add(tubeLocked.Subscribe(OnTubeLocked));
-            m_Subscriptions.Add(levelWon.Subscribe(OnLevelWon));
-            m_Subscriptions.Add(extraTubeAdded.Subscribe(OnExtraTubeAdded));
-            m_Subscriptions.Add(coverOpened.Subscribe(OnCoverOpened));
-            m_Subscriptions.Add(giverRefilled.Subscribe(OnGiverRefilled));
-            m_Subscriptions.Add(giverClosed.Subscribe(OnGiverClosed));
+            var bag = DisposableBag.CreateBuilder();
+            levelStarted.Subscribe(OnLevelStarted).AddTo(bag);
+            groupLifted.Subscribe(OnGroupLifted).AddTo(bag);
+            groupDropped.Subscribe(OnGroupDropped).AddTo(bag);
+            palsMoved.Subscribe(OnPalsMoved).AddTo(bag);
+            palRevealed.Subscribe(OnPalRevealed).AddTo(bag);
+            tubeLocked.Subscribe(OnTubeLocked).AddTo(bag);
+            levelWon.Subscribe(OnLevelWon).AddTo(bag);
+            extraTubeAdded.Subscribe(OnExtraTubeAdded).AddTo(bag);
+            coverOpened.Subscribe(OnCoverOpened).AddTo(bag);
+            giverRefilled.Subscribe(OnGiverRefilled).AddTo(bag);
+            giverClosed.Subscribe(OnGiverClosed).AddTo(bag);
+            m_Subscriptions = bag.Build();
         }
 
-        private void Awake()
+        public int HitTest(Vector2 boardLocal, float margin)
         {
-            Transform palRoot = m_PalPoolRoot != null ? m_PalPoolRoot : transform;
-            Transform tubeRoot = m_TubePoolRoot != null ? m_TubePoolRoot : transform;
-            m_PalPool = new ComponentPool<PalView>(m_PalPrefab, palRoot, k_PalPoolSize, k_PalPoolSize);
-            m_TubePool = new ComponentPool<TubeView>(m_TubePrefab, tubeRoot, k_TubePoolSize, k_TubePoolSize);
-            if (m_ShelfPrefab != null)
-            {
-                Transform shelfRoot = m_ShelvesRoot != null ? m_ShelvesRoot : transform;
-                m_ShelfPool = new ComponentPool<ShelfView>(m_ShelfPrefab, shelfRoot, BoardLayout.k_MaxShelves, BoardLayout.k_MaxShelves);
-            }
+            return TubeHitTester.Hit(boardLocal, m_Spawner.Tubes, margin);
         }
 
-        private void OnDestroy()
+        void IPalMotionListener.OnPalLanded(int tubeId)
         {
-            for (int subscriptionIndex = 0; subscriptionIndex < m_Subscriptions.Count; subscriptionIndex++)
-            {
-                m_Subscriptions[subscriptionIndex].Dispose();
-            }
-
-            m_Subscriptions.Clear();
-            if (m_Director != null)
-            {
-                m_Director.KillAll();
-            }
-
-            m_RevealPool?.Dispose();
-            m_PalPool?.Dispose();
-            m_TubePool?.Dispose();
-            m_ShelfPool?.Dispose();
+            m_LandFeedback.OnLanded(tubeId, Time.unscaledTime);
         }
 
-        public void OnPalLanded(int tubeId)
-        {
-            if (tubeId < 0 || tubeId >= k_TubePoolSize)
-            {
-                return;
-            }
-
-            float now = Time.unscaledTime;
-            if (now - m_LastLandFeedback[tubeId] < k_LandFeedbackInterval)
-            {
-                return;
-            }
-
-            m_LastLandFeedback[tubeId] = now;
-            m_Audio.Play(SfxId.Land);
-            m_Haptics.Impact(m_HapticsConfig.Land);
-        }
-
-        public void OnPalSettled(int sourceTube, int targetTube)
+        void IPalMotionListener.OnPalSettled(int sourceTube, int targetTube)
         {
             if (sourceTube == targetTube)
             {
                 return;
             }
 
-            m_PendingDepartures[sourceTube] = Mathf.Max(0, m_PendingDepartures[sourceTube] - 1);
-            m_PendingArrivals[targetTube] = Mathf.Max(0, m_PendingArrivals[targetTube] - 1);
-
-            ApplyPendingReveals(sourceTube);
-            ApplyPendingReveals(targetTube);
+            bool lockReady = m_Settle.Settle(sourceTube, targetTube);
+            m_Settle.DrainReveals(sourceTube, m_RevealNow);
+            m_Settle.DrainReveals(targetTube, m_RevealNow);
             RefreshGlow(sourceTube);
             RefreshGlow(targetTube);
-
-            if (m_PendingArrivals[targetTube] == 0 && m_LockPending[targetTube])
+            if (lockReady)
             {
-                m_LockPending[targetTube] = false;
-                m_LockPendingCount--;
                 StartCompletion(targetTube);
             }
 
             AssertMirrorWhenSettled();
         }
 
-        public void OnTubeCompleted(int tubeId)
+        void IPalMotionListener.OnTubeCompleted(int tubeId)
         {
-            m_RunningCompletions = Mathf.Max(0, m_RunningCompletions - 1);
-            TryProcessCovers();
+            m_Settle.CompletionFinished();
+            OpenQueuedCovers();
             TryPublishWinDone();
         }
 
@@ -218,16 +143,14 @@ namespace GhostPalsSort.Presentation.Board
         {
             m_Director.KillAll();
             HideSelectionFx();
-            ResetTracking();
-            ReleaseAll();
-            m_RevealPool.Warm(m_Catalog.HiddenMaterial, m_Feel.RevealPoolSize);
-            SpawnShelves();
+            m_Settle.Reset();
+            m_LandFeedback.Reset();
+            m_Spawner.BeginLevel();
             for (int tubeId = 0; tubeId < m_Reader.TubeCount; tubeId++)
             {
                 SpawnTube(tubeId);
             }
 
-            m_Fitter.FitNow();
             m_AssertPending = true;
             AssertMirrorWhenSettled();
         }
@@ -235,10 +158,12 @@ namespace GhostPalsSort.Presentation.Board
         private void OnGroupLifted(GroupLiftedMessage message)
         {
             FastForward();
-            m_Director.Lift(m_Mirror.GetPals(message.TubeId), m_Tubes[message.TubeId], message.Count);
+            List<PalView> pals = Mirror.GetPals(message.TubeId);
+            TubeView tube = m_Spawner.Tubes[message.TubeId];
+            m_Director.Lift(pals, tube, message.Count);
             if (m_SelectionFx != null)
             {
-                m_SelectionFx.ShowAt(m_Tubes[message.TubeId], m_Mirror.GetPals(message.TubeId).Count - 1, message.Count, m_Feel.SelectLift);
+                m_SelectionFx.ShowAt(tube, pals.Count - 1, message.Count, m_Feel.SelectLift);
             }
         }
 
@@ -246,38 +171,35 @@ namespace GhostPalsSort.Presentation.Board
         {
             FastForward();
             HideSelectionFx();
-            m_Director.Return(m_Mirror.GetPals(message.TubeId), m_Tubes[message.TubeId], message.Count);
+            m_Director.Return(Mirror.GetPals(message.TubeId), m_Spawner.Tubes[message.TubeId], message.Count);
         }
 
         private void OnPalsMoved(PalsMovedMessage message)
         {
             FastForward();
             HideSelectionFx();
-            m_Mirror.MoveTop(message.FromTube, message.ToTube, message.MovedCount);
+            Mirror.MoveTop(message.FromTube, message.ToTube, message.MovedCount);
             // The top Pal of the group leaves first and settles in the lowest free slot.
-            m_Mirror.ReverseTopKeepingIds(message.ToTube, message.MovedCount);
+            Mirror.ReverseTopKeepingIds(message.ToTube, message.MovedCount);
 
-            List<PalView> targetPals = m_Mirror.GetPals(message.ToTube);
-            TubeView sourceTube = m_Tubes[message.FromTube];
-            TubeView targetTube = m_Tubes[message.ToTube];
+            List<PalView> targetPals = Mirror.GetPals(message.ToTube);
+            TubeView sourceTube = m_Spawner.Tubes[message.FromTube];
+            TubeView targetTube = m_Spawner.Tubes[message.ToTube];
             int baseSlot = targetPals.Count - message.MovedCount;
             for (int orderIndex = 0; orderIndex < message.MovedCount; orderIndex++)
             {
                 int slot = baseSlot + orderIndex;
-                m_PendingDepartures[message.FromTube]++;
-                m_PendingArrivals[message.ToTube]++;
+                m_Settle.BeginTravel(message.FromTube, message.ToTube);
                 m_Director.Travel(targetPals[slot], sourceTube, targetTube, slot, orderIndex);
             }
 
             if (message.ReturnedCount > 0)
             {
-                m_Director.Return(m_Mirror.GetPals(message.FromTube), m_Tubes[message.FromTube], message.ReturnedCount);
+                m_Director.Return(Mirror.GetPals(message.FromTube), sourceTube, message.ReturnedCount);
             }
 
             RefreshGlow(message.FromTube);
             RefreshGlow(message.ToTube);
-            RefreshGiverCounter(message.FromTube);
-            RefreshGiverCounter(message.ToTube);
             m_AssertPending = true;
         }
 
@@ -285,19 +207,19 @@ namespace GhostPalsSort.Presentation.Board
         {
             FastForward();
             ApplyTrueColors(message.TubeId);
-            m_PendingCovers.Add(message.TubeId);
-            TryProcessCovers();
+            m_Settle.QueueCover(message.TubeId);
+            OpenQueuedCovers();
         }
 
         private void OnGiverRefilled(GiverRefilledMessage message)
         {
             FastForward();
-            TubeView tube = m_Tubes[message.TubeId];
-            List<PalView> pals = m_Mirror.GetPals(message.TubeId);
+            TubeView tube = m_Spawner.Tubes[message.TubeId];
+            List<PalView> pals = Mirror.GetPals(message.TubeId);
             for (int stepIndex = 0; stepIndex < message.Count; stepIndex++)
             {
                 int slot = pals.Count;
-                PalView pal = SpawnPal(message.TubeId, tube, slot, true);
+                PalView pal = m_Spawner.SpawnSuppliedPal(message.TubeId, slot);
                 m_Director.StepOut(pal, tube, slot, stepIndex);
             }
 
@@ -308,21 +230,21 @@ namespace GhostPalsSort.Presentation.Board
         private void OnGiverClosed(GiverClosedMessage message)
         {
             FastForward();
-            m_Tubes[message.TubeId].CloseGiver();
+            m_Spawner.Tubes[message.TubeId].CloseGiver();
         }
 
         private void OnPalRevealed(PalRevealedMessage message)
         {
             FastForward();
-            PalView pal = m_Mirror.FindPal(message.TubeId, message.PalId);
+            PalView pal = Mirror.FindPal(message.TubeId, message.PalId);
             if (pal == null)
             {
                 return;
             }
 
-            if (IsRevealBlocked(message.TubeId))
+            if (m_Settle.IsRevealBlocked(message.TubeId))
             {
-                m_PendingReveals.Add(new PendingReveal(message.TubeId, pal, message.Color));
+                m_Settle.QueueReveal(message.TubeId, pal, message.Color);
                 return;
             }
 
@@ -332,20 +254,16 @@ namespace GhostPalsSort.Presentation.Board
         private void OnTubeLocked(TubeLockedMessage message)
         {
             FastForward();
-            if (m_PendingArrivals[message.TubeId] == 0)
+            if (m_Settle.RequestLock(message.TubeId))
             {
                 StartCompletion(message.TubeId);
-                return;
             }
-
-            m_LockPending[message.TubeId] = true;
-            m_LockPendingCount++;
         }
 
         private void OnLevelWon(LevelWonMessage message)
         {
             FastForward();
-            m_Won = true;
+            m_Settle.MarkWon();
             TryPublishWinDone();
         }
 
@@ -353,7 +271,12 @@ namespace GhostPalsSort.Presentation.Board
         {
             FastForward();
             SpawnTube(message.TubeId);
-            m_Fitter.Refit();
+        }
+
+        private void SpawnTube(int tubeId)
+        {
+            m_Spawner.SpawnTube(tubeId);
+            RefreshGlow(tubeId);
         }
 
         private void HideSelectionFx()
@@ -364,6 +287,7 @@ namespace GhostPalsSort.Presentation.Board
             }
         }
 
+        // The first board message of a frame is a new tap: hurry everything still running.
         private void FastForward()
         {
             if (m_LastFastForwardFrame == Time.frameCount)
@@ -375,62 +299,25 @@ namespace GhostPalsSort.Presentation.Board
             m_Director.FastForwardAll();
         }
 
-        private void ApplyPendingReveals(int tubeId)
+        private void OpenQueuedCovers()
         {
-            if (IsRevealBlocked(tubeId))
+            while (m_Settle.TryDequeueCover(out int tubeId))
             {
-                return;
+                m_Spawner.Tubes[tubeId].OpenCover();
+                ApplyTrueColors(tubeId);
+                m_Settle.DrainReveals(tubeId, m_RevealNow);
+                RefreshGlow(tubeId);
             }
-
-            for (int revealIndex = m_PendingReveals.Count - 1; revealIndex >= 0; revealIndex--)
-            {
-                PendingReveal reveal = m_PendingReveals[revealIndex];
-                if (reveal.TubeId != tubeId)
-                {
-                    continue;
-                }
-
-                m_PendingReveals.RemoveAt(revealIndex);
-                m_Director.Reveal(reveal.Pal, reveal.Color);
-            }
-        }
-
-        private bool IsRevealBlocked(int tubeId)
-        {
-            return m_PendingDepartures[tubeId] > 0 || m_PendingArrivals[tubeId] > 0 || m_PendingCovers.Contains(tubeId);
-        }
-
-        private void TryProcessCovers()
-        {
-            if (m_RunningCompletions > 0 || m_LockPendingCount > 0)
-            {
-                return;
-            }
-
-            while (m_PendingCovers.Count > 0)
-            {
-                int tubeId = m_PendingCovers[0];
-                m_PendingCovers.RemoveAt(0);
-                OpenCover(tubeId);
-            }
-        }
-
-        private void OpenCover(int tubeId)
-        {
-            m_Tubes[tubeId].OpenCover();
-            ApplyTrueColors(tubeId);
-            ApplyPendingReveals(tubeId);
-            RefreshGlow(tubeId);
         }
 
         private void ApplyTrueColors(int tubeId)
         {
-            List<PalView> pals = m_Mirror.GetPals(tubeId);
+            List<PalView> pals = Mirror.GetPals(tubeId);
             int count = Mathf.Min(pals.Count, m_Reader.GetCount(tubeId));
             for (int slot = 0; slot < count; slot++)
             {
-                var data = m_Reader.GetPal(tubeId, slot);
-                pals[slot].Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden, m_Catalog);
+                Logic.Model.Pal data = m_Reader.GetPal(tubeId, slot);
+                pals[slot].Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden);
             }
         }
 
@@ -442,211 +329,41 @@ namespace GhostPalsSort.Presentation.Board
                 return;
             }
 
-            List<PalView> pals = m_Mirror.GetPals(tubeId);
+            List<PalView> pals = Mirror.GetPals(tubeId);
             bool hasColor = false;
             for (int slot = 0; slot < pals.Count && !hasColor; slot++)
             {
-                hasColor = !pals[slot].IsHidden && pals[slot].Color == bound;
+                hasColor = !pals[slot].IsHidden && pals[slot].PalColor == bound;
             }
 
-            m_Tubes[tubeId].SetColorGlow(hasColor);
-        }
-
-        private void RefreshGiverCounter(int tubeId)
-        {
-            if (m_Reader.GetKind(tubeId) != TubeKind.Giver || m_Reader.IsClosed(tubeId))
-            {
-                return;
-            }
-
-            m_Tubes[tubeId].SetGiverRemaining(m_Reader.GetGiverRemaining(tubeId));
+            m_Spawner.Tubes[tubeId].SetColorGlow(hasColor);
         }
 
         private void StartCompletion(int tubeId)
         {
-            m_RunningCompletions++;
-            m_Tubes[tubeId].PlayCap(m_Feel.CompletionStagger * m_Reader.GetCount(tubeId));
-            m_Director.Complete(m_Mirror.GetPals(tubeId), tubeId);
+            m_Settle.CompletionStarted();
+            m_Spawner.Tubes[tubeId].PlayCap(m_Feel.CompletionStagger * m_Reader.GetCount(tubeId));
+            m_Director.Complete(Mirror.GetPals(tubeId), tubeId);
         }
 
         private void TryPublishWinDone()
         {
-            if (!m_Won || m_WinPublished || m_RunningCompletions > 0 || m_LockPendingCount > 0)
+            if (m_Settle.TryConsumeWinDone())
             {
-                return;
+                m_WinDonePublisher.Publish(new WinPresentationDoneMessage());
             }
-
-            m_WinPublished = true;
-            m_WinDonePublisher.Publish(new WinPresentationDoneMessage());
-        }
-
-        private void ResetTracking()
-        {
-            Array.Clear(m_PendingDepartures, 0, m_PendingDepartures.Length);
-            Array.Clear(m_PendingArrivals, 0, m_PendingArrivals.Length);
-            Array.Clear(m_LockPending, 0, m_LockPending.Length);
-            m_PendingReveals.Clear();
-            m_PendingCovers.Clear();
-            Array.Clear(m_LastLandFeedback, 0, m_LastLandFeedback.Length);
-            m_RunningCompletions = 0;
-            m_LockPendingCount = 0;
-            m_Won = false;
-            m_WinPublished = false;
-        }
-
-        private void ReleaseAll()
-        {
-            for (int tubeId = 0; tubeId < m_Mirror.TubeSlots; tubeId++)
-            {
-                List<PalView> pals = m_Mirror.GetPals(tubeId);
-                for (int slot = 0; slot < pals.Count; slot++)
-                {
-                    m_PalPool.Release(pals[slot]);
-                }
-            }
-
-            m_Mirror.Clear();
-            for (int tubeIndex = 0; tubeIndex < m_Tubes.Count; tubeIndex++)
-            {
-                m_TubePool.Release(m_Tubes[tubeIndex]);
-            }
-
-            m_Tubes.Clear();
-            ReleaseShelves();
-        }
-
-        private void ReleaseShelves()
-        {
-            if (m_ShelfPool != null)
-            {
-                for (int shelfIndex = 0; shelfIndex < m_Shelves.Count; shelfIndex++)
-                {
-                    m_ShelfPool.Release(m_Shelves[shelfIndex]);
-                }
-            }
-
-            m_Shelves.Clear();
-        }
-
-        private void SpawnShelves()
-        {
-            if (m_ShelfPool == null)
-            {
-                return;
-            }
-
-            LayoutMetrics metrics = m_Layout.ToMetrics();
-            Transform parent = m_ShelvesRoot != null ? m_ShelvesRoot : m_BoardRoot;
-            int shelfCount = Mathf.Min(m_Reader.ShelfCount, BoardLayout.k_MaxShelves);
-            for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
-            {
-                ShelfView shelf = m_ShelfPool.Get();
-                shelf.transform.SetParent(parent, false);
-                shelf.Place(
-                    new Vector2(m_Reader.GetShelfX(shelfIndex), m_Reader.GetShelfY(shelfIndex)),
-                    metrics,
-                    m_Layout.ShelfWidthRatio,
-                    m_Layout.ShelfZ);
-                m_Shelves.Add(shelf);
-            }
-        }
-
-        private void SpawnTube(int tubeId)
-        {
-            if (tubeId != m_Tubes.Count || tubeId >= k_TubePoolSize)
-            {
-                throw new InvalidOperationException($"Tube id {tubeId} is out of sequence (views: {m_Tubes.Count})");
-            }
-
-            TubeView tube = m_TubePool.Get();
-            tube.transform.SetParent(m_BoardRoot, false);
-            tube.Setup(
-                tubeId,
-                m_Reader.GetKind(tubeId),
-                m_Reader.GetCapacity(tubeId),
-                new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)),
-                m_Layout.ToMetrics(),
-                m_Layout.TubeFrontZ,
-                m_Layout);
-            tube.SetLocked(m_Reader.IsLocked(tubeId));
-            ConfigureObstacles(tubeId, tube);
-            m_Tubes.Add(tube);
-
-            int count = m_Reader.GetCount(tubeId);
-            for (int slot = 0; slot < count; slot++)
-            {
-                SpawnPal(tubeId, tube, slot);
-            }
-
-            RefreshGlow(tubeId);
-        }
-
-        private void ConfigureObstacles(int tubeId, TubeView tube)
-        {
-            bool isGiver = m_Reader.GetKind(tubeId) == TubeKind.Giver;
-            tube.ConfigureObstacles(
-                m_Reader.GetBoundColor(tubeId),
-                m_Reader.GetCoverColor(tubeId),
-                m_Reader.IsCovered(tubeId),
-                isGiver,
-                m_Catalog);
-            if (!isGiver)
-            {
-                return;
-            }
-
-            if (m_Reader.IsClosed(tubeId))
-            {
-                tube.CloseGiver();
-            }
-            else
-            {
-                tube.SetGiverRemaining(m_Reader.GetGiverRemaining(tubeId));
-            }
-        }
-
-        private PalView SpawnPal(int tubeId, TubeView tube, int slot, bool fromGiver = false)
-        {
-            var data = m_Reader.GetPal(tubeId, slot);
-            PalView pal = m_PalPool.Get();
-            Transform palTransform = pal.transform;
-            palTransform.SetParent(tube.PalAnchor, false);
-            palTransform.localPosition = fromGiver ? tube.GetSpawnLocalPosition(slot) : tube.GetSlotLocalPosition(slot);
-
-            palTransform.localRotation = Quaternion.identity;
-            pal.Configure(m_Feel.IdleSpeedMin, m_Feel.IdleSpeedMax, m_Layout.PalScale, m_Layout.AirborneZ, m_MaterialSets, m_Feel.IdleRestMin, m_Feel.IdleRestMax);
-            pal.SetAirborne(false);
-            if (fromGiver)
-            {
-                palTransform.localPosition = tube.GetSpawnLocalPosition(slot);
-            }
-
-            pal.PalId = data.PalId;
-            pal.Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden, m_Catalog);
-            pal.SetDimmed(m_Reader.IsLocked(tubeId));
-            pal.PlayState(m_Reader.IsLocked(tubeId) ? PalVisualState.SleepIdle : PalVisualState.Idle);
-            m_Mirror.Add(tubeId, pal);
-            return pal;
         }
 
         [Conditional("UNITY_EDITOR")]
         private void AssertMirrorWhenSettled()
         {
-            if (!m_AssertPending)
+            if (!m_AssertPending || !m_Settle.AllSettled)
             {
                 return;
             }
 
-            for (int tubeId = 0; tubeId < k_TubePoolSize; tubeId++)
-            {
-                if (m_PendingDepartures[tubeId] > 0 || m_PendingArrivals[tubeId] > 0)
-                {
-                    return;
-                }
-            }
-
             m_AssertPending = false;
-            m_Mirror.AssertMatches(m_Reader);
+            Mirror.AssertMatches(m_Reader);
         }
     }
 }

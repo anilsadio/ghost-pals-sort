@@ -3,7 +3,6 @@ using System.Diagnostics;
 using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Events;
-using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
 using MessagePipe;
 using UnityEngine;
@@ -11,36 +10,66 @@ using VContainer;
 
 namespace GhostPalsSort.Presentation.Layout
 {
+    // Scales and centers the board root inside the safe area, between the HUD bands. Reads the logic's board layout,
+    // not the views, so it fits in the same message that starts a level (before its first frame). The extra tube
+    // refits animated, blocking input until the board has settled.
     public sealed class BoardFitter : MonoBehaviour
     {
-        private const int k_MaxTubes = 32;
-
         [SerializeField] private Transform m_BoardRoot;
         [SerializeField] private Camera m_Camera;
 
-        private readonly Vector2[] m_Positions = new Vector2[k_MaxTubes];
-        private readonly int[] m_Capacities = new int[k_MaxTubes];
-        private readonly bool[] m_IsGiver = new bool[k_MaxTubes];
+        private readonly Vector2[] m_Positions = new Vector2[BoardLayout.k_MaxTubes];
+        private readonly int[] m_Capacities = new int[BoardLayout.k_MaxTubes];
+        private readonly ITubeShape[] m_Shapes = new ITubeShape[BoardLayout.k_MaxTubes];
         private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
 
         private IBoardLayout m_Board;
         private BoardLayoutConfig m_Layout;
         private GameFeelConfig m_GameFeel;
         private IInputGate m_Gate;
+        private IDisposable m_Subscriptions;
         private Sequence m_RefitTween;
+        private TweenCallback m_OnRefitEnded;
         private bool m_Blocking;
         private bool m_ShelfCapWarned;
-        private IDisposable m_Subscription;
+
+        private void OnDisable()
+        {
+            KillRefit();
+        }
+
+        private void OnDestroy()
+        {
+            m_Subscriptions?.Dispose();
+            KillRefit();
+        }
 
         [Inject]
         public void Construct(IBoardLayout board, BoardLayoutConfig layout, GameFeelConfig gameFeel, IInputGate gate,
+            ISubscriber<LevelStartedMessage> levelStarted, ISubscriber<ExtraTubeAddedMessage> extraTubeAdded,
             ISubscriber<ScreenChangedMessage> screenChanged)
         {
             m_Board = board;
             m_Layout = layout;
             m_GameFeel = gameFeel;
             m_Gate = gate;
-            m_Subscription = screenChanged.Subscribe(OnScreenChanged);
+            m_OnRefitEnded = ReleaseBlock;
+
+            var bag = DisposableBag.CreateBuilder();
+            levelStarted.Subscribe(OnLevelStarted).AddTo(bag);
+            extraTubeAdded.Subscribe(OnExtraTubeAdded).AddTo(bag);
+            screenChanged.Subscribe(OnScreenChanged).AddTo(bag);
+            m_Subscriptions = bag.Build();
+        }
+
+        private void OnLevelStarted(LevelStartedMessage message)
+        {
+            FitNow();
+        }
+
+        private void OnExtraTubeAdded(ExtraTubeAddedMessage message)
+        {
+            Refit();
         }
 
         private void OnScreenChanged(ScreenChangedMessage message)
@@ -53,31 +82,20 @@ namespace GhostPalsSort.Presentation.Layout
             FitNow();
         }
 
-        private void OnDisable()
+        private void FitNow()
         {
             KillRefit();
+            FitResult fit = ComputeFit();
+            m_BoardRoot.localScale = new Vector3(fit.Scale, fit.Scale, 1f);
+            m_BoardRoot.position = new Vector3(fit.Offset.x, fit.Offset.y, m_BoardRoot.position.z);
         }
 
-        private void OnDestroy()
-        {
-            m_Subscription?.Dispose();
-            KillRefit();
-        }
-
-        public void FitNow()
+        private void Refit()
         {
             KillRefit();
-            FitResultTarget(out float scale, out Vector2 offset);
-            m_BoardRoot.localScale = new Vector3(scale, scale, 1f);
-            m_BoardRoot.position = new Vector3(offset.x, offset.y, m_BoardRoot.position.z);
-        }
-
-        public void Refit()
-        {
-            KillRefit();
-            FitResultTarget(out float scale, out Vector2 offset);
-            var targetPosition = new Vector3(offset.x, offset.y, m_BoardRoot.position.z);
-            var targetScale = new Vector3(scale, scale, 1f);
+            FitResult fit = ComputeFit();
+            var targetPosition = new Vector3(fit.Offset.x, fit.Offset.y, m_BoardRoot.position.z);
+            var targetScale = new Vector3(fit.Scale, fit.Scale, 1f);
             float duration = m_GameFeel.RefitDuration;
 
             m_Gate.Block(InputBlockReason.Refit);
@@ -85,30 +103,18 @@ namespace GhostPalsSort.Presentation.Layout
             m_RefitTween = DOTween.Sequence();
             m_RefitTween.Join(m_BoardRoot.DOScale(targetScale, duration));
             m_RefitTween.Join(m_BoardRoot.DOMove(targetPosition, duration));
-            m_RefitTween.OnComplete(ReleaseBlock);
-            m_RefitTween.OnKill(ReleaseBlock);
+            m_RefitTween.OnComplete(m_OnRefitEnded);
+            m_RefitTween.OnKill(m_OnRefitEnded);
         }
 
-        [Conditional("UNITY_EDITOR")]
-        private void WarnShelfCap(int shelfCount)
+        private FitResult ComputeFit()
         {
-            if (m_ShelfCapWarned)
-            {
-                return;
-            }
-
-            m_ShelfCapWarned = true;
-            UnityEngine.Debug.LogWarning($"Level has {shelfCount} shelves; only the first {BoardLayout.k_MaxShelves} are drawn and fitted.");
-        }
-
-        private void FitResultTarget(out float scale, out Vector2 offset)
-        {
-            int count = Mathf.Min(m_Board.TubeCount, k_MaxTubes);
+            int count = Mathf.Min(m_Board.TubeCount, BoardLayout.k_MaxTubes);
             for (int tubeId = 0; tubeId < count; tubeId++)
             {
                 m_Positions[tubeId] = new Vector2(m_Board.GetTubeX(tubeId), m_Board.GetTubeY(tubeId));
                 m_Capacities[tubeId] = m_Board.GetCapacity(tubeId);
-                m_IsGiver[tubeId] = m_Board.GetKind(tubeId) == TubeKind.Giver;
+                m_Shapes[tubeId] = TubeShapes.For(m_Board.GetKind(tubeId));
             }
 
             int shelfCount = m_Board.ShelfCount;
@@ -123,19 +129,16 @@ namespace GhostPalsSort.Presentation.Layout
                 m_ShelfPositions[shelfIndex] = new Vector2(m_Board.GetShelfX(shelfIndex), m_Board.GetShelfY(shelfIndex));
             }
 
-            LayoutMetrics metrics = m_Layout.ToMetrics();
             Rect bounds = BoardLayout.BoardBounds(
-                new System.ReadOnlySpan<Vector2>(m_Positions, 0, count),
-                new System.ReadOnlySpan<int>(m_Capacities, 0, count),
-                new System.ReadOnlySpan<bool>(m_IsGiver, 0, count),
-                metrics,
-                new System.ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
+                new ReadOnlySpan<Vector2>(m_Positions, 0, count),
+                new ReadOnlySpan<int>(m_Capacities, 0, count),
+                new ReadOnlySpan<ITubeShape>(m_Shapes, 0, count),
+                m_Layout.ToMetrics(),
+                new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
                 m_Layout.ShelfWidthRatio);
 
-            FitResult fit = BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
+            return BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
                 m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale);
-            scale = fit.Scale;
-            offset = fit.Offset;
         }
 
         private Rect GetSafeWorldRect()
@@ -146,6 +149,18 @@ namespace GhostPalsSort.Presentation.Layout
             Vector3 min = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMin / screenWidth, safe.yMin / screenHeight, 0f));
             Vector3 max = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMax / screenWidth, safe.yMax / screenHeight, 0f));
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        [Conditional("UNITY_EDITOR")]
+        private void WarnShelfCap(int shelfCount)
+        {
+            if (m_ShelfCapWarned)
+            {
+                return;
+            }
+
+            m_ShelfCapWarned = true;
+            UnityEngine.Debug.LogWarning($"Level has {shelfCount} shelves; only the first {BoardLayout.k_MaxShelves} are drawn and fitted.");
         }
 
         private void ReleaseBlock()

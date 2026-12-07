@@ -6,10 +6,11 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
+    // The cloth over a covered tube, with a label in the color that opens it. Lift = rise + fade, then hide.
     public sealed class CoverVisual : MonoBehaviour
     {
-        [SerializeField] private float m_LiftDistance = 1.2f;
-        [SerializeField] private float m_LiftDuration = 0.4f;
+        // The label hangs just in front of the cloth.
+        private const float k_LabelFrontOffsetZ = 0.01f;
 
         [SerializeField] private SpriteRenderer m_ClothSprite;
         [SerializeField] private ColorLabelVisual m_Label;
@@ -18,25 +19,27 @@ namespace GhostPalsSort.Presentation.Tube
 
         private Sequence m_Lift;
         private TweenCallback m_OnLifted;
-        private Vector3 m_HomePosition;
-        private Vector3 m_HomeScale = Vector3.one;
-        private bool m_HomeCached;
-        private float m_Fade = 1f;
         private DOGetter<float> m_GetFade;
         private DOSetter<float> m_SetFade;
+        private Vector3 m_HomePosition;
+        private float m_Fade = 1f;
+        private float m_LiftDistance;
+        private float m_LiftDuration;
+        private bool m_HomeCached;
 
-        public void FitSprite(float width, float height, float z)
+        private void OnDestroy()
         {
-            if (m_ClothSprite == null)
-            {
-                return;
-            }
+            KillLift();
+        }
 
+        public void Place(float width, float height, float z, float liftDistance, float liftDuration)
+        {
             CacheHome();
+            m_LiftDistance = liftDistance;
+            m_LiftDuration = liftDuration;
             m_ClothSprite.size = new Vector2(width, height);
             m_ClothSprite.transform.localPosition = new Vector3(0f, 0f, z);
-            m_Label.Place(width * m_LabelWidthRatio, height * m_LabelRibbonTopFraction, z - 0.01f);
-
+            m_Label.Place(width * m_LabelWidthRatio, height * m_LabelRibbonTopFraction, z - k_LabelFrontOffsetZ);
             SetFade(1f);
         }
 
@@ -46,12 +49,10 @@ namespace GhostPalsSort.Presentation.Tube
             KillLift();
             Restore();
             gameObject.SetActive(true);
-            if (catalog == null || !catalog.TryGet(requiredColor, out PalCatalog.ColorVisual visual))
+            if (catalog.TryGet(requiredColor, out PalCatalog.ColorVisual visual))
             {
-                return;
+                m_Label.Show(visual.DisplayTint, false);
             }
-
-            m_Label.Show(visual.DisplayTint);
         }
 
         public void Lift()
@@ -64,19 +65,11 @@ namespace GhostPalsSort.Presentation.Tube
             CacheHome();
             KillLift();
             m_OnLifted ??= OnLifted;
+            m_GetFade ??= GetFade;
+            m_SetFade ??= SetFade;
             m_Lift = DOTween.Sequence();
             m_Lift.Append(transform.DOLocalMoveY(m_HomePosition.y + m_LiftDistance, m_LiftDuration).SetEase(Ease.OutQuad));
-            if (m_ClothSprite != null)
-            {
-                m_GetFade ??= GetFade;
-                m_SetFade ??= SetFade;
-                m_Lift.Join(DOTween.To(m_GetFade, m_SetFade, 0f, m_LiftDuration).SetEase(Ease.InQuad));
-            }
-            else
-            {
-                m_Lift.Join(transform.DOScale(Vector3.zero, m_LiftDuration).SetEase(Ease.InQuad));
-            }
-
+            m_Lift.Join(DOTween.To(m_GetFade, m_SetFade, 0f, m_LiftDuration).SetEase(Ease.InQuad));
             m_Lift.OnComplete(m_OnLifted);
         }
 
@@ -89,11 +82,6 @@ namespace GhostPalsSort.Presentation.Tube
             }
 
             gameObject.SetActive(false);
-        }
-
-        private void OnDestroy()
-        {
-            KillLift();
         }
 
         private void OnLifted()
@@ -111,14 +99,12 @@ namespace GhostPalsSort.Presentation.Tube
             }
 
             m_HomePosition = transform.localPosition;
-            m_HomeScale = transform.localScale;
             m_HomeCached = true;
         }
 
         private void Restore()
         {
             transform.localPosition = m_HomePosition;
-            transform.localScale = m_HomeScale;
             SetFade(1f);
         }
 
@@ -130,13 +116,9 @@ namespace GhostPalsSort.Presentation.Tube
         private void SetFade(float fade)
         {
             m_Fade = fade;
-            if (m_ClothSprite != null)
-            {
-                Color color = m_ClothSprite.color;
-                color.a = fade;
-                m_ClothSprite.color = color;
-            }
-
+            Color color = m_ClothSprite.color;
+            color.a = fade;
+            m_ClothSprite.color = color;
             m_Label.SetAlpha(fade);
         }
 

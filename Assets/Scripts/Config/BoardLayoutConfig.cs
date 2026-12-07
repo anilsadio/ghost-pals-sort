@@ -38,7 +38,21 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_CapDropHeight = 1f;
         [Tooltip("How far the cover cloth rises above the tube's rim.")]
         [SerializeField, Min(0f)] private float m_ClothTopOverhang = 0.1f;
+        [Tooltip("How far the cover cloth rises while it fades away.")]
+        [SerializeField, Min(0f)] private float m_CoverLiftDistance = 1.2f;
+        [Tooltip("A giver Pal starts this far behind the arch (on top of GiverBackZ) before it steps out.")]
+        [SerializeField] private float m_GiverStepOutDepth = 0.1f;
 
+        [Header("Rendering layers")]
+        [Tooltip("Layer of a Pal at rest.")]
+        [SerializeField] private string m_PalLayer = "Pal";
+        [Tooltip("Layer of a selected Pal; the URP Render Objects feature draws its outline.")]
+        [SerializeField] private string m_SelectedPalLayer = "SelectedPal";
+
+        public float CoverLiftDistance => m_CoverLiftDistance;
+        public float GiverStepOutDepth => m_GiverStepOutDepth;
+        public string PalLayer => m_PalLayer;
+        public string SelectedPalLayer => m_SelectedPalLayer;
         public float GiverWidthRatio => m_GiverWidthRatio;
         public float GiverSlotY => m_GiverSlotY;
         public float GiverBackZ => m_GiverBackZ;

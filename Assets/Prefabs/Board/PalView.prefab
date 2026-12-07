@@ -46,10 +46,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Pal.PalView
   m_Animator: {fileID: 8110627690864793441}
-  m_Renderer: {fileID: 4888252602659760280}
-  m_MeshFilter: {fileID: 0}
   m_SkinnedRenderer: {fileID: 4888252602659760280}
-  m_MysteryVisual: {fileID: 0}
 --- !u!1 &6349612185695633964
 GameObject:
   m_ObjectHideFlags: 0

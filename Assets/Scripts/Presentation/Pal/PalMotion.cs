@@ -4,41 +4,33 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Pal
 {
+    // The running sequence of one Pal and what it owes the board when it ends (a settle or a tube completion).
+    // Callbacks are cached delegates, created once per Pal.
     internal sealed class PalMotion
     {
         private readonly PalMotionDirector m_Owner;
+        private readonly IPalMotionListener m_Listener;
         private readonly DOGetter<float> m_GetProgress;
         private readonly DOSetter<float> m_SetProgress;
-        private readonly TweenCallback m_OnLiftArrived;
-        private readonly TweenCallback m_OnLanded;
-        private readonly TweenCallback m_OnSettled;
-        private readonly TweenCallback m_OnSleepStart;
-        private readonly TweenCallback m_OnSleepDone;
-        private readonly TweenCallback m_OnRevealDone;
 
-        private Vector3 m_Start;
-        private Vector3 m_End;
-        private float m_Arc;
+        private TravelRoute m_Route;
         private float m_Progress;
-        private bool m_HasRoute;
         private bool m_InAir;
-        private float m_Cruise;
-        private float m_ExitRim;
-        private float m_EnterRim;
         private PendingKind m_Pending;
 
-        public PalMotion(PalView view, PalMotionDirector owner)
+        public PalMotion(PalView view, PalMotionDirector owner, IPalMotionListener listener)
         {
             View = view;
             m_Owner = owner;
+            m_Listener = listener;
             m_GetProgress = GetProgress;
             m_SetProgress = SetProgress;
-            m_OnLiftArrived = OnLiftArrived;
-            m_OnLanded = OnLanded;
-            m_OnSettled = OnSettled;
-            m_OnSleepStart = OnSleepStart;
-            m_OnSleepDone = OnSleepDone;
-            m_OnRevealDone = OnRevealDone;
+            LiftArrivedCallback = OnLiftArrived;
+            LandedCallback = OnLanded;
+            SettledCallback = OnSettled;
+            SleepStartCallback = OnSleepStart;
+            SleepDoneCallback = OnSleepDone;
+            RevealDoneCallback = OnRevealDone;
         }
 
         private enum PendingKind
@@ -50,46 +42,36 @@ namespace GhostPalsSort.Presentation.Pal
 
         public PalView View { get; }
         public Sequence Sequence { get; private set; }
-        public int SourceTube { get; set; }
-        public int TargetTube { get; set; }
+        public int SourceTube { get; private set; }
+        public int TargetTube { get; private set; }
 
         public DOGetter<float> ProgressGetter => m_GetProgress;
         public DOSetter<float> ProgressSetter => m_SetProgress;
-        public TweenCallback LiftArrivedCallback => m_OnLiftArrived;
-        public TweenCallback LandedCallback => m_OnLanded;
-        public TweenCallback SettledCallback => m_OnSettled;
-        public TweenCallback SleepStartCallback => m_OnSleepStart;
-        public TweenCallback SleepDoneCallback => m_OnSleepDone;
-        public TweenCallback RevealDoneCallback => m_OnRevealDone;
+        public TweenCallback LiftArrivedCallback { get; }
+        public TweenCallback LandedCallback { get; }
+        public TweenCallback SettledCallback { get; }
+        public TweenCallback SleepStartCallback { get; }
+        public TweenCallback SleepDoneCallback { get; }
+        public TweenCallback RevealDoneCallback { get; }
 
-        public void Begin(Sequence sequence, Vector3 start, Vector3 end, float arc)
+        public void Begin(Sequence sequence, TravelRoute route)
         {
             Sequence = sequence;
-            m_Start = start;
-            m_End = end;
-            m_Arc = arc;
+            m_Route = route;
             m_Progress = 0f;
-            m_HasRoute = false;
-            m_InAir = start.z < 0f;
+            m_InAir = route.StartsAirborne;
         }
 
-        // Turns the motion into a rise → cross → drop route at the cruise height. The Pal is drawn in front
-        // of the glass only above the rims, so it stays inside both tubes while rising and dropping.
-        public void SetRoute(float cruise, float exitRim, float enterRim)
+        public void ExpectSettled(int sourceTube, int targetTube)
         {
-            m_HasRoute = true;
-            m_Cruise = cruise;
-            m_ExitRim = exitRim;
-            m_EnterRim = enterRim;
-        }
-
-        public void ExpectSettled()
-        {
+            SourceTube = sourceTube;
+            TargetTube = targetTube;
             m_Pending = PendingKind.Settled;
         }
 
-        public void ExpectCompleted()
+        public void ExpectCompleted(int tubeId)
         {
+            TargetTube = tubeId;
             m_Pending = PendingKind.Completed;
         }
 
@@ -106,6 +88,7 @@ namespace GhostPalsSort.Presentation.Pal
             m_Owner.Remove(this);
         }
 
+        // Stops the running sequence; whatever it owed the board is reported now.
         public void Cancel()
         {
             PendingKind pending = m_Pending;
@@ -129,57 +112,14 @@ namespace GhostPalsSort.Presentation.Pal
         private void SetProgress(float progress)
         {
             m_Progress = progress;
-            if (m_HasRoute)
-            {
-                SetRouteProgress(progress);
-                return;
-            }
-
-            Vector3 position = Vector3.LerpUnclamped(m_Start, m_End, progress);
-            position.y += m_Arc * 4f * progress * (1f - progress);
-            if (m_Start.z <= 0f)
-            {
-                position.z = m_Start.z;
-            }
-
-            View.transform.localPosition = position;
-        }
-
-        private void SetRouteProgress(float progress)
-        {
-            float rise = Mathf.Abs(m_Cruise - m_Start.y);
-            float cross = Mathf.Abs(m_End.x - m_Start.x);
-            float drop = Mathf.Abs(m_Cruise - m_End.y);
-            float total = rise + cross + drop;
-            float distance = Mathf.Clamp01(progress) * total;
-
-            float x;
-            float y;
-            bool inAir;
-            if (total <= 0f || distance <= rise)
-            {
-                float t = rise > 0f ? distance / rise : 1f;
-                x = m_Start.x;
-                y = Mathf.Lerp(m_Start.y, m_Cruise, t);
-                inAir = y > m_ExitRim;
-            }
-            else if (distance <= rise + cross)
-            {
-                float t = cross > 0f ? (distance - rise) / cross : 1f;
-                x = Mathf.Lerp(m_Start.x, m_End.x, t);
-                y = m_Cruise;
-                inAir = true;
-            }
-            else
-            {
-                float t = drop > 0f ? (distance - rise - cross) / drop : 1f;
-                x = m_End.x;
-                y = Mathf.Lerp(m_Cruise, m_End.y, t);
-                inAir = y > m_EnterRim;
-            }
-
+            Vector3 position = m_Route.Evaluate(progress, out bool inAir);
             Transform target = View.transform;
-            target.localPosition = new Vector3(x, y, target.localPosition.z);
+            if (!m_Route.ControlsDepth)
+            {
+                position.z = target.localPosition.z;
+            }
+
+            target.localPosition = position;
             if (inAir != m_InAir)
             {
                 m_InAir = inAir;
@@ -205,7 +145,7 @@ namespace GhostPalsSort.Presentation.Pal
             View.SetAirborne(false);
             View.SetSelected(false);
             View.PlayState(PalVisualState.Land);
-            m_Owner.NotifyLanded(TargetTube);
+            m_Listener.OnPalLanded(TargetTube);
         }
 
         private void OnSettled()
@@ -213,9 +153,7 @@ namespace GhostPalsSort.Presentation.Pal
             EndSequence();
             View.ResetScale();
             View.PlayState(PalVisualState.Idle);
-            PendingKind pending = m_Pending;
-            m_Pending = PendingKind.None;
-            RaisePending(pending);
+            RaiseAndClearPending();
         }
 
         private void OnSleepStart()
@@ -229,9 +167,7 @@ namespace GhostPalsSort.Presentation.Pal
             EndSequence();
             View.SetDimmed(true);
             View.PlayState(PalVisualState.SleepIdle);
-            PendingKind pending = m_Pending;
-            m_Pending = PendingKind.None;
-            RaisePending(pending);
+            RaiseAndClearPending();
         }
 
         private void OnRevealDone()
@@ -240,15 +176,22 @@ namespace GhostPalsSort.Presentation.Pal
             View.PlayState(PalVisualState.Idle);
         }
 
+        private void RaiseAndClearPending()
+        {
+            PendingKind pending = m_Pending;
+            m_Pending = PendingKind.None;
+            RaisePending(pending);
+        }
+
         private void RaisePending(PendingKind pending)
         {
             switch (pending)
             {
                 case PendingKind.Settled:
-                    m_Owner.NotifySettled(SourceTube, TargetTube);
+                    m_Listener.OnPalSettled(SourceTube, TargetTube);
                     break;
                 case PendingKind.Completed:
-                    m_Owner.NotifyCompleted(TargetTube);
+                    m_Listener.OnTubeCompleted(TargetTube);
                     break;
             }
         }

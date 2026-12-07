@@ -1,191 +1,40 @@
-using System;
-using DG.Tweening;
-using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Pooling;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Pal
 {
+    // A pooled ghost: animator state (with the asynchrony rule), selection layer, depth, scale, and a facade over
+    // its look (PalLook: Hidden / Revealing / Revealed).
     public sealed class PalView : MonoBehaviour, IPoolable
     {
-        private const int k_Unresolved = -2;
-        private const float k_IdleCycleSeconds = 0.96f;
-
-        private static int s_PalLayer = k_Unresolved;
-        private static int s_SelectedPalLayer = k_Unresolved;
-        private static readonly int s_BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int s_QuestionIntensityId = Shader.PropertyToID("_QuestionIntensity");
+        private const float k_MinAnimatorSpeed = 0.01f;
 
         [SerializeField] private Animator m_Animator;
         [SerializeField] private SkinnedMeshRenderer m_SkinnedRenderer;
 
-        private PalCatalog m_Catalog;
-        private float m_SpeedMin = 1f;
-        private float m_SpeedMax = 1f;
-        private float m_RestMin;
-        private float m_RestMax;
-        private float m_BaseScale = 1f;
-        private float m_AirborneZ;
-        private PalMaterialSets m_MaterialSets;
-        private Tween m_Wipe;
-        private Material m_WipeClone;
-        private Action<Material> m_WipeRelease;
-        private Material[] m_WipeSet;
-        private TweenCallback m_OnWipeDone;
+        private PalLook m_Look;
+        private PalViewSettings m_Settings;
 
-        public int PalId { get; set; } = -1;
-        public PalColor Color { get; private set; } = PalColor.None;
-        public bool IsHidden { get; private set; }
-        public bool IsSelected { get; private set; }
-        public PalVisualState State { get; private set; } = PalVisualState.Idle;
-
-        public Vector3 BaseScale => new Vector3(m_BaseScale, m_BaseScale, m_BaseScale);
+        public int PalId { get; internal set; } = -1;
+        public PalColor PalColor => m_Look.PalColor;
+        public bool IsHidden => m_Look.IsHidden;
+        public Vector3 BaseScale => new Vector3(m_Settings.BaseScale, m_Settings.BaseScale, m_Settings.BaseScale);
 
         internal PalMotion Motion { get; set; }
 
-        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale, float airborneZ = 0f, PalMaterialSets materialSets = null)
+        private void Awake()
         {
-            m_MaterialSets = materialSets;
-            m_AirborneZ = airborneZ;
-            m_SpeedMin = idleSpeedMin;
-            m_SpeedMax = idleSpeedMax;
-            m_BaseScale = baseScale;
-            ResetScale();
+            m_Look = new PalLook(m_SkinnedRenderer);
         }
 
-        public void Configure(float idleSpeedMin, float idleSpeedMax, float baseScale, float airborneZ, PalMaterialSets materialSets, float restMin, float restMax)
+        private void OnDestroy()
         {
-            m_RestMin = restMin;
-            m_RestMax = restMax;
-            Configure(idleSpeedMin, idleSpeedMax, baseScale, airborneZ, materialSets);
-        }
-
-        public void Apply(PalColor color, bool hidden, PalCatalog catalog)
-        {
-            FinishWipe();
-            m_Catalog = catalog;
-            Color = color;
-            IsHidden = hidden;
-            if (hidden)
-            {
-                SetMaterials(GetMysterySet());
-                return;
-            }
-
-            if (catalog.TryGet(color, out _))
-            {
-                SetMaterials(GetSet(color, false));
-            }
-        }
-
-        public bool PlayRevealWipe(PalColor color, Material clone, Color tint, float duration, Action<Material> release)
-        {
-            if (clone == null || m_SkinnedRenderer == null || m_Catalog == null || !m_Catalog.TryGet(color, out _))
-            {
-                return false;
-            }
-
-            FinishWipe();
-            Color = color;
-            IsHidden = false;
-            clone.SetColor(s_BaseColorId, tint);
-            clone.SetFloat(s_QuestionIntensityId, 1f);
-            m_WipeSet ??= new Material[2];
-            m_WipeSet[0] = clone;
-            m_WipeSet[1] = clone;
-            m_SkinnedRenderer.sharedMaterials = m_WipeSet;
-            m_WipeClone = clone;
-            m_WipeRelease = release;
-            m_OnWipeDone ??= FinishWipe;
-            m_Wipe = clone.DOFloat(0f, s_QuestionIntensityId, duration)
-                .SetEase(Ease.InOutSine)
-                .OnComplete(m_OnWipeDone);
-            return true;
-        }
-
-        public void FastForwardWipe(float multiplier)
-        {
-            if (m_Wipe != null && m_Wipe.IsActive())
-            {
-                m_Wipe.timeScale = multiplier;
-            }
-        }
-
-        public void SetDimmed(bool dimmed)
-        {
-            FinishWipe();
-            if (m_Catalog == null || IsHidden || !m_Catalog.TryGet(Color, out PalCatalog.ColorVisual visual))
-            {
-                return;
-            }
-
-            bool useDimmed = dimmed && visual.DimmedMaterial != null;
-            SetMaterials(GetSet(Color, useDimmed));
-        }
-
-        public void SetAirborne(bool airborne)
-        {
-            Vector3 position = transform.localPosition;
-            transform.localPosition = new Vector3(position.x, position.y, airborne ? -m_AirborneZ : 0f);
-        }
-
-        public void SetSelected(bool selected)
-        {
-            IsSelected = selected;
-            if (s_PalLayer == k_Unresolved)
-            {
-                s_PalLayer = LayerMask.NameToLayer("Pal");
-                s_SelectedPalLayer = LayerMask.NameToLayer("SelectedPal");
-            }
-
-            int layer = selected ? s_SelectedPalLayer : s_PalLayer;
-            if (layer < 0)
-            {
-                return;
-            }
-
-            gameObject.layer = layer;
-            if (m_SkinnedRenderer != null)
-            {
-                m_SkinnedRenderer.gameObject.layer = layer;
-            }
-        }
-
-        public void PlayState(PalVisualState state)
-        {
-            State = state;
-            if (m_Animator == null || !m_Animator.isActiveAndEnabled)
-            {
-                return;
-            }
-
-            float animSpeed = UnityEngine.Random.Range(m_SpeedMin, m_SpeedMax);
-            m_Animator.speed = animSpeed;
-            int hash = PalAnimatorHashes.For(state);
-            if (state == PalVisualState.Idle)
-            {
-                // The Animator holds the rest (Idle -> IdleRest -> Idle); divide out the animator speed so the hold lasts real seconds.
-                m_Animator.SetFloat(PalAnimatorHashes.RestSpeed, IdleRestTiming.RestSpeed(m_RestMin, m_RestMax, UnityEngine.Random.value) / Mathf.Max(0.01f, animSpeed));
-                if (UnityEngine.Random.value < IdleRestTiming.RestShare(m_RestMin, m_RestMax, k_IdleCycleSeconds))
-                {
-                    hash = PalAnimatorHashes.IdleRest;
-                }
-            }
-
-            m_Animator.Play(hash, 0, UnityEngine.Random.value);
-        }
-
-        public void ResetScale()
-        {
-            transform.localScale = new Vector3(m_BaseScale, m_BaseScale, m_BaseScale);
+            m_Look.Clear();
         }
 
         public void OnSpawn()
         {
-            ResetScale();
-            SetSelected(false);
-            State = PalVisualState.Idle;
         }
 
         public void OnDespawn()
@@ -195,65 +44,90 @@ namespace GhostPalsSort.Presentation.Pal
                 Motion.KillSilently();
             }
 
-            FinishWipe();
+            m_Look.Clear();
             SetSelected(false);
             PalId = -1;
-            Color = PalColor.None;
-            IsHidden = false;
         }
 
-        private void OnDestroy()
+        public void Configure(in PalViewSettings settings)
         {
-            if (m_Wipe != null && m_Wipe.IsActive())
-            {
-                m_Wipe.Kill();
-            }
-
-            m_Wipe = null;
+            m_Settings = settings;
+            m_Look.Configure(settings.Catalog, settings.MaterialSets);
+            ResetScale();
+            SetSelected(false);
         }
 
-        private void FinishWipe()
+        public void Apply(PalColor color, bool hidden)
         {
-            if (m_WipeClone == null)
+            m_Look.Show(color, hidden);
+        }
+
+        // True when the wipe started; false when the Pal was revealed at once (no clone free).
+        public bool PlayRevealWipe(PalColor color, float duration, RevealMaterialPool pool)
+        {
+            return m_Look.PlayRevealWipe(color, duration, pool);
+        }
+
+        public void FastForwardWipe(float multiplier)
+        {
+            m_Look.FastForward(multiplier);
+        }
+
+        public void SetDimmed(bool dimmed)
+        {
+            m_Look.SetDimmed(dimmed);
+        }
+
+        public void SetAirborne(bool airborne)
+        {
+            Vector3 position = transform.localPosition;
+            transform.localPosition = new Vector3(position.x, position.y, airborne ? -m_Settings.AirborneZ : 0f);
+        }
+
+        public void SetSelected(bool selected)
+        {
+            int layer = selected ? m_Settings.SelectedPalLayer : m_Settings.PalLayer;
+            if (layer < 0)
             {
                 return;
             }
 
-            Tween wipe = m_Wipe;
-            m_Wipe = null;
-            if (wipe != null && wipe.IsActive())
-            {
-                wipe.Kill();
-            }
-
-            Material clone = m_WipeClone;
-            Action<Material> release = m_WipeRelease;
-            m_WipeClone = null;
-            m_WipeRelease = null;
-            if (m_Catalog != null && m_Catalog.TryGet(Color, out _))
-            {
-                SetMaterials(GetSet(Color, false));
-            }
-
-            release?.Invoke(clone);
+            gameObject.layer = layer;
+            m_SkinnedRenderer.gameObject.layer = layer;
         }
 
-        private Material[] GetSet(PalColor color, bool dimmed)
+        public void PlayState(PalVisualState state)
         {
-            return m_SkinnedRenderer != null && m_MaterialSets != null ? m_MaterialSets.Get(color, dimmed) : null;
-        }
-
-        private Material[] GetMysterySet()
-        {
-            return m_SkinnedRenderer != null && m_MaterialSets != null ? m_MaterialSets.Mystery : null;
-        }
-
-        private void SetMaterials(Material[] materialSet)
-        {
-            if (materialSet != null)
+            if (!m_Animator.isActiveAndEnabled)
             {
-                m_SkinnedRenderer.sharedMaterials = materialSet;
+                return;
             }
+
+            float animSpeed = Random.Range(m_Settings.IdleSpeedMin, m_Settings.IdleSpeedMax);
+            m_Animator.speed = animSpeed;
+            int hash = PalAnimatorHashes.For(state);
+            if (state == PalVisualState.Idle)
+            {
+                hash = PickIdle(animSpeed);
+            }
+
+            m_Animator.Play(hash, 0, Random.value);
+        }
+
+        public void ResetScale()
+        {
+            transform.localScale = BaseScale;
+        }
+
+        // The Animator holds the rest (Idle -> IdleRest -> Idle); divide out the animator speed so the hold lasts real seconds.
+        private int PickIdle(float animSpeed)
+        {
+            float restMin = m_Settings.IdleRestMin;
+            float restMax = m_Settings.IdleRestMax;
+            float restSpeed = IdleRestTiming.RestSpeed(restMin, restMax, Random.value) / Mathf.Max(k_MinAnimatorSpeed, animSpeed);
+            m_Animator.SetFloat(PalAnimatorHashes.RestSpeed, restSpeed);
+            bool rests = Random.value < IdleRestTiming.RestShare(restMin, restMax, m_Settings.IdleCycleSeconds);
+            return rests ? PalAnimatorHashes.IdleRest : PalAnimatorHashes.Idle;
         }
     }
 }

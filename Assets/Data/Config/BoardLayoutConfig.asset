@@ -32,3 +32,7 @@ MonoBehaviour:
   m_CapWidthRatio: 1.05
   m_CapDropHeight: 1
   m_ClothTopOverhang: 0.1
+  m_CoverLiftDistance: 1.2
+  m_GiverStepOutDepth: 0.1
+  m_PalLayer: Pal
+  m_SelectedPalLayer: SelectedPal

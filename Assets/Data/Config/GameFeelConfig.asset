@@ -18,12 +18,13 @@ MonoBehaviour:
   m_TravelClearance: 0.25
   m_LiftDuration: 0.15
   m_TravelDuration: 0.42
-  m_ArcHeight: 0.8
   m_LandSquash: 0.15
   m_ReturnDuration: 0.18
   m_FastForwardMultiplier: 3
   m_IdleSpeedMin: 0.85
   m_IdleSpeedMax: 1.15
+  m_IdleRestMin: 3
+  m_IdleRestMax: 5
   m_FailGraceSeconds: 2
   m_CompletionStagger: 0.08
   m_LockedSinkDepth: 0.15
@@ -31,3 +32,14 @@ MonoBehaviour:
   m_RefitDuration: 0.35
   m_PopupDelay: 0.3
   m_TouchMargin: 0.15
+  m_RevealWipeDuration: 0.45
+  m_RevealPoolSize: 8
+  m_LandSquashDuration: 0.07
+  m_SleepLeadIn: 0.3
+  m_SinkDuration: 0.25
+  m_StepOutStartScale: 0.6
+  m_IdleCycleSeconds: 0.96
+  m_CoverLiftDuration: 0.4
+  m_CapDropDuration: 0.45
+  m_LabelGlowScale: 1.1
+  m_LabelGlowPulseDuration: 0.5

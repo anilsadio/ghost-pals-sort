@@ -319,11 +319,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9cd02f65abb3e4228afd94e82ec3978e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.CoverVisual
-  m_SymbolRenderer: {fileID: 0}
-  m_ClothRenderer: {fileID: 0}
-  m_LiftDistance: 1.2
-  m_LiftDuration: 0.4
-  m_ClothMargin: 0.05
   m_ClothSprite: {fileID: 5270999072517006559}
   m_Label: {fileID: 1291073037811647100}
   m_LabelWidthRatio: 0.8
@@ -557,8 +552,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.ColorLabelVisual
   m_LabelRenderer: {fileID: 6006033255450069440}
   m_GlowRenderer: {fileID: 956301325568606937}
-  m_GlowScale: 1.1
-  m_GlowPulseDuration: 0.5
   m_RibbonTopFraction: 0.9
 --- !u!1 &5333978446635721615
 GameObject:
@@ -696,16 +689,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3130869673a74ed1b4931929f15b6f2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.GiverVisual
-  m_Door: {fileID: 0}
   m_Counter: {fileID: 7217166559585157203}
-  m_Checkmark: {fileID: 0}
-  m_DoorClosedOffset: {x: 0, y: -0.3, z: 0}
-  m_DoorCloseDuration: 0.25
-  m_ReferenceRimTop: 2.55
   m_ArchRenderer: {fileID: 6396826758259392315}
   m_CounterHeightFraction: 0.9
   m_CounterFrontOffsetZ: 0.05
-  m_StepOutDepthZ: 0.1
 --- !u!1 &6535329348988171950
 GameObject:
   m_ObjectHideFlags: 0
@@ -1213,12 +1200,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.TubeView
   m_BodySprite: {fileID: 8253288700499948015}
-  m_BodyBase: {fileID: 0}
-  m_BodyMiddle: {fileID: 0}
-  m_Rim: {fileID: 0}
   m_PalAnchor: {fileID: 8265886710296087080}
   m_ReserveBadge: {fileID: 5333978446635721615}
-  m_ColorSymbol: {fileID: 0}
   m_Cover: {fileID: 1396068768109146975}
   m_Giver: {fileID: 8242463346081126199}
   m_ColorLabel: {fileID: 4683480555721814865}
@@ -1271,8 +1254,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.ColorLabelVisual
   m_LabelRenderer: {fileID: 5033270800389160218}
   m_GlowRenderer: {fileID: 613543753450919671}
-  m_GlowScale: 1.1
-  m_GlowPulseDuration: 0.5
   m_RibbonTopFraction: 0.75
 --- !u!1 &8192999598194382826
 GameObject:
@@ -1351,4 +1332,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.TubeCapVisual
   m_CapRenderer: {fileID: 8928834640832437294}
-  m_DropDuration: 0.45

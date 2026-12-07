@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Session;
-using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Tube;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,16 +22,16 @@ namespace GhostPalsSort.Presentation.Input
         private IGameSession m_Session;
         private IInputGate m_Gate;
         private GameFeelConfig m_GameFeel;
-        private BoardView m_BoardView;
+        private ITubeHitTarget m_HitTarget;
         private PointerEventData m_PointerData;
 
         [Inject]
-        public void Construct(IGameSession session, IInputGate gate, GameFeelConfig gameFeel, BoardView boardView)
+        public void Construct(IGameSession session, IInputGate gate, GameFeelConfig gameFeel, ITubeHitTarget hitTarget)
         {
             m_Session = session;
             m_Gate = gate;
             m_GameFeel = gameFeel;
-            m_BoardView = boardView;
+            m_HitTarget = hitTarget;
         }
 
         private void Awake()
@@ -86,7 +85,7 @@ namespace GhostPalsSort.Presentation.Input
 
             Vector3 world = m_Camera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, 0f));
             Vector3 local = m_BoardRoot.InverseTransformPoint(world);
-            int tubeId = TubeHitTester.Hit(new Vector2(local.x, local.y), m_BoardView.Tubes, m_GameFeel.TouchMargin);
+            int tubeId = m_HitTarget.HitTest(new Vector2(local.x, local.y), m_GameFeel.TouchMargin);
             m_Session.Tap(tubeId);
         }
 

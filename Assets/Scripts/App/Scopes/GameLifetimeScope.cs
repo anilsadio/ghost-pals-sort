@@ -6,6 +6,7 @@ using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Input;
 using GhostPalsSort.Presentation.Layout;
+using GhostPalsSort.Presentation.Tube;
 using GhostPalsSort.Presentation.Ui;
 using MessagePipe;
 using VContainer;
@@ -44,7 +45,8 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterEntryPoint<FailTimerSystem>();
             builder.RegisterEntryPoint<SfxHapticsReactor>();
 
-            builder.RegisterComponentInHierarchy<BoardView>();
+            builder.Register<PalLandFeedback>(Lifetime.Singleton);
+            builder.RegisterComponentInHierarchy<BoardView>().AsSelf().As<ITubeHitTarget>();
             builder.RegisterComponentInHierarchy<BoardFitter>();
             builder.RegisterComponentInHierarchy<ScreenWatcher>();
             builder.RegisterComponentInHierarchy<InputView>();
