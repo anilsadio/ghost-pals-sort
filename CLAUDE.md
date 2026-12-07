@@ -93,4 +93,4 @@ All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
 - `LevelWonMessage` — last color locked → LevelFlowController, BoardView, SFX
 - `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController (popup)
 - `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController (popup), SFX
-- `InputBlockChangedMessage` — InputGate changes → debug/FX
+- `ScreenChangedMessage` — `ScreenWatcher` (HUD canvas root) on resolution/orientation/safe-area change → SafeAreaFitter, BoardFitter, BackgroundView

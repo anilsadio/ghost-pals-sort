@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.5
+**Version:** 1.6
 **Date:** 2026-12-07
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -15,6 +15,8 @@
 > **v1.4 (2026-12-07):** Idle is no longer continuous: a Pal plays its idle motion once, holds still for a random 3–5 s, then plays it again (5.8).
 >
 > **v1.5 (2026-12-07):** "Play this level" in the level editor also plays levels that are not in the roster (test levels), like the bus-lane-sort desk (7.4).
+>
+> **v1.6 (2026-12-07):** Code-quality pass with no design change. Bug fixes that players or designers can notice: Restart during the win presentation replays the level just won (it used to load the next one); a fail grace of 0 s fails at once instead of crashing; the landing haptic follows `HapticsConfig`; the debug level buttons are hidden in release builds instead of showing and doing nothing; changing a giver's tube type in the level editor keeps its queue. The "Rebuild Sample Levels" and "Migrate Givers To Arch" editor menus are removed (their one-time jobs are done; the first could overwrite authored levels without asking).
 
 ---
 
