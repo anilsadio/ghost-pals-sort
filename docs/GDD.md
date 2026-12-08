@@ -46,6 +46,8 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
+> **v1.47 (2026-12-08):** The on-screen debug previous/next level buttons are gone (they showed over popups); the SRDebugger tab keeps level navigation. The Level Complete reward row sits 136 px lower.
+
 > **v1.46 (2026-12-08):** Onboarding chain, level rewards and the roster loop (6.6, 6.11, 7.1, 10).
 > - **Onboarding chain:** levels 1–4 play back to back. Winning level 1, 2 or 3 goes straight to the next level after the win presentation, with no Level Complete screen. Winning level 4 shows Level Complete as usual.
 > - **Level rewards:** a level can pay booster stock (Undo, Extra tube) when it is won. The Level Complete screen lists each reward as its icon with the amount next to it; a level with no reward shows nothing there. Level 4's screen shows what levels 1–4 paid together.
@@ -374,7 +376,7 @@ Both boosters are available in the HUD from level 5. **(v1.31)** Each use spends
    - Top centre: the **level badge** ("Level N"), in the art of the level's difficulty tier (5.10).
    - Top right: **Settings** (gear) button, opens the Settings popup (7.6).
    - Bottom row, left to right: **Extra tube** (+tube icon, uses-left badge), **Undo** (uses badge), **Reset** (yellow, restarts the level at once). Undo and Extra tube are hidden in onboarding levels 1–4 as before; Reset is always there, centred when it is alone.
-   - Debug (development builds and editor only): previous/next level buttons, drawn with the Backward/Forward art.
+   - *(v1.47)* No on-screen debug buttons; level navigation is in the SRDebugger Options tab (editor and development builds).
 2. **Level Complete screen:** full-screen purple backdrop, "Level Completed!" title, the happy witch-hat ghost in front of a slowly turning golden flare, green **Continue** button (goes to the next level). *(v1.46)* Between the ghost and Continue, a centred row of rewards: each item's icon with its amount beside it (like "🪙 20  🧵 5" in the reference); hidden when nothing was paid. Not shown after onboarding levels 1–3 (6.11).
 3. **No Available Moves screen:** full-screen purple backdrop, "No Available Moves!" title, the crying ghost, red **Retry** button (restarts the level).
 4. **Settings popup (v1.7):** see 7.6.
