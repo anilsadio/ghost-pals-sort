@@ -1,7 +1,4 @@
 using GhostPalsSort.Config.Levels;
-using GhostPalsSort.Logic.Model;
-using GhostPalsSort.Logic.Validation;
-using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,16 +8,17 @@ namespace GhostPalsSort.Editor.LevelEditor
     // saved to the asset as soon as no drag is in progress.
     public sealed class LevelEditorWindow : EditorWindow
     {
-        private const string k_LastLevelPref = "GhostPalsSort.LevelEditor.LastLevel";
-        private const string k_BrushColorPref = "GhostPalsSort.LevelEditor.BrushColor";
-        private const string k_BrushToolPref = "GhostPalsSort.LevelEditor.BrushTool";
         private const float k_RosterWidth = 210f;
         private const float k_ValidationHeight = 130f;
+        private const float k_BoardMinSize = 200f;
+        private const float k_SectionGap = 2f;
+        private static readonly Vector2 s_MinWindowSize = new Vector2(960f, 720f);
 
         private readonly LevelEditorState m_State = new();
 
         private LevelDefinition m_Level;
         private RosterPanel m_Roster;
+        private LevelHeaderPanel m_Header;
         private BrushPanel m_Brush;
         private SelectionPanel m_Selection;
         private LevelCanvasDrawer m_Canvas;
@@ -44,7 +42,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             m_Level = level;
             m_State.LevelSO = level != null ? new SerializedObject(level) : null;
             m_State.ClearSelection();
-            EditorPrefs.SetString(k_LastLevelPref, level != null ? AssetDatabase.GetAssetPath(level) : string.Empty);
+            LevelEditorPrefs.LastLevelPath = level != null ? AssetDatabase.GetAssetPath(level) : string.Empty;
             m_LastContentVersion = m_State.ContentVersion;
             m_LastSavedVersion = m_State.Version;
             m_Validation.ClearSolve();
@@ -55,27 +53,27 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private void OnEnable()
         {
-            minSize = new Vector2(960f, 720f);
+            minSize = s_MinWindowSize;
             wantsMouseMove = true;
             m_State.ReloadAssets();
-            m_State.BrushColor = (PalColor)EditorPrefs.GetInt(k_BrushColorPref, (int)PalColor.Red);
-            var tool = (BrushTool)EditorPrefs.GetInt(k_BrushToolPref, (int)BrushTool.Paint);
-            m_State.Tool = System.Enum.IsDefined(typeof(BrushTool), tool) ? tool : BrushTool.Paint;
+            LevelEditorPrefs.LoadBrush(m_State);
+            var commands = new LevelEditCommands(m_State);
+            var brushApplier = new BrushApplier(m_State, commands);
             m_Roster = new RosterPanel(SetLevel);
+            m_Canvas = new LevelCanvasDrawer(m_State, commands, brushApplier, Repaint);
+            m_Header = new LevelHeaderPanel(m_State, commands, m_Roster, m_Canvas.FitToContent, m_Canvas.NewShelfPosition);
             m_Brush = new BrushPanel(m_State);
-            m_Selection = new SelectionPanel(m_State);
-            m_Canvas = new LevelCanvasDrawer(m_State, Repaint);
+            m_Selection = new SelectionPanel(m_State, commands, brushApplier);
             m_Validation = new ValidationPanel(m_State, m_Roster);
             Undo.undoRedoPerformed += OnUndoRedo;
-            string path = EditorPrefs.GetString(k_LastLevelPref, string.Empty);
+            string path = LevelEditorPrefs.LastLevelPath;
             SetLevel(string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<LevelDefinition>(path));
         }
 
         private void OnDisable()
         {
             SaveIfNeeded();
-            EditorPrefs.SetInt(k_BrushColorPref, (int)m_State.BrushColor);
-            EditorPrefs.SetInt(k_BrushToolPref, (int)m_State.Tool);
+            LevelEditorPrefs.SaveBrush(m_State);
             m_Validation?.CancelSolve();
             Undo.undoRedoPerformed -= OnUndoRedo;
         }
@@ -100,8 +98,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 m_State.LevelSO.Update();
                 m_State.ClampSelection();
-                m_State.Version++;
-                m_State.ContentVersion++;
+                m_State.MarkModified();
             }
 
             Repaint();
@@ -127,11 +124,11 @@ namespace GhostPalsSort.Editor.LevelEditor
 
                     m_State.LevelSO.Update();
                     m_State.ClampSelection();
-                    DrawHeader();
+                    m_Header.Draw(m_Level);
                     m_Brush.Draw();
-                    GUILayout.Space(2f);
+                    GUILayout.Space(k_SectionGap);
                     m_Selection.Draw();
-                    Rect board = GUILayoutUtility.GetRect(200f, 200f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+                    Rect board = GUILayoutUtility.GetRect(k_BoardMinSize, k_BoardMinSize, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
                     m_Canvas.Draw(board);
                     using (new EditorGUILayout.VerticalScope(GUILayout.Height(k_ValidationHeight)))
                     {
@@ -141,74 +138,6 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             AfterEdits();
-        }
-
-        private void DrawHeader()
-        {
-            int rosterIndex = m_Roster.IndexOf(m_Level);
-            string where = rosterIndex >= 0 ? $"(roster #{rosterIndex + 1})" : "(not in roster)";
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                GUILayout.Label($"{m_Level.name}  {where}", EditorStyles.boldLabel);
-                GUILayout.FlexibleSpace();
-                m_State.SnapEnabled = GUILayout.Toggle(m_State.SnapEnabled, "Snap 0.25", EditorStyles.miniButtonLeft, GUILayout.Width(80f));
-                if (GUILayout.Button("Fit view", EditorStyles.miniButtonRight, GUILayout.Width(80f)))
-                {
-                    m_Canvas.FitToContent();
-                }
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                SerializedProperty id = m_State.LevelSO.FindProperty(LevelEditorState.k_IdPath);
-                GUILayout.Label("Id", GUILayout.Width(18f));
-                EditorGUI.BeginChangeCheck();
-                string typedId = EditorGUILayout.DelayedTextField(id.stringValue, GUILayout.Width(140f));
-                if (EditorGUI.EndChangeCheck())
-                {
-                    id.stringValue = typedId;
-                    LevelEdits.Commit(m_State, false);
-                }
-
-                GUILayout.Space(12f);
-                GUILayout.Label(new GUIContent("Target capacity", "Ghosts per color and size of every normal tube."), GUILayout.Width(100f));
-                int capacity = m_State.TargetCapacity;
-                int picked = EditorGUILayout.IntSlider(capacity, LevelValidator.k_MinTargetCapacity, LevelValidator.k_MaxTargetCapacity, GUILayout.Width(200f));
-                if (picked != capacity)
-                {
-                    LevelEdits.SetTargetCapacity(m_State, picked);
-                }
-
-                GUILayout.Space(12f);
-                GUILayout.Label($"Tubes ({m_State.TubeCount})", GUILayout.Width(64f));
-                if (GUILayout.Button("➕ Tube", EditorStyles.miniButtonLeft, GUILayout.Width(70f)))
-                {
-                    LevelEdits.AddTube(m_State, TubeKind.Target);
-                }
-
-                if (GUILayout.Button("➕ Reserve", EditorStyles.miniButtonMid, GUILayout.Width(80f)))
-                {
-                    LevelEdits.AddTube(m_State, TubeKind.Reserve);
-                }
-
-                if (GUILayout.Button("➕ Giver", EditorStyles.miniButtonRight, GUILayout.Width(70f)))
-                {
-                    LevelEdits.AddTube(m_State, TubeKind.Giver);
-                }
-
-                GUILayout.Space(12f);
-                GUILayout.Label($"Shelves ({m_State.ShelfCount})", GUILayout.Width(80f));
-                using (new EditorGUI.DisabledScope(m_State.ShelfCount >= BoardLayout.k_MaxShelves))
-                {
-                    if (GUILayout.Button("+ Shelf", EditorStyles.miniButton, GUILayout.Width(70f)))
-                    {
-                        LevelEdits.AddShelf(m_State, m_Canvas.NewShelfPosition());
-                        GUIUtility.ExitGUI();
-                    }
-                }
-
-                GUILayout.FlexibleSpace();
-            }
         }
 
         private void AfterEdits()

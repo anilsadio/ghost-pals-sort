@@ -4,6 +4,7 @@
     "references": [
         "GhostPalsSort.Logic",
         "GhostPalsSort.Config",
+        "GhostPalsSort.Presentation",
         "GhostPalsSort.Editor",
         "GhostPalsSort.App",
         "UnityEngine.TestRunner",

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace GhostPalsSort.Editor.LevelEditor
 {
     // Left column: the roster (LevelSequence, in play order) and the level assets it does not list (test levels).
-    public sealed class RosterPanel
+    public sealed class RosterPanel : IRosterQuery
     {
         private const string k_SequencePath = "Assets/Data/Levels/LevelSequence.asset";
         private const string k_LevelFolder = "Assets/Data/Levels";
@@ -205,7 +205,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             string path = AssetDatabase.GenerateUniqueAssetPath($"{k_LevelFolder}/Level_{levels.arraySize + 1:000}.asset");
             var level = ScriptableObject.CreateInstance<LevelDefinition>();
             var created = new SerializedObject(level);
-            created.FindProperty(LevelEditorState.k_IdPath).stringValue = System.IO.Path.GetFileNameWithoutExtension(path);
+            created.FindProperty(LevelSchema.k_Id).stringValue = System.IO.Path.GetFileNameWithoutExtension(path);
             created.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(level, path);
             AssetDatabase.SaveAssets();
@@ -222,7 +222,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             var copy = AssetDatabase.LoadAssetAtPath<LevelDefinition>(path);
             var copySO = new SerializedObject(copy);
-            copySO.FindProperty(LevelEditorState.k_IdPath).stringValue = copy.name;
+            copySO.FindProperty(LevelSchema.k_Id).stringValue = copy.name;
             copySO.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
             if (currentIndex >= 0)

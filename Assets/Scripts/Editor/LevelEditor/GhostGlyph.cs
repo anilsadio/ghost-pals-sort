@@ -9,6 +9,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         private const int k_Size = 64;
         private const int k_Samples = 4;
+        private const float k_DarkBodyLuminance = 0.35f;
 
         private static readonly Color s_Outline = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color s_DarkFace = new Color(0.1f, 0.08f, 0.14f);
@@ -21,9 +22,9 @@ namespace GhostPalsSort.Editor.LevelEditor
         private static Texture2D s_Body;
         private static Texture2D s_Face;
         private static Texture2D s_Shine;
-        private static GUIStyle s_Question;
 
-        public static void Draw(Rect rect, Color body, float alpha = 1f)
+        // A Pal in `color`; a mystery Pal is drawn hidden, with a dot of its true color.
+        public static void Draw(Rect rect, Color color, bool mystery, float alpha = 1f)
         {
             if (Event.current.type != EventType.Repaint)
             {
@@ -31,21 +32,27 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             EnsureTextures();
+            if (mystery)
+            {
+                DrawMystery(rect, color, alpha);
+            }
+            else
+            {
+                DrawPal(rect, color, alpha);
+            }
+        }
+
+        private static void DrawPal(Rect rect, Color body, float alpha)
+        {
             DrawSilhouette(rect, body, alpha);
-            Color face = Luminance(body) < 0.35f ? s_LightFace : s_DarkFace;
+            Color face = Luminance(body) < k_DarkBodyLuminance ? s_LightFace : s_DarkFace;
             face.a *= alpha;
             GUI.DrawTexture(rect, s_Face, ScaleMode.ScaleToFit, true, 0f, face, 0f, 0f);
         }
 
         // A hidden Pal: grey ghost with a '?' and a dot of its true color.
-        public static void DrawMystery(Rect rect, Color trueColor, float alpha = 1f)
+        private static void DrawMystery(Rect rect, Color trueColor, float alpha)
         {
-            if (Event.current.type != EventType.Repaint)
-            {
-                return;
-            }
-
-            EnsureTextures();
             Texture2D icon = HiddenIcon();
             if (icon != null)
             {
@@ -54,14 +61,9 @@ namespace GhostPalsSort.Editor.LevelEditor
             else
             {
                 DrawSilhouette(rect, s_MysteryBody, alpha);
-                if (s_Question == null)
-                {
-                    s_Question = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
-                    s_Question.normal.textColor = Color.white;
-                }
-
-                s_Question.fontSize = Mathf.Max(9, Mathf.RoundToInt(rect.height * 0.42f));
-                GUI.Label(new Rect(rect.x, rect.y + rect.height * 0.04f, rect.width, rect.height * 0.7f), "?", s_Question);
+                GUIStyle question = LevelEditorStyles.QuestionMark;
+                question.fontSize = Mathf.Max(9, Mathf.RoundToInt(rect.height * 0.42f));
+                GUI.Label(new Rect(rect.x, rect.y + rect.height * 0.04f, rect.width, rect.height * 0.7f), "?", question);
             }
 
             float dot = Mathf.Max(6f, rect.width * 0.3f);

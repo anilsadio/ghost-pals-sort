@@ -14,9 +14,10 @@ namespace GhostPalsSort.Editor.LevelEditor
     public sealed class ValidationPanel
     {
         private const float k_SidePanelWidth = 280f;
+        private const float k_PlayButtonHeight = 24f;
 
         private readonly LevelEditorState m_State;
-        private readonly RosterPanel m_List;
+        private readonly IRosterQuery m_Roster;
 
         private ValidationReport m_Report;
         private string m_Error;
@@ -26,10 +27,10 @@ namespace GhostPalsSort.Editor.LevelEditor
         private readonly Stopwatch m_SolveClock = new();
         private Vector2 m_Scroll;
 
-        public ValidationPanel(LevelEditorState state, RosterPanel list)
+        public ValidationPanel(LevelEditorState state, IRosterQuery roster)
         {
             m_State = state;
-            m_List = list;
+            m_Roster = roster;
         }
 
         public bool IsSolving => m_SolveTask != null;
@@ -172,9 +173,9 @@ namespace GhostPalsSort.Editor.LevelEditor
             using (new EditorGUI.DisabledScope(level == null))
             {
                 // Kept right under the solver row: the window can clip the bottom of this panel.
-                if (GUILayout.Button("Play this level", GUILayout.Height(24f)))
+                if (GUILayout.Button("Play this level", GUILayout.Height(k_PlayButtonHeight)))
                 {
-                    PlayLevelOverride.Play(level, m_List);
+                    PlayLevelOverride.Play(level, m_Roster);
                 }
             }
 

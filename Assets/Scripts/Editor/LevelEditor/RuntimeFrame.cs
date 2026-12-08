@@ -28,6 +28,8 @@ namespace GhostPalsSort.Editor.LevelEditor
         private ITubeShape[] m_Shapes = new ITubeShape[16];
         private Vector2[] m_ShelfPositions = new Vector2[8];
 
+        // The tubes, shelves and (when asked for) the extra tube, with the board's hover headroom.
+        public Rect Bounds { get; private set; }
         public Rect Screen { get; private set; }
         public Rect Safe { get; private set; }
         public Rect HudTop { get; private set; }
@@ -52,20 +54,20 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             for (int tubeIndex = 0; tubeIndex < state.TubeCount; tubeIndex++)
             {
-                SerializedProperty tube = state.GetTube(tubeIndex);
-                m_Positions[tubeIndex] = LevelEdits.Position(tube);
-                m_Capacities[tubeIndex] = LevelEdits.Capacity(tube);
-                m_Shapes[tubeIndex] = TubeShapes.For(LevelEdits.Kind(tube));
+                SerializedTube tube = state.GetTube(tubeIndex);
+                m_Positions[tubeIndex] = tube.Position;
+                m_Capacities[tubeIndex] = tube.Capacity;
+                m_Shapes[tubeIndex] = TubeShapes.For(tube.Kind);
             }
 
             if (withExtraTube)
             {
-                m_Positions[count - 1] = state.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
+                m_Positions[count - 1] = state.ExtraSpotProperty.vector2Value;
                 m_Capacities[count - 1] = state.TargetCapacity;
                 m_Shapes[count - 1] = StandardTubeShape.Instance;
             }
 
-            SerializedProperty shelves = state.LevelSO.FindProperty(LevelEditorState.k_ShelvesPath);
+            SerializedProperty shelves = state.LevelSO.FindProperty(LevelSchema.k_Shelves);
             int shelfCount = shelves != null ? shelves.arraySize : 0;
             if (m_ShelfPositions.Length < shelfCount)
             {
@@ -78,7 +80,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             LayoutMetrics metrics = state.LayoutMetrics;
-            Rect bounds = BoardLayout.BoardBounds(
+            Bounds = BoardLayout.BoardBounds(
                 new ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new ReadOnlySpan<int>(m_Capacities, 0, count),
                 new ReadOnlySpan<ITubeShape>(m_Shapes, 0, count),
@@ -95,7 +97,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             BoardLayoutConfig layout = state.Layout;
             float hudTopFraction = layout != null ? layout.HudTopMarginFraction : k_DefaultHudFraction;
             float hudBottomFraction = layout != null ? layout.HudBottomMarginFraction : k_DefaultHudFraction;
-            FitResult fit = BoardLayout.FitBoard(bounds, safeWorld,
+            FitResult fit = BoardLayout.FitBoard(Bounds, safeWorld,
                 layout != null ? layout.SidePadding : k_DefaultSidePadding,
                 hudTopFraction, hudBottomFraction,
                 layout != null ? layout.MinBoardScale : k_DefaultMinScale);

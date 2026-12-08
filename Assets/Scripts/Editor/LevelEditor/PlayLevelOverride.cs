@@ -6,7 +6,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 {
     public static class PlayLevelOverride
     {
-        public static void Play(LevelDefinition level, RosterPanel list)
+        public static void Play(LevelDefinition level, IRosterQuery roster)
         {
             if (level == null || EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -15,7 +15,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             EditorUtility.SetDirty(level);
             AssetDatabase.SaveAssets();
-            int index = list.IndexOf(level);
+            int index = roster.IndexOf(level);
             if (index < 0)
             {
                 EditorPrefs.DeleteKey(LevelOverrideKeys.Index);

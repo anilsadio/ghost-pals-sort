@@ -4,20 +4,18 @@ using UnityEngine;
 
 namespace GhostPalsSort.Editor.LevelEditor
 {
-    // The brush row: select, the ten Pal colors (with how many of each the level holds) and the eraser.
+    // The brush row: select, the Pal colors (with how many of each the level holds) and the eraser.
     public sealed class BrushPanel
     {
-        private const float k_Chip = 30f;
-        private const float k_Cell = 46f;
-        private const int k_ColorCount = 10;
-
-        private static readonly Color s_ChipBack = new Color(0.2f, 0.2f, 0.24f);
-        private static readonly Color s_Warning = new Color(1f, 0.45f, 0.4f);
-
-        private static GUIStyle s_Icon;
+        private const float k_ToolGap = 6f;
+        private const float k_ChipCorner = 6f;
+        private const float k_SelectionGrow = 3f;
+        private const float k_SelectionCorner = 8f;
+        private const float k_SelectionWidth = 2f;
+        private const float k_GlyphInset = 3f;
 
         private readonly LevelEditorState m_State;
-        private readonly int[] m_Tally = new int[k_ColorCount + 1];
+        private readonly LevelTally m_Tally = new();
 
         public BrushPanel(LevelEditorState state)
         {
@@ -26,7 +24,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public void Draw()
         {
-            LevelEdits.Tally(m_State, m_Tally);
+            m_State.CountPals(m_Tally);
             GUILayout.Label("🎨 Brush", EditorStyles.boldLabel);
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -35,13 +33,13 @@ namespace GhostPalsSort.Editor.LevelEditor
                     m_State.Tool = BrushTool.Select;
                 }
 
-                GUILayout.Space(6f);
-                for (int colorValue = 1; colorValue <= k_ColorCount; colorValue++)
+                GUILayout.Space(k_ToolGap);
+                for (int colorIndex = 0; colorIndex < PalColors.Playable.Count; colorIndex++)
                 {
-                    ColorCell((PalColor)colorValue);
+                    ColorCell(PalColors.Playable[colorIndex]);
                 }
 
-                GUILayout.Space(6f);
+                GUILayout.Space(k_ToolGap);
                 if (ToolCell("🧽", "erase", m_State.Tool == BrushTool.Erase))
                 {
                     m_State.Tool = BrushTool.Erase;
@@ -67,21 +65,21 @@ namespace GhostPalsSort.Editor.LevelEditor
         private void ColorCell(PalColor color)
         {
             bool selected = m_State.Tool == BrushTool.Paint && m_State.BrushColor == color;
-            using (new EditorGUILayout.VerticalScope(GUILayout.Width(k_Cell)))
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(LevelEditorStyles.k_BrushCell)))
             {
                 Rect chip = ChipRect(out Rect cell);
                 DrawChip(chip, selected);
-                GhostGlyph.Draw(Shrink(chip, 3f), m_State.GetTint(color));
-                if (Clicked(cell))
+                GhostGlyph.Draw(EditorDraw.Shrink(chip, k_GlyphInset), m_State.GetTint(color), false);
+                if (EditorDraw.LeftClicked(cell))
                 {
                     m_State.Tool = BrushTool.Paint;
                     m_State.BrushColor = color;
                 }
 
-                int have = m_Tally[(int)color];
-                int need = have > 0 ? m_State.TargetCapacity : 0;
+                int have = m_Tally.CountOf(color);
+                int need = m_Tally.Needed(color, m_State.TargetCapacity);
                 Color previous = GUI.contentColor;
-                GUI.contentColor = have == need ? previous : s_Warning;
+                GUI.contentColor = have == need ? previous : LevelEditorStyles.Warning;
                 GUILayout.Label(new GUIContent(have + "/" + need, color.ToString()), EditorStyles.centeredGreyMiniLabel);
                 GUI.contentColor = previous;
             }
@@ -89,17 +87,12 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private static bool ToolCell(string icon, string label, bool selected)
         {
-            if (s_Icon == null)
-            {
-                s_Icon = new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17 };
-            }
-
-            using (new EditorGUILayout.VerticalScope(GUILayout.Width(k_Cell)))
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(LevelEditorStyles.k_BrushCell)))
             {
                 Rect chip = ChipRect(out Rect cell);
                 DrawChip(chip, selected);
-                GUI.Label(chip, icon, s_Icon);
-                bool clicked = Clicked(cell);
+                GUI.Label(chip, icon, LevelEditorStyles.ToolIcon);
+                bool clicked = EditorDraw.LeftClicked(cell);
                 GUILayout.Label(label, EditorStyles.centeredGreyMiniLabel);
                 return clicked;
             }
@@ -107,8 +100,8 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private static Rect ChipRect(out Rect cell)
         {
-            cell = GUILayoutUtility.GetRect(k_Cell, k_Chip, GUILayout.Width(k_Cell), GUILayout.Height(k_Chip));
-            return new Rect(cell.x + (k_Cell - k_Chip) * 0.5f, cell.y, k_Chip, k_Chip);
+            cell = GUILayoutUtility.GetRect(LevelEditorStyles.k_BrushCell, LevelEditorStyles.k_BrushChip, GUILayout.Width(LevelEditorStyles.k_BrushCell), GUILayout.Height(LevelEditorStyles.k_BrushChip));
+            return new Rect(cell.x + (LevelEditorStyles.k_BrushCell - LevelEditorStyles.k_BrushChip) * 0.5f, cell.y, LevelEditorStyles.k_BrushChip, LevelEditorStyles.k_BrushChip);
         }
 
         private static void DrawChip(Rect chip, bool selected)
@@ -118,28 +111,11 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            GUI.DrawTexture(chip, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, s_ChipBack, 0f, 6f);
+            EditorDraw.Fill(chip, LevelEditorStyles.BrushChipBack, k_ChipCorner);
             if (selected)
             {
-                GUI.DrawTexture(Shrink(chip, -3f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Color.white, 2f, 8f);
+                EditorDraw.Frame(EditorDraw.Grow(chip, k_SelectionGrow), Color.white, k_SelectionWidth, k_SelectionCorner);
             }
-        }
-
-        private static bool Clicked(Rect rect)
-        {
-            Event current = Event.current;
-            if (current.type != EventType.MouseDown || current.button != 0 || !rect.Contains(current.mousePosition))
-            {
-                return false;
-            }
-
-            current.Use();
-            return true;
-        }
-
-        private static Rect Shrink(Rect rect, float amount)
-        {
-            return new Rect(rect.x + amount, rect.y + amount, rect.width - amount * 2f, rect.height - amount * 2f);
         }
     }
 }
