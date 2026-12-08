@@ -53,6 +53,7 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterComponentInHierarchy<HudView>();
             builder.RegisterComponentInHierarchy<LevelCompletePopup>();
             builder.RegisterComponentInHierarchy<NoMovesPopup>();
+            builder.RegisterComponentInHierarchy<SettingsPopup>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             builder.RegisterComponentInHierarchy<DebugLevelNav>();
 #endif

@@ -5,6 +5,7 @@ using GhostPalsSort.Config;
 using GhostPalsSort.Config.Levels;
 using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Presentation.Fx;
+using GhostPalsSort.Presentation.Ui;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -40,6 +41,7 @@ namespace GhostPalsSort.App.Scopes
                 resolver => new ConfiguredHapticsService(CreatePlatformHaptics(), m_HapticsConfig, resolver.Resolve<IGameSettings>()),
                 Lifetime.Singleton);
 
+            builder.RegisterComponentInHierarchy<LoadingScreenView>();
             builder.RegisterEntryPoint<TweenBootstrap>();
             builder.RegisterEntryPoint<BootLoader>();
         }

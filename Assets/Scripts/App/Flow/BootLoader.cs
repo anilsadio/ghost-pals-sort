@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using GhostPalsSort.Presentation.Ui;
 using UnityEngine.SceneManagement;
 using VContainer.Unity;
 
@@ -8,6 +9,13 @@ namespace GhostPalsSort.App.Flow
     public sealed class BootLoader : IAsyncStartable
     {
         private const string k_GameSceneName = "Game";
+
+        private readonly LoadingScreenView m_LoadingScreen;
+
+        public BootLoader(LoadingScreenView loadingScreen)
+        {
+            m_LoadingScreen = loadingScreen;
+        }
 
         public async UniTask StartAsync(CancellationToken cancellation)
         {
@@ -19,6 +27,10 @@ namespace GhostPalsSort.App.Flow
             }
 
             SceneManager.SetActiveScene(gameScene);
+
+            // The Game scope starts its first level on the frame after the scene loads; hide once it is on screen.
+            await UniTask.NextFrame(cancellation);
+            m_LoadingScreen.Hide();
         }
     }
 }
