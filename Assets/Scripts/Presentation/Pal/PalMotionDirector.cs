@@ -132,7 +132,7 @@ namespace GhostPalsSort.Presentation.Pal
 
             // Speed-based: a far move takes longer than a near one, clamped so neither drags nor snaps.
             float duration = Mathf.Clamp(route.Length / m_Motion.TravelSpeed, m_Motion.TravelMinDuration, m_Motion.TravelMaxDuration);
-            Sequence sequence = Play(motion, route, new MotionSpec(delay, duration, Ease.InOutCubic));
+            Sequence sequence = Play(motion, route, new MotionSpec(delay, duration, Ease.OutSine));
             JoinTravelSwell(sequence, pal, delay, duration);
             AppendLanding(sequence, motion);
             motion.ExpectSettled(source.TubeId, target.TubeId);
