@@ -97,10 +97,9 @@ MonoBehaviour:
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 1.9, y: -2}
   m_Shelves:
-  - {x: -1.4127489, y: 2.05}
   - {x: 0, y: 2.05}
-  - {x: 1.4127489, y: 2.05}
-  - {x: -1.4127489, y: -1.75}
   - {x: 0, y: -1.75}
-  - {x: 1.4127489, y: -1.75}
+  m_ShelfWidths:
+  - 3.2295
+  - 3.2295
   m_TubeScale: 1
