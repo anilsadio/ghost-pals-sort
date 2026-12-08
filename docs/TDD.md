@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.17
+**Version:** 1.18
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -41,6 +41,7 @@
 > **v1.15 (2026-12-08):** Editor: a "Scenes" dropdown on the main toolbar next to Play opens any scene enabled in Build Settings (`Editor/Tools/SceneSwitcherToolbar`).
 > **v1.16 (2026-12-08):** HUD sits closer to the screen edges (badge centre 140 below the safe top, `BoosterRow` 175 above the safe bottom) and the board-fit bands shrink to `HudTopBandToWidth` 0.22 / `HudBottomBandToWidth` 0.275 (visible HUD art + ~25 canvas units). Height-bound boards grow about 22% (Level 2 on 9:19.5: scale 0.97 → 1.18); width-bound boards are unchanged.
 > **v1.17 (2026-12-08):** Pal travel is a slower, smooth arc that passes in front of other tubes, with a grow-then-shrink scale, and a pooled soft dust trail follows each travelling Pal; the selection sparkle uses the same soft dust texture instead of untextured squares (§8.22).
+> **v1.18 (2026-12-08):** Travel is speed-based: duration = arc length / `TravelSpeed` (9 board units/s), clamped to `TravelMinDuration` 0.4 – `TravelMaxDuration` 0.85 s. `TravelDuration` is renamed `StepOutDuration` (`[FormerlySerializedAs]`, back to 0.42 s; only the giver step-out uses it). The trail now copies the selection sparkle (small warm dots, the sparkle's colour fade, shrinking over life) instead of large dust puffs, and its transform is reset to unit scale on attach and on detach: detaching with world position kept had baked the Pal's scale (up to ~250×) into a pooled trail, which made later trails huge (§8.22.2).
 
 ---
 
@@ -691,8 +692,14 @@ Before v1.14 every `TubeView` instance carried all optional parts as children (C
 - Sorting: board sprites are all sorting order 0 and the Pals are opaque; the trail renderer uses order **1** (drawn after every tube sprite, so it shows in front of the glass and rims) and is depth-tested against the flying Pal, so the Pal's body hides the puffs at its own position. Trail z = the Pal's pivot.
 - Prefab `PalTrail`: Circle radius 0.08, world space, scaling Local, emission 0/s and **20 per unit of distance**, max 48, start size **0.16–0.30**, lifetime **0.40–0.55 s**, speed 0–0.06, start rotation 0–360°, velocity over lifetime world y 0.12–0.25, size over lifetime 1 → 1.6 (ease in-out), colour over lifetime cream (1, 0.97, 0.9) alpha 0.6 → 0.42 (40%) → 0, rotation over lifetime ±0.8 rad/s, sort mode Youngest In Front, no shadows.
 - Art: `Art/FX/Dust.png` 128×128, white RGB, a soft puff of overlapping gaussian lobes with low-frequency mottling (alpha only), Default texture type, alpha is transparency, mipmaps, bilinear, clamp, max 128 (iOS ASTC 6x6). `Art/Materials/Dust.mat`: URP Particles/Unlit, transparent, alpha blend, base map `Dust`, white. The selection `Sparkle` renderer uses `Dust.mat` too (it was the untextured additive `Sparkle.mat`, which stays in the project unused).
-- Final `MotionConfig` values: `TravelDuration` 0.62, `ArcRimClearance` 0.35, `ArcHeightPerUnit` 0.1, `ArcFrontZ` 0.3, `TravelPeakScale` 1.18, `TrailLinger` 0.55. The giver step-out also uses `TravelDuration`, so it is slower too (0.42 → 0.62 s).
+- Final `MotionConfig` values (superseded for duration and trail by §8.22.2): `TravelDuration` 0.62, `ArcRimClearance` 0.35, `ArcHeightPerUnit` 0.1, `ArcFrontZ` 0.3, `TravelPeakScale` 1.18, `TrailLinger` 0.55. The giver step-out also uses `TravelDuration`, so it is slower too (0.42 → 0.62 s).
 - Tests: `TravelRouteTests` (Arc: endpoints, vertical exit/entry, apex in the middle, uneven ends peak at the apex, higher end when the apex is below it, inAir per rim, equal arc-length steps, clamping, zero length, buffer reuse), `PalTrailPoolTests` (prewarm, attach, detach without linger, release all, double release, no prefab). EditMode 1138, PlayMode 15.
+
+#### 8.22.2 Speed-based travel + sparkle trail (v1.18)
+- `PalMotionDirector.Travel` builds the arc first, then `duration = Clamp(route.Length / TravelSpeed, TravelMinDuration, TravelMaxDuration)`; `TravelRoute.Length` is the arc-length table's total (straight routes: distance). Lengths are in target-anchor units (board units), so speed is the same on every level; the board scale scales it on screen.
+- `MotionConfig`: `TravelSpeed` 9, `TravelMinDuration` 0.4, `TravelMaxDuration` 0.85; `StepOutDuration` 0.42 (was `TravelDuration`, migrated with `[FormerlySerializedAs("m_TravelDuration")]`).
+- `PalTrail.prefab`: sphere radius 0.15, emission 12 per unit of distance, max 40, size 0.06–0.13 shrinking to 20% over life, lifetime 0.3–0.55 s, start speed 0.05–0.2, start colour and colour-over-lifetime copied from the selection sparkle, material `Dust`.
+- `PalTrailFx.Follow` and `Linger` reset local rotation and scale to identity after reparenting.
 
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.

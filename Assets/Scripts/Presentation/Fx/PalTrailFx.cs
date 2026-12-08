@@ -53,6 +53,8 @@ namespace GhostPalsSort.Presentation.Fx
             Transform self = transform;
             self.SetParent(target, false);
             self.localPosition = Vector3.zero;
+            self.localRotation = Quaternion.identity;
+            self.localScale = Vector3.one;
             if (Particles != null)
             {
                 Particles.Play(true);
@@ -67,7 +69,12 @@ namespace GhostPalsSort.Presentation.Fx
                 Particles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
 
-            transform.SetParent(root, true);
+            // Keep the world position, but never bake the Pal's scale into the trail: particles scale with the
+            // trail's own transform (Local scaling), so a baked scale would blow the next flight's puffs up.
+            Transform self = transform;
+            self.SetParent(root, true);
+            self.localRotation = Quaternion.identity;
+            self.localScale = Vector3.one;
             if (seconds <= 0f)
             {
                 OnLingerDone();

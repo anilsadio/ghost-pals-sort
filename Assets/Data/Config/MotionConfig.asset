@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.MotionConfig
   m_SelectLift: 0.3
   m_LiftDuration: 0.15
-  m_TravelDuration: 0.62
+  m_StepOutDuration: 0.42
+  m_TravelSpeed: 9
+  m_TravelMinDuration: 0.4
+  m_TravelMaxDuration: 0.85
   m_ReturnDuration: 0.18
   m_StaggerDelay: 0.05
   m_FastForwardMultiplier: 3

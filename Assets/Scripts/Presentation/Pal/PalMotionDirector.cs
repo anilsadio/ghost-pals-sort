@@ -106,8 +106,8 @@ namespace GhostPalsSort.Presentation.Pal
             Sequence sequence = Play(
                 motion,
                 TravelRoute.Straight(pal.transform.localPosition, tube.GetSlotLocalPosition(slot)),
-                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.OutQuad));
-            sequence.Join(pal.transform.DOScale(baseScale, m_Motion.TravelDuration).SetEase(Ease.OutQuad));
+                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.StepOutDuration, Ease.OutQuad));
+            sequence.Join(pal.transform.DOScale(baseScale, m_Motion.StepOutDuration).SetEase(Ease.OutQuad));
             AppendLanding(sequence, motion);
             motion.ExpectSettled(tube.TubeId, tube.TubeId);
         }
@@ -125,11 +125,11 @@ namespace GhostPalsSort.Presentation.Pal
             Vector3 end = target.GetSlotLocalPosition(slot);
             float apex = Mathf.Max(exitRim, enterRim) + m_Motion.ArcRimClearance + m_Motion.ArcHeightPerUnit * Mathf.Abs(end.x - start.x);
             float delay = orderIndex * m_Motion.StaggerDelay;
-            float duration = m_Motion.TravelDuration;
-            Sequence sequence = Play(
-                motion,
-                TravelRoute.Arc(start, end, apex, exitRim, enterRim, motion.ArcLengths),
-                new MotionSpec(delay, duration, Ease.InOutSine));
+            TravelRoute route = TravelRoute.Arc(start, end, apex, exitRim, enterRim, motion.ArcLengths);
+
+            // Speed-based: a far move takes longer than a near one, clamped so neither drags nor snaps.
+            float duration = Mathf.Clamp(route.Length / m_Motion.TravelSpeed, m_Motion.TravelMinDuration, m_Motion.TravelMaxDuration);
+            Sequence sequence = Play(motion, route, new MotionSpec(delay, duration, Ease.InOutSine));
             JoinTravelSwell(sequence, pal, delay, duration);
             AppendLanding(sequence, motion);
             motion.ExpectSettled(source.TubeId, target.TubeId);

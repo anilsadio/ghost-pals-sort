@@ -42,6 +42,9 @@ namespace GhostPalsSort.Presentation.Pal
         // The arc flies between tubes; the straight motions stay at one tube.
         public bool IsArc => m_Lengths != null;
 
+        // Path length in anchor units (the arc's sampled length; a straight route's distance).
+        public float Length => IsArc ? m_Lengths[k_ArcSamples] : Vector3.Distance(m_Start, m_End);
+
         // The motion owns the whole position, depth included (lift, return, step-out, sink).
         public bool ControlsDepth => !IsArc;
 

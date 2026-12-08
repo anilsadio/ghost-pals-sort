@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace GhostPalsSort.Config
 {
@@ -11,8 +12,14 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_SelectLift = 0.3f;
         [Tooltip("Seconds a Pal takes to rise when selected.")]
         [SerializeField, Min(0f)] private float m_LiftDuration = 0.15f;
-        [Tooltip("Seconds a Pal takes to travel from one tube to another.")]
-        [SerializeField, Min(0f)] private float m_TravelDuration = 0.42f;
+        [Tooltip("Seconds a giver Pal takes to step out of its arch.")]
+        [FormerlySerializedAs("m_TravelDuration")]
+        [SerializeField, Min(0f)] private float m_StepOutDuration = 0.42f;
+        [Tooltip("Board units per second along the arc when a Pal travels between tubes (far moves take longer).")]
+        [SerializeField, Min(0.01f)] private float m_TravelSpeed = 9f;
+        [Tooltip("Shortest and longest seconds a tube-to-tube travel may take, whatever its length.")]
+        [SerializeField, Min(0f)] private float m_TravelMinDuration = 0.4f;
+        [SerializeField, Min(0f)] private float m_TravelMaxDuration = 0.85f;
         [Tooltip("Seconds a lifted Pal takes to drop back into its slot.")]
         [SerializeField, Min(0f)] private float m_ReturnDuration = 0.18f;
         [Tooltip("Seconds between the Pals of one moved group.")]
@@ -76,7 +83,10 @@ namespace GhostPalsSort.Config
 
         public float SelectLift => m_SelectLift;
         public float LiftDuration => m_LiftDuration;
-        public float TravelDuration => m_TravelDuration;
+        public float StepOutDuration => m_StepOutDuration;
+        public float TravelSpeed => m_TravelSpeed;
+        public float TravelMinDuration => m_TravelMinDuration;
+        public float TravelMaxDuration => Mathf.Max(m_TravelMinDuration, m_TravelMaxDuration);
         public float ReturnDuration => m_ReturnDuration;
         public float StaggerDelay => m_StaggerDelay;
         public float FastForwardMultiplier => m_FastForwardMultiplier;
