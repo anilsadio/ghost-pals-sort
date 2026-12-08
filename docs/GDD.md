@@ -46,6 +46,8 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
+> **v1.35 (2026-12-08):** Reserve tubes have no badge any more (the orange placeholder is gone). The Extra tube's new tube stands on a shelf of natural width, unless a level shelf already runs under its spot. Once the Extra tube is used in a level, its button stays passive with no count badge; the stock count comes back on the next level.
+
 > **v1.34 (2026-12-08):** A moving Pal never passes through a tube wall: it rises straight out of its tube until its whole body is above the rim, flies its arc, and drops straight down into the target from right above its mouth (before, it slid in at an angle, crossing the rim).
 
 > **v1.33 (2026-12-08):** The level roster is now 100 levels (the level design branch's levels 1–100). The New Item Unlocked popups follow where each obstacle first appears in it: Mystery Pal level 9, Covered Tube 19, Pal Giver 31, Color Tube 53.
