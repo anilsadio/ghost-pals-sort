@@ -68,7 +68,7 @@ namespace GhostPalsSort.Logic.Solving
             hash = Mix(hash, (ulong)tube.Capacity);
             ulong flags = (tube.IsCovered ? 1UL : 0UL) | (tube.IsLocked ? 2UL : 0UL) | (tube.IsClosed ? 4UL : 0UL);
             hash = Mix(hash, flags);
-            hash = Mix(hash, (ulong)tube.QueueHead);
+            hash = Mix(hash, (ulong)(tube.Feed == null ? 0 : tube.Feed.Head));
             hash = Mix(hash, (ulong)tube.Count);
             for (int slot = 0; slot < tube.Count; slot++)
             {

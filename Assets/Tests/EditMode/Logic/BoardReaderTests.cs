@@ -21,8 +21,9 @@ namespace GhostPalsSort.Logic.Tests
 
         private BoardModel Attach(string dsl)
         {
-            BoardModel board = TestBoards.Build(dsl);
-            m_Reader.Attach(board);
+            LevelData level = LevelDataFactory.Parse(dsl);
+            BoardModel board = LevelBuilder.Build(level);
+            m_Reader.Attach(board, level);
             return board;
         }
 
@@ -59,7 +60,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Attach_NullBoard_ThrowsArgumentNull()
         {
-            Assert.Throws<ArgumentNullException>(() => m_Reader.Attach(null));
+            Assert.Throws<ArgumentNullException>(() => m_Reader.Attach(null, LevelDataFactory.Parse("T4:R")));
         }
 
         [Test]

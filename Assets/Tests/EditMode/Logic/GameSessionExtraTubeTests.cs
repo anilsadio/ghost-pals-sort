@@ -38,8 +38,7 @@ namespace GhostPalsSort.Logic.Tests
 
             m_Session.UseExtraTube();
 
-            TubeModel tube = GetBoard().GetTube(2);
-            Assert.That((tube.X, tube.Y), Is.EqualTo((7f, 2f)));
+            Assert.That((m_Session.Board.GetTubeX(2), m_Session.Board.GetTubeY(2)), Is.EqualTo((7f, 2f)));
         }
 
         [Test]

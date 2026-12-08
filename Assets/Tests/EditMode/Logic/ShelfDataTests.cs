@@ -99,34 +99,6 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Build_WithShelves_CarriesShelfCount()
-        {
-            BoardModel board = LevelBuilder.Build(WithShelves(k_ThreeColors));
-
-            Assert.That(board.Shelves.Count, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Clone_WithShelves_KeepsShelfCount()
-        {
-            BoardModel board = LevelBuilder.Build(WithShelves(k_ThreeColors));
-
-            BoardModel copy = board.Clone();
-
-            Assert.That(copy.Shelves.Count, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Clone_WithShelves_KeepsShelfPositions()
-        {
-            BoardModel board = LevelBuilder.Build(WithShelves(k_ThreeColors));
-
-            BoardModel copy = board.Clone();
-
-            Assert.That((copy.Shelves[1].X, copy.Shelves[1].Y), Is.EqualTo((-4f, -6.25f)));
-        }
-
-        [Test]
         public void Validate_WithAndWithoutShelves_ReportsSameIssues()
         {
             List<string> without = DescribeIssues(LevelValidator.Validate(LevelDataFactory.Parse(k_Invalid)));

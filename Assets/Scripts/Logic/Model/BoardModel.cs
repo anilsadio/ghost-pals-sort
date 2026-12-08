@@ -10,10 +10,7 @@ namespace GhostPalsSort.Logic.Model
         public BoardModel(
             int maxTubes,
             int colorCount,
-            int targetCapacity,
-            float extraTubeSpotX,
-            float extraTubeSpotY,
-            IReadOnlyList<ShelfData> shelves)
+            int targetCapacity)
         {
             if (maxTubes <= 0)
             {
@@ -23,17 +20,11 @@ namespace GhostPalsSort.Logic.Model
             m_Tubes = new TubeModel[maxTubes];
             ColorCount = colorCount;
             TargetCapacity = targetCapacity;
-            ExtraTubeSpotX = extraTubeSpotX;
-            ExtraTubeSpotY = extraTubeSpotY;
-            Shelves = shelves ?? Array.Empty<ShelfData>();
         }
 
         public int TubeCount { get; private set; }
         public int ColorCount { get; }
         public int TargetCapacity { get; }
-        public float ExtraTubeSpotX { get; }
-        public float ExtraTubeSpotY { get; }
-        public IReadOnlyList<ShelfData> Shelves { get; }
         public int LockedColorCount { get; private set; }
 
         public bool IsSolved => LockedColorCount == ColorCount;
@@ -63,7 +54,7 @@ namespace GhostPalsSort.Logic.Model
 
         internal BoardModel Clone()
         {
-            var copy = new BoardModel(m_Tubes.Length, ColorCount, TargetCapacity, ExtraTubeSpotX, ExtraTubeSpotY, Shelves);
+            var copy = new BoardModel(m_Tubes.Length, ColorCount, TargetCapacity);
             for (int tubeIndex = 0; tubeIndex < TubeCount; tubeIndex++)
             {
                 copy.AddTube(m_Tubes[tubeIndex].Clone());

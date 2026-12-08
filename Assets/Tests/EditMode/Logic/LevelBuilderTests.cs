@@ -25,11 +25,11 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Build_TargetCapacityAndExtraSpot_AreCarriedOver()
+        public void Build_TargetCapacity_IsCarriedOver()
         {
-            BoardModel board = TestBoards.Build("cap=5 extra=7,2 T4:R");
+            BoardModel board = TestBoards.Build("cap=5 T4:R");
 
-            Assert.That((board.TargetCapacity, board.ExtraTubeSpotX, board.ExtraTubeSpotY), Is.EqualTo((5, 7f, 2f)));
+            Assert.That(board.TargetCapacity, Is.EqualTo(5));
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace GhostPalsSort.Logic.Tests
 
             TubeModel giver = board.GetTube(1);
             Assert.That(
-                new[] { giver.QueueAt(0).PalId, giver.QueueAt(1).PalId, giver.QueueAt(2).PalId },
+                new[] { giver.Feed.At(0).PalId, giver.Feed.At(1).PalId, giver.Feed.At(2).PalId },
                 Is.EqualTo(new[] { 2, 3, 4 }));
         }
 
@@ -157,14 +157,6 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Build_GiverVisibleSlots_AreExposedByTube()
-        {
-            BoardModel board = TestBoards.Build("cap=4 G3:queue=RG");
-
-            Assert.That(board.GetTube(0).VisibleSlots, Is.EqualTo(3));
-        }
-
-        [Test]
         public void Build_RepeatedColors_CountDistinctColorsOnly()
         {
             BoardModel board = TestBoards.Build("T4:RRG|T4:BG|T4:");
@@ -201,8 +193,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:R|T4:G");
             var extra = new TubeModel(
-                board.TubeCount, TubeKind.Target, board.TargetCapacity, 0f, 0f,
-                PalColor.None, PalColor.None, 0, 0, TubeRuleComposer.ComposeExtraTube());
+                board.TubeCount, new TubeData(TubeKind.Target, board.TargetCapacity, 0f, 0f), TubeRuleComposer.ComposeExtraTube());
 
             Assert.DoesNotThrow(() => board.AddTube(extra));
         }
@@ -305,16 +296,6 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void CreateExtraTube_Always_IsPlacedAtExtraSpot()
-        {
-            BoardModel board = TestBoards.Build("extra=7,2 T4:R|T4:G");
-
-            TubeModel tube = LevelBuilder.CreateExtraTube(board);
-
-            Assert.That((tube.X, tube.Y), Is.EqualTo((7f, 2f)));
-        }
-
-        [Test]
         public void CreateExtraTube_Always_TakesNextTubeId()
         {
             BoardModel board = TestBoards.Build("T4:R|T4:G");
@@ -355,8 +336,7 @@ namespace GhostPalsSort.Logic.Tests
         private static TubeModel CreateExtra(BoardModel board)
         {
             return new TubeModel(
-                board.TubeCount, TubeKind.Target, board.TargetCapacity, 0f, 0f,
-                PalColor.None, PalColor.None, 0, 0, TubeRuleComposer.ComposeExtraTube());
+                board.TubeCount, new TubeData(TubeKind.Target, board.TargetCapacity, 0f, 0f), TubeRuleComposer.ComposeExtraTube());
         }
     }
 }

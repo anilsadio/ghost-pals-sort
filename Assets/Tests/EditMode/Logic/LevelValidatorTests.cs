@@ -112,9 +112,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Validate_GiverCapacityDiffersFromSlots_ReportsGiverCapacityMismatch()
         {
-            LevelData level = WithTube(2, tube => new TubeData(
-                TubeKind.Giver, 3, 0f, 0f, PalColor.None, PalColor.None,
-                new List<PalData>(), 2, new List<PalData>()));
+            LevelData level = WithTube(2, tube => new TubeData(TubeKind.Giver, 3, 0f, 0f) { GiverVisibleSlots = 2 });
 
             ValidationReport report = LevelValidator.Validate(level);
 

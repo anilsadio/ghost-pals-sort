@@ -206,7 +206,7 @@ namespace GhostPalsSort.Tests.Support
                 }
 
                 List<PalData> queue = ParsePals(body.Substring(k_QueuePrefix.Length), text);
-                return new TubeData(kind, capacity, x, 0f, PalColor.None, PalColor.None, new List<PalData>(), capacity, queue);
+                return new TubeData(kind, capacity, x, 0f) { GiverVisibleSlots = capacity, GiverQueue = queue };
             }
 
             List<PalData> contents = ParsePals(body, text);
@@ -215,7 +215,7 @@ namespace GhostPalsSort.Tests.Support
                 throw new FormatException($"Tube '{text}' holds {contents.Count} Pals but capacity is {capacity}.");
             }
 
-            return new TubeData(kind, capacity, x, 0f, bound, cover, contents, 0, new List<PalData>());
+            return new TubeData(kind, capacity, x, 0f) { BoundColor = bound, CoverColor = cover, Contents = contents };
         }
 
         private static List<PalData> ParsePals(string body, string context)

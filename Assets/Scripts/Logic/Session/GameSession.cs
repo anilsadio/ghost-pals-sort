@@ -38,7 +38,7 @@ namespace GhostPalsSort.Logic.Session
             }
 
             m_Board = LevelBuilder.Build(level);
-            m_Reader.Attach(m_Board);
+            m_Reader.Attach(m_Board, level);
             m_LevelIndex = levelIndex;
             m_Selection.Clear();
             m_History.Clear();

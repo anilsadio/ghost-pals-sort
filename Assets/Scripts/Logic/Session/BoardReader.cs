@@ -7,17 +7,20 @@ namespace GhostPalsSort.Logic.Session
     public sealed class BoardReader : IBoardReader
     {
         private BoardModel m_Board;
+        private LevelData m_Level;
 
         internal BoardReader()
         {
         }
 
         public int TubeCount => m_Board == null ? 0 : m_Board.TubeCount;
-        public int ShelfCount => m_Board == null ? 0 : m_Board.Shelves.Count;
+        public int ShelfCount => m_Level == null ? 0 : m_Level.Shelves.Count;
 
-        internal void Attach(BoardModel board)
+        // Positions come from the level; the model only holds what changes during play.
+        internal void Attach(BoardModel board, LevelData level)
         {
             m_Board = board ?? throw new ArgumentNullException(nameof(board));
+            m_Level = level ?? throw new ArgumentNullException(nameof(level));
         }
 
         public TubeKind GetKind(int tubeId)
@@ -32,22 +35,26 @@ namespace GhostPalsSort.Logic.Session
 
         public float GetTubeX(int tubeId)
         {
-            return Tube(tubeId).X;
+            RequireBoard().GetTube(tubeId);
+            return IsExtraTube(tubeId) ? m_Level.ExtraTubeSpotX : m_Level.Tubes[tubeId].X;
         }
 
         public float GetTubeY(int tubeId)
         {
-            return Tube(tubeId).Y;
+            RequireBoard().GetTube(tubeId);
+            return IsExtraTube(tubeId) ? m_Level.ExtraTubeSpotY : m_Level.Tubes[tubeId].Y;
         }
 
         public float GetShelfX(int index)
         {
-            return RequireBoard().Shelves[index].X;
+            RequireBoard();
+            return m_Level.Shelves[index].X;
         }
 
         public float GetShelfY(int index)
         {
-            return RequireBoard().Shelves[index].Y;
+            RequireBoard();
+            return m_Level.Shelves[index].Y;
         }
 
         public int GetCount(int tubeId)
@@ -95,6 +102,12 @@ namespace GhostPalsSort.Logic.Session
         public int GetGiverRemaining(int tubeId)
         {
             return Tube(tubeId).GiverRemaining;
+        }
+
+        // The extra tube is the one tube past the authored ones.
+        private bool IsExtraTube(int tubeId)
+        {
+            return tubeId >= m_Level.Tubes.Count;
         }
 
         private TubeModel Tube(int tubeId)

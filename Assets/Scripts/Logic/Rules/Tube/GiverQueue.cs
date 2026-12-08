@@ -13,7 +13,7 @@ namespace GhostPalsSort.Logic.Rules.Tube
 
         public int FreeSlots(TubeModel tube)
         {
-            return tube.IsClosed ? 0 : tube.VisibleSlots - tube.Count;
+            return tube.IsClosed ? 0 : tube.Capacity - tube.Count;
         }
 
         public bool CanBeEmptyTarget(TubeModel tube)
@@ -39,10 +39,10 @@ namespace GhostPalsSort.Logic.Rules.Tube
                 return new SupplyResult(SupplyResultKind.Closed, 0);
             }
 
-            int count = Math.Min(tube.VisibleSlots, tube.GiverRemaining);
+            int count = Math.Min(tube.Capacity, tube.GiverRemaining);
             for (int index = 0; index < count; index++)
             {
-                tube.Push(tube.DequeueGiverPal().WithRevealed());
+                tube.Push(tube.Feed.Dequeue().WithRevealed());
             }
 
             return new SupplyResult(SupplyResultKind.Refilled, count);

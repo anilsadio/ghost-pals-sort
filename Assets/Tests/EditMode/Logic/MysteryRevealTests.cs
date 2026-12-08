@@ -21,7 +21,7 @@ namespace GhostPalsSort.Logic.Tests
         // Builds a tube directly, bypassing the builder's own reveal, so hidden tops can be set up.
         private static TubeModel Tube(PalColor coverColor, params Pal[] palsBottomFirst)
         {
-            var tube = new TubeModel(3, TubeKind.Target, 4, 0f, 0f, PalColor.None, coverColor, 0, 0, TubeRuleComposer.ComposeExtraTube());
+            var tube = new TubeModel(3, new TubeData(TubeKind.Target, 4, 0f, 0f) { CoverColor = coverColor }, TubeRuleComposer.ComposeExtraTube());
             for (int index = 0; index < palsBottomFirst.Length; index++)
             {
                 tube.Push(palsBottomFirst[index]);
