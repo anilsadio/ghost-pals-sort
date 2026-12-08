@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.39 (2026-12-08):** `MotionConfig.asset`: `m_LockedSinkDepth` 0.15 → 0. `PalMotionDirector.Complete` keeps its staggered sleep sequence (sleep lead-in, darken), now with no downward travel.
+
 > **v1.38 (2026-12-08):** `BoardLayoutConfig.asset`: `m_GiverWidthRatio` 1.35 → 1.65 and `m_GiverSlotY` 0.5 → 0.585, so the Pal still stands the same distance above the arch's bottom plate, which grows with the arch.
 
 > **v1.37 (2026-12-08):** `ComponentPool<T>` is a plain stack instead of a `UnityEngine.Pool.ObjectPool<T>` wrapper: `new ComponentPool<T>(prefab, parent, prewarmCount)`, an explicit `Prewarm()`, `Rent()` / `Return()` (was `Get` / `Release`). A dry pool instantiates one more with an editor warning and keeps it afterwards (no max size, so nothing is destroyed on return); a null return is ignored, and a double return throws in the editor. `IPoolable` hooks, `CountActive`/`CountInactive` and `Dispose` stay. `GiverVisual` sizes its counter to the arch's top plate (`PalGiver.png` x 255–800, y 165–580 of 1052×1530: center 0.243 of one slot's height below the top, box 80% of the plate) and the `GiverPart.prefab` counter uses `Fredoka-SemiBold SDF` with auto-size.
