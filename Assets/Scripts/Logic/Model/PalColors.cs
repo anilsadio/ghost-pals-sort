@@ -20,7 +20,8 @@ namespace GhostPalsSort.Logic.Model
             PalColor.Purple,
             PalColor.Pink,
             PalColor.White,
-            PalColor.Black
+            PalColor.Black,
+            PalColor.Brown
         });
 
         public static bool IsPlayable(PalColor color)
