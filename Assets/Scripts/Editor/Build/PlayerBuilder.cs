@@ -60,9 +60,15 @@ namespace GhostPalsSort.Editor.Build
             }
         }
 
-        // Managed stripping stays Low because VContainer builds objects through reflection.
+        // Managed stripping stays Low because VContainer builds objects through reflection. Textures default to ASTC
+        // (the iOS default is ASTC in Player Settings; Android is set here), and the player data is LZ4HC-compressed.
         private static void ApplyReleaseSettings(NamedBuildTarget namedTarget)
         {
+            if (namedTarget == NamedBuildTarget.Android)
+            {
+                PlayerSettings.Android.textureCompressionFormats = new[] { TextureCompressionFormat.ASTC };
+            }
+
             PlayerSettings.SetScriptingBackend(namedTarget, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetIl2CppCodeGeneration(namedTarget, Il2CppCodeGeneration.OptimizeSize);
             PlayerSettings.SetIl2CppCompilerConfiguration(namedTarget, Il2CppCompilerConfiguration.Release);
