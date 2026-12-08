@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.13
+**Version:** 1.14
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -29,6 +29,8 @@
 > **v1.12 (2026-12-08):** Flying Pals move at a steady speed, so near moves are quick and far moves take a little longer. Their trail is a light sparkle, like the one on a lifted Pal, instead of large dust clouds.
 >
 > **v1.13 (2026-12-08):** The question marks on Mystery Pals are 40% smaller (denser pattern over the body).
+>
+> **v1.14 (2026-12-08):** A revealed Mystery Pal no longer plays a reveal pose: it stays in place and gives a light scale punch (12%, 0.3 s) while the question marks wipe away.
 ---
 
 ## 1. Executive Summary

@@ -58,8 +58,10 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_SleepLeadIn = 0.3f;
 
         [Header("Mystery reveal")]
-        [Tooltip("Seconds the revealed Pal's pose change takes.")]
+        [Tooltip("Seconds the revealed Pal's scale punch takes.")]
         [SerializeField, Min(0f)] private float m_RevealDuration = 0.3f;
+        [Tooltip("Scale punch on reveal, as a share of the Pal's base scale (0 = none). Position is untouched.")]
+        [SerializeField, Range(0f, 0.5f)] private float m_RevealPunch = 0.12f;
         [Tooltip("Seconds the Mystery question marks take to wipe away.")]
         [SerializeField, Min(0f)] private float m_RevealWipeDuration = 0.45f;
 
@@ -104,6 +106,7 @@ namespace GhostPalsSort.Config
         public float SleepLeadIn => m_SleepLeadIn;
         public float RevealDuration => m_RevealDuration;
         public float RevealWipeDuration => m_RevealWipeDuration;
+        public float RevealPunch => m_RevealPunch;
         public FloatRange IdleSpeed => m_IdleSpeed;
         public FloatRange IdleRest => m_IdleRest;
         public float IdleCycleSeconds => m_IdleCycleSeconds;

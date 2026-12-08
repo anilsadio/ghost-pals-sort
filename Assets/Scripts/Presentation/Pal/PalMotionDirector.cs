@@ -15,6 +15,7 @@ namespace GhostPalsSort.Presentation.Pal
     {
         // A squashed Pal bulges sideways by half its vertical squash.
         private const float k_SquashSpread = 0.5f;
+        private const int k_RevealPunchVibrato = 4;
 
         private readonly MotionConfig m_Motion;
         private readonly IPalMotionListener m_Listener;
@@ -164,7 +165,8 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
-        // A moving Pal only changes color; a resting one plays Reveal with the question-mark wipe.
+        // A moving Pal only changes color; a resting one gets the question-mark wipe and a light scale punch
+        // in place (no Animator state, so its pose and position stay as they are).
         public void Reveal(PalView pal, PalColor color)
         {
             PalMotion motion = GetMotion(pal);
@@ -179,10 +181,14 @@ namespace GhostPalsSort.Presentation.Pal
             motion.Begin(sequence, TravelRoute.Straight(position, position));
             m_Active.Add(motion);
             bool wiping = pal.PlayRevealWipe(color, m_Motion.RevealWipeDuration, m_RevealPool);
-            float duration = wiping ?Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
-            pal.PlayState(PalVisualState.Reveal);
-            sequence.AppendInterval(duration);
-            sequence.AppendCallback(motion.RevealDoneCallback);
+            float duration = wiping ? Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
+            if (m_Motion.RevealPunch > 0f && m_Motion.RevealDuration > 0f)
+            {
+                pal.ResetScale();
+                sequence.Insert(0f, pal.transform.DOPunchScale(pal.BaseScale * m_Motion.RevealPunch, m_Motion.RevealDuration, k_RevealPunchVibrato, 0f));
+            }
+
+            sequence.InsertCallback(duration, motion.RevealDoneCallback);
         }
 
         internal void Remove(PalMotion motion)

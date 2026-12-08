@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.21
+**Version:** 1.22
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -48,6 +48,8 @@
 > **v1.20 (2026-12-08):** `Pal_Hidden` `_QuestionContinuousSize` 2.4 -> 1.44 (question marks 40% smaller); the pooled reveal clones copy it.
 >
 > **v1.21 (2026-12-08):** The Mystery shader is trimmed to what `Pal_Hidden` uses and renamed `GhostPalsSort/ToonGhost` (`Art/Shaders/ToonGhost/`, shader GUID kept): base color + HSV-derived shadow / light, ramp, received shadow, bottom gradient, fixed custom light, flat outline, camera-plane question pattern with the bottom-up wipe. Removed: LUT colors (and `T_ColorLut_001`), color texture, ice crack, glass, glass shell, normal map, AO, length gradient, side shade, ambient, edge highlight, outline options (inside, radial, depth bias, colour from LUT, smoothed normals), the per-UV question tiling, the unused `T_QuestionMarkMap_001` and the custom inspector. No shader keywords remain (one variant); `_QuestionIntensity` moved into the material cbuffer; `_QuestionContinuousSize` is now `_QuestionSize` (1.44). `Pal_Hidden` was cleaned of the stale properties. Same look.
+>
+> **v1.22 (2026-12-08):** Reveal drops the Animator `Reveal` state (the placeholder clip, started at a random normalized time, then an Idle restart, made the Pal jump). `PalMotionDirector.Reveal` now inserts `DOPunchScale(BaseScale * RevealPunch, RevealDuration, vibrato 4, elasticity 0)` on the Pal transform beside the wipe; the Animator is not touched and `OnRevealDone` only restores `BaseScale`. New `MotionConfig.RevealPunch` (0.12). `PalVisualState.Reveal` and its hash are removed; the controller's unused `Reveal` state stays.
 
 ---
 

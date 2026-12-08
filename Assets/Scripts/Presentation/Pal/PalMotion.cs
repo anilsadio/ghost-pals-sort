@@ -196,7 +196,7 @@ namespace GhostPalsSort.Presentation.Pal
         private void OnRevealDone()
         {
             EndSequence();
-            View.PlayState(PalVisualState.Idle);
+            View.ResetScale();
         }
 
         private void AttachTrail()

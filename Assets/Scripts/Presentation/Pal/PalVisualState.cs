@@ -6,7 +6,6 @@ namespace GhostPalsSort.Presentation.Pal
         Hover = 1,
         Land = 2,
         Sleep = 3,
-        SleepIdle = 4,
-        Reveal = 5
+        SleepIdle = 4
     }
 }
