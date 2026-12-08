@@ -16,6 +16,8 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_IdFieldWidth = 140f;
         private const float k_CapacityLabelWidth = 100f;
         private const float k_CapacitySliderWidth = 200f;
+        private const float k_DifficultyLabelWidth = 62f;
+        private const float k_DifficultyFieldWidth = 90f;
         private const float k_TubesLabelWidth = 64f;
         private const float k_ShelvesLabelWidth = 80f;
         private const float k_AddTubeWidth = 70f;
@@ -67,6 +69,8 @@ namespace GhostPalsSort.Editor.LevelEditor
                 GUILayout.Space(k_Gap);
                 DrawTargetCapacity();
                 GUILayout.Space(k_Gap);
+                DrawDifficulty();
+                GUILayout.Space(k_Gap);
                 DrawTubeButtons();
                 GUILayout.Space(k_Gap);
                 DrawShelfButton();
@@ -94,6 +98,17 @@ namespace GhostPalsSort.Editor.LevelEditor
             if (picked != capacity)
             {
                 m_Commands.SetTargetCapacity(picked);
+            }
+        }
+
+        private void DrawDifficulty()
+        {
+            GUILayout.Label(new GUIContent("Difficulty", "Normal, Hard or SuperHard. Drives the HUD badge look; no gameplay effect."), GUILayout.Width(k_DifficultyLabelWidth));
+            var current = (LevelDifficulty)m_State.LevelSO.FindProperty(LevelSchema.k_Difficulty).enumValueIndex;
+            var picked = (LevelDifficulty)EditorGUILayout.EnumPopup(current, GUILayout.Width(k_DifficultyFieldWidth));
+            if (picked != current)
+            {
+                m_Commands.SetDifficulty(picked);
             }
         }
 

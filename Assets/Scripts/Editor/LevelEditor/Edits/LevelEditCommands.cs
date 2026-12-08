@@ -196,6 +196,12 @@ namespace GhostPalsSort.Editor.LevelEditor
             Commit("Set Target Capacity");
         }
 
+        public void SetDifficulty(LevelDifficulty difficulty)
+        {
+            m_State.LevelSO.FindProperty(LevelSchema.k_Difficulty).enumValueIndex = (int)difficulty;
+            Commit("Set Difficulty");
+        }
+
         public void SetBoundColor(int tubeIndex, PalColor color)
         {
             m_State.GetTube(tubeIndex).BoundColor = color;

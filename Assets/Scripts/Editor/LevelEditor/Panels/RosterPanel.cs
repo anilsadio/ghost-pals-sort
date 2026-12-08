@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GhostPalsSort.Config.Levels;
+using GhostPalsSort.Logic.Model;
 using UnityEditor;
 using UnityEngine;
 
@@ -79,7 +80,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 for (int levelIndex = 0; levelIndex < levels.arraySize; levelIndex++)
                 {
                     var level = levels.GetArrayElementAtIndex(levelIndex).objectReferenceValue as LevelDefinition;
-                    string label = $"{levelIndex + 1}  {(level != null ? level.name : "(missing)")}";
+                    string label = $"{levelIndex + 1}  {(level != null ? level.name + DifficultyTag(level) : "(missing)")}";
                     if (Row(label, levelIndex == currentIndex) && level != null)
                     {
                         m_OnOpen(level);
@@ -91,7 +92,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 for (int spareIndex = 0; spareIndex < m_Spares.Count; spareIndex++)
                 {
                     LevelDefinition spare = m_Spares[spareIndex];
-                    if (spare != null && Row(spare.name, spare == current))
+                    if (spare != null && Row(spare.name + DifficultyTag(spare), spare == current))
                     {
                         m_OnOpen(spare);
                     }
@@ -100,6 +101,16 @@ namespace GhostPalsSort.Editor.LevelEditor
                 EditorGUILayout.EndScrollView();
                 DrawButtons(levels, current, currentIndex);
             }
+        }
+
+        private static string DifficultyTag(LevelDefinition level)
+        {
+            return level.Difficulty switch
+            {
+                LevelDifficulty.Hard => "  [H]",
+                LevelDifficulty.SuperHard => "  [SH]",
+                _ => string.Empty
+            };
         }
 
         private static bool Row(string label, bool selected)
