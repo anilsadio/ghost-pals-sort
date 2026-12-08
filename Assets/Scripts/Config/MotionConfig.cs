@@ -75,6 +75,9 @@ namespace GhostPalsSort.Config
         [Tooltip("Length in seconds of one Idle clip cycle at speed 1 (used to share time between Idle and IdleRest).")]
         [SerializeField, Min(0.01f)] private float m_IdleCycleSeconds = 0.96f;
 
+        [Tooltip("Seconds a Pal's animation blends into the next state (idle, land, sleep...) instead of snapping.")]
+        [SerializeField, Min(0f)] private float m_StateBlendSeconds = 0.15f;
+
         [Header("Tube parts")]
         [Tooltip("Seconds the cover cloth takes to rise and fade.")]
         [SerializeField, Min(0f)] private float m_CoverLiftDuration = 0.4f;
@@ -115,6 +118,7 @@ namespace GhostPalsSort.Config
         public FloatRange IdleSpeed => m_IdleSpeed;
         public FloatRange IdleRest => m_IdleRest;
         public float IdleCycleSeconds => m_IdleCycleSeconds;
+        public float StateBlendSeconds => m_StateBlendSeconds;
         public float CoverLiftDuration => m_CoverLiftDuration;
         public float CapDropDuration => m_CapDropDuration;
         public float CapLandSquash => m_CapLandSquash;

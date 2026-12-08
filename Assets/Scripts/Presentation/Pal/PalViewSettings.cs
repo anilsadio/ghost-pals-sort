@@ -10,6 +10,7 @@ namespace GhostPalsSort.Presentation.Pal
         public readonly FloatRange IdleSpeed;
         public readonly FloatRange IdleRest;
         public readonly float IdleCycleSeconds;
+        public readonly float StateBlendSeconds;
         public readonly float BaseScale;
         public readonly float AirborneZ;
         public readonly int PalLayer;
@@ -21,6 +22,7 @@ namespace GhostPalsSort.Presentation.Pal
             IdleSpeed = motion.IdleSpeed;
             IdleRest = motion.IdleRest;
             IdleCycleSeconds = motion.IdleCycleSeconds;
+            StateBlendSeconds = motion.StateBlendSeconds;
             BaseScale = layout.PalScale;
             AirborneZ = layout.AirborneZ;
             PalLayer = LayerMask.NameToLayer(layout.PalLayer);

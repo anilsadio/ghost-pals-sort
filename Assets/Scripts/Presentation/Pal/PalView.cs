@@ -9,6 +9,7 @@ namespace GhostPalsSort.Presentation.Pal
     public sealed class PalView : MonoBehaviour, IPoolable
     {
         private const float k_MinAnimatorSpeed = 0.01f;
+        private const float k_MinStateLength = 0.05f;
 
         [SerializeField] private Animator m_Animator;
         [SerializeField] private SkinnedMeshRenderer m_SkinnedRenderer;
@@ -112,7 +113,16 @@ namespace GhostPalsSort.Presentation.Pal
                 hash = PickIdle(animSpeed);
             }
 
-            m_Animator.Play(hash, 0, Random.value);
+            // Blend from the current pose (a short cross-fade), starting the new state at a random point.
+            float blend = m_Settings.StateBlendSeconds;
+            if (blend <= 0f)
+            {
+                m_Animator.Play(hash, 0, Random.value);
+                return;
+            }
+
+            float currentLength = m_Animator.GetCurrentAnimatorStateInfo(0).length;
+            m_Animator.CrossFade(hash, blend / Mathf.Max(k_MinStateLength, currentLength), 0, Random.value);
         }
 
         public void ResetScale()
