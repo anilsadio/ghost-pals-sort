@@ -15,22 +15,25 @@ namespace GhostPalsSort.Presentation.Pal
         // A squashed Pal bulges sideways by half its vertical squash.
         private const float k_SquashSpread = 0.5f;
 
-        private readonly GameFeelConfig m_Feel;
+        private readonly MotionConfig m_Motion;
         private readonly IPalMotionListener m_Listener;
         private readonly RevealMaterialPool m_RevealPool;
         private readonly List<PalMotion> m_Active;
 
-        public PalMotionDirector(GameFeelConfig feel, IPalMotionListener listener, RevealMaterialPool revealPool, int capacity)
+        public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, RevealMaterialPool revealPool, int capacity)
         {
-            m_Feel = feel ?? throw new ArgumentNullException(nameof(feel));
+            m_Motion = motion ?? throw new ArgumentNullException(nameof(motion));
             m_Listener = listener ?? throw new ArgumentNullException(nameof(listener));
             m_RevealPool = revealPool ?? throw new ArgumentNullException(nameof(revealPool));
             m_Active = new List<PalMotion>(capacity);
         }
 
+        // No Pal motion is running.
+        public bool IsIdle => m_Active.Count == 0;
+
         public void FastForwardAll()
         {
-            float multiplier = m_Feel.FastForwardMultiplier;
+            float multiplier = m_Motion.FastForwardMultiplier;
             for (int motionIndex = 0; motionIndex < m_Active.Count; motionIndex++)
             {
                 PalMotion motion = m_Active[motionIndex];
@@ -64,8 +67,8 @@ namespace GhostPalsSort.Presentation.Pal
                 motion.View.SetAirborne(false);
                 Sequence sequence = Play(
                     motion,
-                    TravelRoute.Straight(motion.View.transform.localPosition, tube.GetLiftLocalPosition(slot, m_Feel.SelectLift)),
-                    new MotionSpec(orderIndex * m_Feel.StaggerDelay, m_Feel.LiftDuration, Ease.OutQuad));
+                    TravelRoute.Straight(motion.View.transform.localPosition, tube.GetLiftLocalPosition(slot, m_Motion.SelectLift)),
+                    new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.LiftDuration, Ease.OutQuad));
                 sequence.AppendCallback(motion.LiftArrivedCallback);
             }
         }
@@ -81,7 +84,7 @@ namespace GhostPalsSort.Presentation.Pal
                 Sequence sequence = Play(
                     motion,
                     TravelRoute.Straight(motion.View.transform.localPosition, tube.GetSlotLocalPosition(slot)),
-                    new MotionSpec(orderIndex * m_Feel.StaggerDelay, m_Feel.ReturnDuration, Ease.InQuad));
+                    new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.ReturnDuration, Ease.InQuad));
                 AppendLanding(sequence, motion);
                 motion.ExpectSettled(tube.TubeId, tube.TubeId);
             }
@@ -92,12 +95,12 @@ namespace GhostPalsSort.Presentation.Pal
         {
             PalMotion motion = Interrupt(pal);
             Vector3 baseScale = pal.BaseScale;
-            pal.transform.localScale = baseScale * m_Feel.StepOutStartScale;
+            pal.transform.localScale = baseScale * m_Motion.StepOutStartScale;
             Sequence sequence = Play(
                 motion,
                 TravelRoute.Straight(pal.transform.localPosition, tube.GetSlotLocalPosition(slot)),
-                new MotionSpec(orderIndex * m_Feel.StaggerDelay, m_Feel.TravelDuration, Ease.OutQuad));
-            sequence.Join(pal.transform.DOScale(baseScale, m_Feel.TravelDuration).SetEase(Ease.OutQuad));
+                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.OutQuad));
+            sequence.Join(pal.transform.DOScale(baseScale, m_Motion.TravelDuration).SetEase(Ease.OutQuad));
             AppendLanding(sequence, motion);
             motion.ExpectSettled(tube.TubeId, tube.TubeId);
         }
@@ -111,11 +114,11 @@ namespace GhostPalsSort.Presentation.Pal
             float exitRim = target.PalAnchor.InverseTransformPoint(sourceRimWorld).y;
             float enterRim = target.RimTopLocalY;
             Vector3 start = pal.transform.localPosition;
-            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Feel.TravelClearance);
+            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Motion.TravelClearance);
             Sequence sequence = Play(
                 motion,
                 TravelRoute.OverRims(start, target.GetSlotLocalPosition(slot), cruise, exitRim, enterRim),
-                new MotionSpec(orderIndex * m_Feel.StaggerDelay, m_Feel.TravelDuration, Ease.InOutSine));
+                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.InOutSine));
             AppendLanding(sequence, motion);
             motion.ExpectSettled(source.TubeId, target.TubeId);
         }
@@ -130,7 +133,7 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
-            var sunk = new Vector3(0f, -m_Feel.LockedSinkDepth, 0f);
+            var sunk = new Vector3(0f, -m_Motion.LockedSinkDepth, 0f);
             for (int orderIndex = 0; orderIndex < count; orderIndex++)
             {
                 PalMotion motion = Interrupt(pals[orderIndex]);
@@ -139,8 +142,8 @@ namespace GhostPalsSort.Presentation.Pal
                 Sequence sequence = Play(
                     motion,
                     TravelRoute.Straight(start, start + sunk),
-                    new MotionSpec(orderIndex * m_Feel.CompletionStagger, m_Feel.SinkDuration, Ease.OutQuad,
-                        m_Feel.SleepLeadIn, motion.SleepStartCallback));
+                    new MotionSpec(orderIndex * m_Motion.CompletionStagger, m_Motion.SinkDuration, Ease.OutQuad,
+                        m_Motion.SleepLeadIn, motion.SleepStartCallback));
                 sequence.AppendCallback(motion.SleepDoneCallback);
                 if (orderIndex == count - 1)
                 {
@@ -163,8 +166,8 @@ namespace GhostPalsSort.Presentation.Pal
             Sequence sequence = DOTween.Sequence();
             motion.Begin(sequence, TravelRoute.Straight(position, position));
             m_Active.Add(motion);
-            bool wiping = pal.PlayRevealWipe(color, m_Feel.RevealWipeDuration, m_RevealPool);
-            float duration = wiping ?Mathf.Max(m_Feel.RevealDuration, m_Feel.RevealWipeDuration) : m_Feel.RevealDuration;
+            bool wiping = pal.PlayRevealWipe(color, m_Motion.RevealWipeDuration, m_RevealPool);
+            float duration = wiping ?Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
             pal.PlayState(PalVisualState.Reveal);
             sequence.AppendInterval(duration);
             sequence.AppendCallback(motion.RevealDoneCallback);
@@ -223,14 +226,14 @@ namespace GhostPalsSort.Presentation.Pal
         private void AppendLanding(Sequence sequence, PalMotion motion)
         {
             sequence.AppendCallback(motion.LandedCallback);
-            float squash = m_Feel.LandSquash;
+            float squash = m_Motion.LandSquash;
             if (squash > 0f)
             {
                 Transform target = motion.View.transform;
                 Vector3 baseScale = motion.View.BaseScale;
                 float spread = 1f + squash * k_SquashSpread;
                 var squashed = new Vector3(baseScale.x * spread, baseScale.y * (1f - squash), baseScale.z * spread);
-                float half = m_Feel.LandSquashDuration;
+                float half = m_Motion.LandSquashDuration;
                 sequence.Append(target.DOScale(squashed, half).SetEase(Ease.OutQuad));
                 sequence.Append(target.DOScale(baseScale, half).SetEase(Ease.InQuad));
             }

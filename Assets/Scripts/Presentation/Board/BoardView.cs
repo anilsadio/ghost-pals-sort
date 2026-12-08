@@ -32,7 +32,7 @@ namespace GhostPalsSort.Presentation.Board
         private readonly BoardSettleTracker m_Settle = new(BoardLayout.k_MaxTubes, BoardSpawner.k_PalPoolSize);
 
         private IBoardReader m_Reader;
-        private GameFeelConfig m_Feel;
+        private MotionConfig m_Motion;
         private PalLandFeedback m_LandFeedback;
         private IPublisher<WinPresentationDoneMessage> m_WinDonePublisher;
         private BoardSpawner m_Spawner;
@@ -43,6 +43,9 @@ namespace GhostPalsSort.Presentation.Board
         private bool m_AssertPending;
 
         public IReadOnlyList<TubeView> Tubes => m_Spawner.Tubes;
+
+        // The animated board has caught up with the model: no Pal motion runs and none is between tubes.
+        public bool IsIdle => m_Director.IsIdle && m_Settle.AllSettled;
 
         private BoardMirror Mirror => m_Spawner.Mirror;
 
@@ -60,7 +63,7 @@ namespace GhostPalsSort.Presentation.Board
         [Inject]
         public void Construct(
             IBoardReader reader,
-            GameFeelConfig feel,
+            MotionConfig motion,
             BoardLayoutConfig layout,
             PalCatalog catalog,
             PalLandFeedback landFeedback,
@@ -78,13 +81,13 @@ namespace GhostPalsSort.Presentation.Board
             IPublisher<WinPresentationDoneMessage> winDonePublisher)
         {
             m_Reader = reader;
-            m_Feel = feel;
+            m_Motion = motion;
             m_LandFeedback = landFeedback;
             m_WinDonePublisher = winDonePublisher;
             m_Spawner = new BoardSpawner(
                 new BoardSpawnerSetup(m_PalPrefab, m_TubePrefab, m_ShelfPrefab, m_BoardRoot, m_ShelvesRoot, m_PalPoolRoot, m_TubePoolRoot),
-                reader, layout, feel, catalog);
-            m_Director = new PalMotionDirector(feel, this, m_Spawner.RevealPool, BoardSpawner.k_PalPoolSize);
+                reader, layout, motion, catalog);
+            m_Director = new PalMotionDirector(motion, this, m_Spawner.RevealPool, BoardSpawner.k_PalPoolSize);
             m_RevealNow = m_Director.Reveal;
 
             var bag = DisposableBag.CreateBuilder();
@@ -163,7 +166,7 @@ namespace GhostPalsSort.Presentation.Board
             m_Director.Lift(pals, tube, message.Count);
             if (m_SelectionFx != null)
             {
-                m_SelectionFx.ShowAt(tube, pals.Count - 1, message.Count, m_Feel.SelectLift);
+                m_SelectionFx.ShowAt(tube, pals.Count - 1, message.Count, m_Motion.SelectLift);
             }
         }
 
@@ -342,7 +345,7 @@ namespace GhostPalsSort.Presentation.Board
         private void StartCompletion(int tubeId)
         {
             m_Settle.CompletionStarted();
-            m_Spawner.Tubes[tubeId].PlayCap(m_Feel.CompletionStagger * m_Reader.GetCount(tubeId));
+            m_Spawner.Tubes[tubeId].PlayCap(m_Motion.CompletionStagger * m_Reader.GetCount(tubeId));
             m_Director.Complete(Mirror.GetPals(tubeId), tubeId);
         }
 

@@ -15,18 +15,18 @@ namespace GhostPalsSort.Presentation.Ui
         [SerializeField] private Button m_NextButton;
 
         private ILevelFlow m_LevelFlow;
-        private GameFeelConfig m_GameFeel;
+        private FlowConfig m_Flow;
         private IDisposable m_Subscriptions;
 
         [Inject]
         public void Construct(
             ILevelFlow levelFlow,
-            GameFeelConfig gameFeel,
+            FlowConfig flow,
             ISubscriber<WinPresentationDoneMessage> winDone,
             ISubscriber<LevelStartedMessage> levelStarted)
         {
             m_LevelFlow = levelFlow;
-            m_GameFeel = gameFeel;
+            m_Flow = flow;
 
             var bag = DisposableBag.CreateBuilder();
             winDone.Subscribe(OnWinPresentationDone).AddTo(bag);
@@ -51,7 +51,7 @@ namespace GhostPalsSort.Presentation.Ui
 
         private void OnWinPresentationDone(WinPresentationDoneMessage message)
         {
-            m_Popup.Show(m_GameFeel.PopupDelay);
+            m_Popup.Show(m_Flow.PopupDelay);
         }
 
         private void OnLevelStarted(LevelStartedMessage message)

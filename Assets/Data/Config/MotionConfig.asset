@@ -9,35 +9,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c3dee4bfe69724809b7cd41d1c1a49e8, type: 3}
-  m_Name: GameFeelConfig
-  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.GameFeelConfig
-  m_StaggerDelay: 0.05
-  m_LiftHeight: 0.6
+  m_Script: {fileID: 11500000, guid: 192623e66b4fb427aa26aaecbc981c37, type: 3}
+  m_Name: MotionConfig
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.MotionConfig
   m_SelectLift: 0.3
   m_TravelClearance: 0.25
   m_LiftDuration: 0.15
   m_TravelDuration: 0.42
-  m_LandSquash: 0.15
   m_ReturnDuration: 0.18
+  m_StaggerDelay: 0.05
   m_FastForwardMultiplier: 3
-  m_IdleSpeedMin: 0.85
-  m_IdleSpeedMax: 1.15
-  m_IdleRestMin: 3
-  m_IdleRestMax: 5
-  m_FailGraceSeconds: 2
+  m_LandSquash: 0.15
+  m_LandSquashDuration: 0.07
+  m_StepOutStartScale: 0.6
   m_CompletionStagger: 0.08
   m_LockedSinkDepth: 0.15
-  m_RevealDuration: 0.3
-  m_RefitDuration: 0.35
-  m_PopupDelay: 0.3
-  m_TouchMargin: 0.15
-  m_RevealWipeDuration: 0.45
-  m_RevealPoolSize: 8
-  m_LandSquashDuration: 0.07
-  m_SleepLeadIn: 0.3
   m_SinkDuration: 0.25
-  m_StepOutStartScale: 0.6
+  m_SleepLeadIn: 0.3
+  m_RevealDuration: 0.3
+  m_RevealWipeDuration: 0.45
+  m_IdleSpeed:
+    Min: 0.85
+    Max: 1.15
+  m_IdleRest:
+    Min: 3
+    Max: 5
   m_IdleCycleSeconds: 0.96
   m_CoverLiftDuration: 0.4
   m_CapDropDuration: 0.45

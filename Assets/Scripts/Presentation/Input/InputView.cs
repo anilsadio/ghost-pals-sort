@@ -21,16 +21,16 @@ namespace GhostPalsSort.Presentation.Input
         private GameControls m_Controls;
         private IGameSession m_Session;
         private IInputGate m_Gate;
-        private GameFeelConfig m_GameFeel;
+        private InputConfig m_Input;
         private ITubeHitTarget m_HitTarget;
         private PointerEventData m_PointerData;
 
         [Inject]
-        public void Construct(IGameSession session, IInputGate gate, GameFeelConfig gameFeel, ITubeHitTarget hitTarget)
+        public void Construct(IGameSession session, IInputGate gate, InputConfig input, ITubeHitTarget hitTarget)
         {
             m_Session = session;
             m_Gate = gate;
-            m_GameFeel = gameFeel;
+            m_Input = input;
             m_HitTarget = hitTarget;
         }
 
@@ -85,7 +85,7 @@ namespace GhostPalsSort.Presentation.Input
 
             Vector3 world = m_Camera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, 0f));
             Vector3 local = m_BoardRoot.InverseTransformPoint(world);
-            int tubeId = m_HitTarget.HitTest(new Vector2(local.x, local.y), m_GameFeel.TouchMargin);
+            int tubeId = m_HitTarget.HitTest(new Vector2(local.x, local.y), m_Input.TouchMargin);
             m_Session.Tap(tubeId);
         }
 

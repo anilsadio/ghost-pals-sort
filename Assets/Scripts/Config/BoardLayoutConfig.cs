@@ -8,22 +8,42 @@ namespace GhostPalsSort.Config
         // Shelf art is 366 px wide, a tube 251 px.
         public const float k_DefaultShelfWidthRatio = 366f / 251f;
 
+        [Header("Tube and Pal size")]
+        [Tooltip("Board height of one Pal slot in a tube.")]
         [SerializeField, Min(0.01f)] private float m_SlotHeight = 0.55f;
+        [Tooltip("Board width of a tube.")]
         [SerializeField, Min(0.01f)] private float m_TubeWidth = 0.9f;
+        [Tooltip("Height of the tube base below the first slot.")]
         [SerializeField, Min(0f)] private float m_TubeBaseHeight = 0.2f;
+        [Tooltip("Height of the tube rim above the last slot.")]
         [SerializeField, Min(0f)] private float m_TubeRimHeight = 0.15f;
+        [Tooltip("Uniform scale of a Pal.")]
         [SerializeField, Min(0.01f)] private float m_PalScale = 1f;
-        [SerializeField, Range(0f, 0.5f)] private float m_HudTopMarginFraction = 0.12f;
-        [SerializeField, Range(0f, 0.5f)] private float m_HudBottomMarginFraction = 0.12f;
-        [SerializeField, Range(0.05f, 1f)] private float m_MinBoardScale = 0.5f;
 
+        [Header("Board fit")]
+        [Tooltip("Fraction of the screen height kept free at the top for the HUD.")]
+        [SerializeField, Range(0f, 0.5f)] private float m_HudTopMarginFraction = 0.12f;
+        [Tooltip("Fraction of the screen height kept free at the bottom for the HUD.")]
+        [SerializeField, Range(0f, 0.5f)] private float m_HudBottomMarginFraction = 0.12f;
+        [Tooltip("The board never shrinks below this scale when it fits the screen.")]
+        [SerializeField, Range(0.05f, 1f)] private float m_MinBoardScale = 0.5f;
+        [Tooltip("Board units kept free at the left and right edges.")]
         [SerializeField, Min(0f)] private float m_SidePadding = 0.35f;
 
         // Board-local depth. The camera looks down +z, so a negative z is closer to it (drawn in front).
+        [Header("Depth")]
+        [Tooltip("Shelf width as a multiple of the tube width (the shelf art is 366 px wide, a tube 251 px).")]
         [SerializeField, Min(0.01f)] private float m_ShelfWidthRatio = k_DefaultShelfWidthRatio;
+        [Tooltip("Local z of the shelves (positive = behind).")]
         [SerializeField] private float m_ShelfZ = 0.5f;
+        [Tooltip("Depth of the tube glass in front of the resting Pals; cap, label and cover sit in front of it.")]
         [SerializeField] private float m_TubeFrontZ = 0.3f;
+        [Tooltip("How far in front of the board plane a Pal in flight is drawn.")]
         [SerializeField] private float m_AirborneZ = 0.6f;
+
+        [Header("Pooling")]
+        [Tooltip("Pooled Pal_Hidden clones for simultaneous reveal wipes.")]
+        [SerializeField, Min(0)] private int m_RevealPoolSize = 8;
 
         [Header("Giver, cap and cover art")]
         [Tooltip("Giver arch width as a multiple of the tube width (PalGiver.png keeps its 949:1147 aspect).")]
@@ -34,7 +54,9 @@ namespace GhostPalsSort.Config
         [SerializeField] private float m_GiverBackZ = 0.2f;
         [Tooltip("The color label sits this far in front of the tube glass.")]
         [SerializeField] private float m_LabelFrontZ = 0.05f;
+        [Tooltip("Lock cap width as a multiple of the tube width.")]
         [SerializeField, Min(0.1f)] private float m_CapWidthRatio = 1.05f;
+        [Tooltip("Height above the rim the lock cap starts its drop from.")]
         [SerializeField, Min(0f)] private float m_CapDropHeight = 1f;
         [Tooltip("How far the cover cloth rises above the tube's rim.")]
         [SerializeField, Min(0f)] private float m_ClothTopOverhang = 0.1f;
@@ -49,6 +71,7 @@ namespace GhostPalsSort.Config
         [Tooltip("Layer of a selected Pal; the URP Render Objects feature draws its outline.")]
         [SerializeField] private string m_SelectedPalLayer = "SelectedPal";
 
+        public int RevealPoolSize => m_RevealPoolSize;
         public float CoverLiftDistance => m_CoverLiftDistance;
         public float GiverStepOutDepth => m_GiverStepOutDepth;
         public string PalLayer => m_PalLayer;

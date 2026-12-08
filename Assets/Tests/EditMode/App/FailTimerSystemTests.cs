@@ -13,7 +13,7 @@ namespace GhostPalsSort.App.Tests
     {
         private const float k_GraceSeconds = 1f;
 
-        private GameFeelConfig m_Config;
+        private FlowConfig m_Config;
         private MessageChannel<LevelFailedMessage> m_Failed;
         private MessageChannel<NoMovesMessage> m_NoMoves;
         private MessageChannel<MovesRestoredMessage> m_MovesRestored;
@@ -24,7 +24,7 @@ namespace GhostPalsSort.App.Tests
         [SetUp]
         public void SetUp()
         {
-            m_Config = ScriptableObject.CreateInstance<GameFeelConfig>();
+            m_Config = ScriptableObject.CreateInstance<FlowConfig>();
             var serialized = new SerializedObject(m_Config);
             serialized.FindProperty("m_FailGraceSeconds").floatValue = k_GraceSeconds;
             serialized.ApplyModifiedPropertiesWithoutUndo();

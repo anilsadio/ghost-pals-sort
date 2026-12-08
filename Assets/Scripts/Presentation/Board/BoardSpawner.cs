@@ -20,7 +20,7 @@ namespace GhostPalsSort.Presentation.Board
 
         private readonly IBoardReader m_Reader;
         private readonly BoardLayoutConfig m_Layout;
-        private readonly GameFeelConfig m_Feel;
+        private readonly MotionConfig m_Motion;
         private readonly PalCatalog m_Catalog;
         private readonly Transform m_BoardRoot;
         private readonly Transform m_ShelvesRoot;
@@ -33,12 +33,12 @@ namespace GhostPalsSort.Presentation.Board
         private TubeViewSettings m_TubeSettings;
         private PalViewSettings m_PalSettings;
 
-        public BoardSpawner(BoardSpawnerSetup setup, IBoardReader reader, BoardLayoutConfig layout, GameFeelConfig feel,
+        public BoardSpawner(BoardSpawnerSetup setup, IBoardReader reader, BoardLayoutConfig layout, MotionConfig motion,
             PalCatalog catalog)
         {
             m_Reader = reader;
             m_Layout = layout;
-            m_Feel = feel;
+            m_Motion = motion;
             m_Catalog = catalog;
             m_BoardRoot = setup.BoardRoot;
             m_ShelvesRoot = setup.ShelvesRoot;
@@ -56,9 +56,9 @@ namespace GhostPalsSort.Presentation.Board
         public void BeginLevel()
         {
             ReleaseAll();
-            m_TubeSettings = new TubeViewSettings(m_Layout, m_Feel);
-            m_PalSettings = new PalViewSettings(m_Feel, m_Layout, m_Catalog, m_MaterialSets);
-            RevealPool.Warm(m_Catalog.HiddenMaterial, m_Feel.RevealPoolSize);
+            m_TubeSettings = new TubeViewSettings(m_Layout, m_Motion);
+            m_PalSettings = new PalViewSettings(m_Motion, m_Layout, m_Catalog, m_MaterialSets);
+            RevealPool.Warm(m_Catalog.HiddenMaterial, m_Layout.RevealPoolSize);
             SpawnShelves();
         }
 

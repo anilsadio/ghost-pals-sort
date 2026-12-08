@@ -25,7 +25,7 @@ namespace GhostPalsSort.Presentation.Layout
 
         private IBoardLayout m_Board;
         private BoardLayoutConfig m_Layout;
-        private GameFeelConfig m_GameFeel;
+        private FlowConfig m_Flow;
         private IInputGate m_Gate;
         private IDisposable m_Subscriptions;
         private Sequence m_RefitTween;
@@ -45,13 +45,13 @@ namespace GhostPalsSort.Presentation.Layout
         }
 
         [Inject]
-        public void Construct(IBoardLayout board, BoardLayoutConfig layout, GameFeelConfig gameFeel, IInputGate gate,
+        public void Construct(IBoardLayout board, BoardLayoutConfig layout, FlowConfig flow, IInputGate gate,
             ISubscriber<LevelStartedMessage> levelStarted, ISubscriber<ExtraTubeAddedMessage> extraTubeAdded,
             ISubscriber<ScreenChangedMessage> screenChanged)
         {
             m_Board = board;
             m_Layout = layout;
-            m_GameFeel = gameFeel;
+            m_Flow = flow;
             m_Gate = gate;
             m_OnRefitEnded = ReleaseBlock;
 
@@ -96,7 +96,7 @@ namespace GhostPalsSort.Presentation.Layout
             FitResult fit = ComputeFit();
             var targetPosition = new Vector3(fit.Offset.x, fit.Offset.y, m_BoardRoot.position.z);
             var targetScale = new Vector3(fit.Scale, fit.Scale, 1f);
-            float duration = m_GameFeel.RefitDuration;
+            float duration = m_Flow.RefitDuration;
 
             m_Gate.Block(InputBlockReason.Refit);
             m_Blocking = true;

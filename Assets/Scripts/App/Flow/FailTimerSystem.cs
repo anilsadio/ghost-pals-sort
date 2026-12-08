@@ -12,7 +12,7 @@ namespace GhostPalsSort.App.Flow
     public sealed class FailTimerSystem : IInitializable, ITickable, IDisposable
     {
         private readonly FailTimer m_Timer = new FailTimer();
-        private readonly GameFeelConfig m_GameFeel;
+        private readonly FlowConfig m_Flow;
         private readonly IPublisher<LevelFailedMessage> m_FailedPublisher;
         private readonly ISubscriber<NoMovesMessage> m_NoMoves;
         private readonly ISubscriber<MovesRestoredMessage> m_MovesRestored;
@@ -21,14 +21,14 @@ namespace GhostPalsSort.App.Flow
         private IDisposable m_Subscriptions;
 
         public FailTimerSystem(
-            GameFeelConfig gameFeel,
+            FlowConfig flow,
             IPublisher<LevelFailedMessage> failedPublisher,
             ISubscriber<NoMovesMessage> noMoves,
             ISubscriber<MovesRestoredMessage> movesRestored,
             ISubscriber<LevelStartedMessage> levelStarted,
             ISubscriber<LevelWonMessage> levelWon)
         {
-            m_GameFeel = gameFeel;
+            m_Flow = flow;
             m_FailedPublisher = failedPublisher;
             m_NoMoves = noMoves;
             m_MovesRestored = movesRestored;
@@ -39,7 +39,7 @@ namespace GhostPalsSort.App.Flow
         public void Initialize()
         {
             DisposableBagBuilder bag = DisposableBag.CreateBuilder();
-            m_NoMoves.Subscribe(_ => m_Timer.Begin(m_GameFeel.FailGraceSeconds)).AddTo(bag);
+            m_NoMoves.Subscribe(_ => m_Timer.Begin(m_Flow.FailGraceSeconds)).AddTo(bag);
             m_MovesRestored.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);
             m_LevelStarted.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);
             m_LevelWon.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);

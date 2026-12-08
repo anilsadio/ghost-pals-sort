@@ -231,7 +231,9 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
-  m_GameFeelConfig: {fileID: 11400000, guid: e07bb44def55d4525885ae999363b945, type: 2}
+  m_MotionConfig: {fileID: 11400000, guid: 9a16bce1ee98f417ebede6b77463ea6b, type: 2}
+  m_FlowConfig: {fileID: 11400000, guid: 776292185e0c145e9b106d6d6c89c5f1, type: 2}
+  m_InputConfig: {fileID: 11400000, guid: 6bc15a9b2b7a440b9a5863817f64b2f1, type: 2}
   m_BoardLayoutConfig: {fileID: 11400000, guid: c2e2aba93ad8445b8b25cc6bfaeb9ad3, type: 2}
   m_PalCatalog: {fileID: 11400000, guid: 2378a66bc53ce4a34a39fda1a15f553f, type: 2}
   m_AudioConfig: {fileID: 11400000, guid: 3405cab1127074449889246e5502c5bb, type: 2}

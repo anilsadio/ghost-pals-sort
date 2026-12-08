@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,6 +20,11 @@ namespace GhostPalsSort.Config.Levels
 
         public LevelDefinition Get(int index)
         {
+            if (index < 0 || index >= m_Levels.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"The level sequence has {m_Levels.Count} levels.");
+            }
+
             return m_Levels[index];
         }
     }

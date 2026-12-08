@@ -8,25 +8,21 @@ namespace GhostPalsSort.Presentation.Pal
     {
         public readonly PalCatalog Catalog;
         public readonly PalMaterialSets MaterialSets;
-        public readonly float IdleSpeedMin;
-        public readonly float IdleSpeedMax;
-        public readonly float IdleRestMin;
-        public readonly float IdleRestMax;
+        public readonly FloatRange IdleSpeed;
+        public readonly FloatRange IdleRest;
         public readonly float IdleCycleSeconds;
         public readonly float BaseScale;
         public readonly float AirborneZ;
         public readonly int PalLayer;
         public readonly int SelectedPalLayer;
 
-        public PalViewSettings(GameFeelConfig feel, BoardLayoutConfig layout, PalCatalog catalog, PalMaterialSets materialSets)
+        public PalViewSettings(MotionConfig motion, BoardLayoutConfig layout, PalCatalog catalog, PalMaterialSets materialSets)
         {
             Catalog = catalog;
             MaterialSets = materialSets;
-            IdleSpeedMin = feel.IdleSpeedMin;
-            IdleSpeedMax = feel.IdleSpeedMax;
-            IdleRestMin = feel.IdleRestMin;
-            IdleRestMax = feel.IdleRestMax;
-            IdleCycleSeconds = feel.IdleCycleSeconds;
+            IdleSpeed = motion.IdleSpeed;
+            IdleRest = motion.IdleRest;
+            IdleCycleSeconds = motion.IdleCycleSeconds;
             BaseScale = layout.PalScale;
             AirborneZ = layout.AirborneZ;
             PalLayer = LayerMask.NameToLayer(layout.PalLayer);

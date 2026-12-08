@@ -13,7 +13,9 @@ namespace GhostPalsSort.App.Scopes
 {
     public sealed class RootLifetimeScope : LifetimeScope
     {
-        [SerializeField] private GameFeelConfig m_GameFeelConfig;
+        [SerializeField] private MotionConfig m_MotionConfig;
+        [SerializeField] private FlowConfig m_FlowConfig;
+        [SerializeField] private InputConfig m_InputConfig;
         [SerializeField] private BoardLayoutConfig m_BoardLayoutConfig;
         [SerializeField] private PalCatalog m_PalCatalog;
         [SerializeField] private AudioConfig m_AudioConfig;
@@ -22,7 +24,9 @@ namespace GhostPalsSort.App.Scopes
 
         protected override void Configure(IContainerBuilder builder)
         {
-            builder.RegisterInstance(Require(m_GameFeelConfig, nameof(m_GameFeelConfig)));
+            builder.RegisterInstance(Require(m_MotionConfig, nameof(m_MotionConfig)));
+            builder.RegisterInstance(Require(m_FlowConfig, nameof(m_FlowConfig)));
+            builder.RegisterInstance(Require(m_InputConfig, nameof(m_InputConfig)));
             builder.RegisterInstance(Require(m_BoardLayoutConfig, nameof(m_BoardLayoutConfig)));
             builder.RegisterInstance(Require(m_PalCatalog, nameof(m_PalCatalog)));
             builder.RegisterInstance(Require(m_AudioConfig, nameof(m_AudioConfig)));

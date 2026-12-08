@@ -19,7 +19,7 @@ namespace GhostPalsSort.Presentation.Tube
         public readonly float LabelGlowScale;
         public readonly float LabelGlowPulseDuration;
 
-        public TubeViewSettings(BoardLayoutConfig layout, GameFeelConfig feel)
+        public TubeViewSettings(BoardLayoutConfig layout, MotionConfig motion)
         {
             Metrics = layout.ToMetrics();
             FrontZ = layout.TubeFrontZ;
@@ -29,10 +29,10 @@ namespace GhostPalsSort.Presentation.Tube
             CapWidthRatio = layout.CapWidthRatio;
             CapDropHeight = layout.CapDropHeight;
             CoverLiftDistance = layout.CoverLiftDistance;
-            CapDropDuration = feel.CapDropDuration;
-            CoverLiftDuration = feel.CoverLiftDuration;
-            LabelGlowScale = feel.LabelGlowScale;
-            LabelGlowPulseDuration = feel.LabelGlowPulseDuration;
+            CapDropDuration = motion.CapDropDuration;
+            CoverLiftDuration = motion.CoverLiftDuration;
+            LabelGlowScale = motion.LabelGlowScale;
+            LabelGlowPulseDuration = motion.LabelGlowPulseDuration;
         }
 
         // Labels, the cap and the cloth are drawn in front of the glass.

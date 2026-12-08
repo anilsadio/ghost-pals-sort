@@ -22,8 +22,11 @@ namespace GhostPalsSort.Config
             public Color DisplayTint => m_DisplayTint;
         }
 
+        [Tooltip("One entry per playable color: its normal and dimmed material and the tint used in the UI.")]
         [SerializeField] private List<ColorVisual> m_Entries = new();
+        [Tooltip("Shared material of the Pal eyes.")]
         [SerializeField] private Material m_EyesMaterial;
+        [Tooltip("Material of the Mystery question marks.")]
         [SerializeField] private Material m_HiddenMaterial;
 
         private ColorVisual[] m_Lookup;
@@ -64,7 +67,41 @@ namespace GhostPalsSort.Config
         private void OnValidate()
         {
             m_Lookup = null;
+#if UNITY_EDITOR
+            WarnAboutEntries();
+#endif
         }
+
+#if UNITY_EDITOR
+        private void WarnAboutEntries()
+        {
+            // Only saved assets warn; transient instances (tests, tools) stay quiet.
+            if (!UnityEditor.EditorUtility.IsPersistent(this))
+            {
+                return;
+            }
+
+            var seen = new HashSet<PalColor>();
+            for (int entryIndex = 0; entryIndex < m_Entries.Count; entryIndex++)
+            {
+                ColorVisual entry = m_Entries[entryIndex];
+                if (!seen.Add(entry.Color))
+                {
+                    Debug.LogWarning($"PalCatalog: duplicate entry for {entry.Color} at index {entryIndex}.", this);
+                }
+
+                if (entry.Material == null || entry.DimmedMaterial == null)
+                {
+                    Debug.LogWarning($"PalCatalog: entry {entryIndex} ({entry.Color}) is missing its material or dimmed material.", this);
+                }
+            }
+
+            if (m_EyesMaterial == null || m_HiddenMaterial == null)
+            {
+                Debug.LogWarning("PalCatalog: the eyes or hidden material is not assigned.", this);
+            }
+        }
+#endif
 
         private void EnsureLookup()
         {

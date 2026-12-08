@@ -103,7 +103,7 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
-            float animSpeed = Random.Range(m_Settings.IdleSpeedMin, m_Settings.IdleSpeedMax);
+            float animSpeed = m_Settings.IdleSpeed.Random();
             m_Animator.speed = animSpeed;
             int hash = PalAnimatorHashes.For(state);
             if (state == PalVisualState.Idle)
@@ -122,8 +122,8 @@ namespace GhostPalsSort.Presentation.Pal
         // The Animator holds the rest (Idle -> IdleRest -> Idle); divide out the animator speed so the hold lasts real seconds.
         private int PickIdle(float animSpeed)
         {
-            float restMin = m_Settings.IdleRestMin;
-            float restMax = m_Settings.IdleRestMax;
+            float restMin = m_Settings.IdleRest.Min;
+            float restMax = m_Settings.IdleRest.Max;
             float restSpeed = IdleRestTiming.RestSpeed(restMin, restMax, Random.value) / Mathf.Max(k_MinAnimatorSpeed, animSpeed);
             m_Animator.SetFloat(PalAnimatorHashes.RestSpeed, restSpeed);
             bool rests = Random.value < IdleRestTiming.RestShare(restMin, restMax, m_Settings.IdleCycleSeconds);
