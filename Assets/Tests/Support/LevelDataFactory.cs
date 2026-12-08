@@ -18,6 +18,29 @@ namespace GhostPalsSort.Tests.Support
         private const string k_DefaultId = "test";
         private const float k_TubeSpacing = 1.5f;
 
+        // One string per Target tube, bottom to top, all with the same capacity: FromRows(4, "RRB", "GG", "").
+        // Letters as in the color list above; '?' before a letter makes that Pal a Mystery.
+        public static LevelData FromRows(int capacity, params string[] rows)
+        {
+            if (rows == null || rows.Length == 0)
+            {
+                throw new FormatException("FromRows needs at least one row.");
+            }
+
+            var dsl = new System.Text.StringBuilder();
+            for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++)
+            {
+                if (rowIndex > 0)
+                {
+                    dsl.Append('|');
+                }
+
+                dsl.Append('T').Append(capacity.ToString(CultureInfo.InvariantCulture)).Append(':').Append(rows[rowIndex]);
+            }
+
+            return Parse(dsl.ToString());
+        }
+
         public static LevelData Parse(string dsl)
         {
             if (string.IsNullOrWhiteSpace(dsl))
