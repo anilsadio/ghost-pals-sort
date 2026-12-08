@@ -2,6 +2,7 @@ using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Tests.Support;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Logic.Model;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -91,7 +92,7 @@ namespace GhostPalsSort.App.Tests
         {
             m_NoMoves.Publish(new NoMovesMessage());
 
-            m_LevelStarted.Publish(new LevelStartedMessage(0));
+            m_LevelStarted.Publish(new LevelStartedMessage(0, LevelDifficulty.Normal));
             m_System.Tick(k_GraceSeconds * 2f);
 
             Assert.That(m_Failed.Published, Is.Empty);

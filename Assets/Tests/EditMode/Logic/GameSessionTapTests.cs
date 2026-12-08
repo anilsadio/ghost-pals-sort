@@ -127,7 +127,7 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Tap_SecondMove_DoesNotRepeatBoosterState()
+        public void Tap_SecondMove_ReportsTheNewUndoCount()
         {
             Start("T4:RGB|T4:|T4:|T4:");
             Taps(0, 1);
@@ -135,7 +135,7 @@ namespace GhostPalsSort.Logic.Tests
 
             Taps(0, 2);
 
-            m_Sink.AssertSequence(EventKind.GroupLifted, EventKind.PalsMoved);
+            m_Sink.AssertSequence(EventKind.GroupLifted, EventKind.PalsMoved, EventKind.BoosterStateChanged);
         }
     }
 }

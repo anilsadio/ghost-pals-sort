@@ -63,7 +63,7 @@ namespace GhostPalsSort.App.Tests
         [Test]
         public void OnLevelStarted_PublishesTheMessage()
         {
-            LevelStartedMessage message = new LevelStartedMessage(3);
+            LevelStartedMessage message = new LevelStartedMessage(3, LevelDifficulty.Hard);
 
             m_Sink.OnLevelStarted(message);
 
@@ -163,7 +163,7 @@ namespace GhostPalsSort.App.Tests
         [Test]
         public void OnBoosterStateChanged_PublishesTheMessage()
         {
-            BoosterStateChangedMessage message = new BoosterStateChangedMessage(true, false);
+            BoosterStateChangedMessage message = new BoosterStateChangedMessage(true, 2, 0);
 
             m_Sink.OnBoosterStateChanged(message);
 

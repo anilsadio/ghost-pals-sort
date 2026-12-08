@@ -46,7 +46,7 @@ namespace GhostPalsSort.Logic.Session
             m_Moves.Reset();
             IsFinished = false;
 
-            m_Sink.OnLevelStarted(new LevelStartedMessage(levelIndex));
+            m_Sink.OnLevelStarted(new LevelStartedMessage(levelIndex, level.Difficulty));
             AfterBoardChanged();
         }
 
@@ -154,7 +154,8 @@ namespace GhostPalsSort.Logic.Session
         {
             if (m_Booster.Refresh(m_History.Count))
             {
-                m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(m_Booster.CanUndo, m_Booster.CanExtraTube, m_Booster.Unlocked));
+                m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(
+                    m_Booster.Unlocked, m_Booster.UndoCount, m_Booster.ExtraTubesLeft));
             }
         }
 

@@ -1,6 +1,7 @@
 using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Tests.Support;
 using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
 using NUnit.Framework;
 
@@ -67,7 +68,7 @@ namespace GhostPalsSort.App.Tests
             m_LevelWon.Publish(new LevelWonMessage(0));
             m_WinPresentationDone.Publish(new WinPresentationDoneMessage());
 
-            m_LevelStarted.Publish(new LevelStartedMessage(1));
+            m_LevelStarted.Publish(new LevelStartedMessage(1, LevelDifficulty.Normal));
 
             Assert.That(m_Gate.Reasons, Is.EqualTo(InputBlockReason.Refit));
         }

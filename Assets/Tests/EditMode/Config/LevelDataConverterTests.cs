@@ -66,6 +66,22 @@ namespace GhostPalsSort.Config.Tests
         }
 
         [Test]
+        public void Convert_Difficulty_IsMapped()
+        {
+            m_Serialized.FindProperty("m_Difficulty").enumValueIndex = (int)LevelDifficulty.Hard;
+
+            LevelData level = Convert();
+
+            Assert.That(level.Difficulty, Is.EqualTo(LevelDifficulty.Hard));
+        }
+
+        [Test]
+        public void Convert_DifficultyUnset_IsNormal()
+        {
+            Assert.That(Convert().Difficulty, Is.EqualTo(LevelDifficulty.Normal));
+        }
+
+        [Test]
         public void Convert_LevelId_IsMapped()
         {
             m_Serialized.FindProperty("m_Id").stringValue = "lvl";

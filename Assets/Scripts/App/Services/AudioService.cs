@@ -10,20 +10,22 @@ namespace GhostPalsSort.App.Services
     public sealed class AudioService : IAudioService, IDisposable
     {
         private readonly AudioConfig m_Config;
+        private readonly IGameSettings m_Settings;
         private readonly AudioSource[] m_Sources;
         private GameObject m_Root;
         private int m_NextSource;
 
-        public AudioService(AudioConfig config)
+        public AudioService(AudioConfig config, IGameSettings settings)
         {
             m_Config = config;
+            m_Settings = settings;
             m_Sources = new AudioSource[config.SourcePoolSize];
             CreateSources();
         }
 
         public void Play(SfxId id)
         {
-            if (!m_Config.TryGet(id, out AudioConfig.SfxEntry entry))
+            if (!m_Settings.SoundOn || !m_Config.TryGet(id, out AudioConfig.SfxEntry entry))
             {
                 return;
             }

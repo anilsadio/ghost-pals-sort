@@ -9,6 +9,7 @@ namespace GhostPalsSort.Logic.Model
         float ExtraTubeSpotX,
         float ExtraTubeSpotY)
     {
+        public LevelDifficulty Difficulty { get; init; } = LevelDifficulty.Normal;
         public IReadOnlyList<ShelfData> Shelves { get; init; } = System.Array.Empty<ShelfData>();
     }
 }

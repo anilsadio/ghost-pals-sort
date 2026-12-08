@@ -34,9 +34,10 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterInstance(Require(m_LevelSequence, nameof(m_LevelSequence)));
 
             builder.Register<PlayerPrefsSaveService>(Lifetime.Singleton).As<ISaveService>();
+            builder.Register<PlayerPrefsGameSettings>(Lifetime.Singleton).As<IGameSettings>();
             builder.Register<AudioService>(Lifetime.Singleton).As<IAudioService>();
             builder.Register<IHapticsService>(
-                _ => new ConfiguredHapticsService(CreatePlatformHaptics(), m_HapticsConfig),
+                resolver => new ConfiguredHapticsService(CreatePlatformHaptics(), m_HapticsConfig, resolver.Resolve<IGameSettings>()),
                 Lifetime.Singleton);
 
             builder.RegisterEntryPoint<TweenBootstrap>();

@@ -86,11 +86,19 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Refresh_HistoryGrowsButStaysNonEmpty_ReportsUnchanged()
+        public void Refresh_HistoryGrowsButStaysNonEmpty_ReportsChangedForTheCount()
         {
             m_State.Refresh(1);
 
-            Assert.That(m_State.Refresh(5), Is.False);
+            Assert.That((m_State.Refresh(5), m_State.UndoCount), Is.EqualTo((true, 5)));
+        }
+
+        [Test]
+        public void Refresh_SameHistoryCount_ReportsUnchanged()
+        {
+            m_State.Refresh(1);
+
+            Assert.That(m_State.Refresh(1), Is.False);
         }
 
         [Test]

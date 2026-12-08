@@ -29,6 +29,7 @@ namespace GhostPalsSort.Config.Levels
                 definition.ExtraTubeSpot.x,
                 definition.ExtraTubeSpot.y)
             {
+                Difficulty = definition.Difficulty,
                 Shelves = ConvertShelves(definition.Shelves)
             };
         }

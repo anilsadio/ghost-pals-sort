@@ -39,6 +39,17 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
+        public void Block_SettingsReason_BlocksUntilUnblocked()
+        {
+            m_Gate.Block(InputBlockReason.Settings);
+            bool blockedWhileOpen = m_Gate.IsBlocked;
+
+            m_Gate.Unblock(InputBlockReason.Settings);
+
+            Assert.That((blockedWhileOpen, m_Gate.IsBlocked), Is.EqualTo((true, false)));
+        }
+
+        [Test]
         public void Unblock_OneOfTwoReasons_StaysBlocked()
         {
             m_Gate.Block(InputBlockReason.Popup);

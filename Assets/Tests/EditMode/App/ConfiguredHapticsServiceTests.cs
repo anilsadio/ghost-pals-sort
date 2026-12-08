@@ -13,6 +13,7 @@ namespace GhostPalsSort.App.Tests
     {
         private HapticsConfig m_Config;
         private FakeHapticsService m_Inner;
+        private FakeGameSettings m_Settings;
         private ConfiguredHapticsService m_Service;
 
         [SetUp]
@@ -20,7 +21,8 @@ namespace GhostPalsSort.App.Tests
         {
             m_Config = ScriptableObject.CreateInstance<HapticsConfig>();
             m_Inner = new FakeHapticsService();
-            m_Service = new ConfiguredHapticsService(m_Inner, m_Config);
+            m_Settings = new FakeGameSettings();
+            m_Service = new ConfiguredHapticsService(m_Inner, m_Config, m_Settings);
         }
 
         [TearDown]
@@ -43,6 +45,28 @@ namespace GhostPalsSort.App.Tests
         public void Impact_WhenDisabled_ForwardsNothing()
         {
             SetEnabled(false);
+
+            m_Service.Impact(HapticLevel.Heavy);
+
+            Assert.That(m_Inner.Impacts, Is.Empty);
+        }
+
+        [Test]
+        public void Impact_WhenSettingOff_ForwardsNothing()
+        {
+            SetEnabled(true);
+            m_Settings.SetHapticsOn(false);
+
+            m_Service.Impact(HapticLevel.Heavy);
+
+            Assert.That(m_Inner.Impacts, Is.Empty);
+        }
+
+        [Test]
+        public void Impact_WhenConfigOffAndSettingOn_ForwardsNothing()
+        {
+            SetEnabled(false);
+            m_Settings.SetHapticsOn(true);
 
             m_Service.Impact(HapticLevel.Heavy);
 
