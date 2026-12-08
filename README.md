@@ -212,7 +212,7 @@ The Mystery Pal look is a hand-written URP shader, **`GhostPalsSort/ToonGhost`**
 - **Inventory Editor** (*GhostPalsSort → Inventory Editor*): view and set booster stock.
 - **SRDebugger tabs** (editor and development builds, bottom-left triple tap): go to any level, complete or fail it,
   change the inventory. In the editor, **C** wins and **F** fails the level.
-- **Build** (*GhostPalsSort → Build*): one-click iOS / Android release builds.
+- **Build** (*GhostPalsSort → Build*): one-click iOS / Android release builds with fixed size and compression settings (see [Running, building, testing](#running-building-testing)).
 
 ---
 
@@ -226,6 +226,20 @@ The Mystery Pal look is a hand-written URP shader, **`GhostPalsSort/ToonGhost`**
    <Unity> -batchmode -quit -projectPath . -executeMethod GhostPalsSort.Editor.Build.PlayerBuilder.BuildIosXcodeProject
    <Unity> -batchmode -quit -projectPath . -executeMethod GhostPalsSort.Editor.Build.PlayerBuilder.BuildAndroidApk
    ```
+
+   **What a build does** (`Editor/Build/PlayerBuilder.cs`, the same settings for every build):
+
+   | Step | Setting |
+   |---|---|
+   | Scenes | The enabled scenes from Build Settings, `Boot` first |
+   | Scripting | IL2CPP, code generation *Optimize Size*, C++ compiler *Release* |
+   | Size | Managed stripping *Low* (VContainer builds objects through reflection), engine code stripping on |
+   | Compression | Player data LZ4HC; textures ASTC (iOS default in Player Settings, Android set by the builder); sprites packed in ASTC atlases |
+   | iOS | `IosRefreshRatePostprocessor` adds `CADisableMinimumFrameDurationOnPhone`, so ProMotion iPhones run at 120 Hz; automatic signing; version from Player Settings (1.0.0) |
+   | Android | ARM64 APK, named with the version |
+   | Runtime | `DisplayFrameRate` targets the display's refresh rate at boot; DOTween capacity pre-sized |
+
+   The result is logged with the build time and errors; the Xcode project in `Builds/iOS` is then archived and signed in Xcode.
 
 3. **Tests:** *Window → General → Test Runner → EditMode → Run All*, or
    `<Unity> -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml`.

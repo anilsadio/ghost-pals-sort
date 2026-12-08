@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.60 (2026-12-08):** `Canvas_Debug` and `DebugLevelNav` removed from `Game.unity` and the Game scope; `LevelDebugOptions` (SRDebugger) and the editor C / F keys remain the debug level navigation; `StripDebugCanvas` goes too. `PlayerBuilder` sets Android textures to ASTC (iOS default ASTC in Player Settings) next to the LZ4HC build compression.
+
 > **v1.59 (2026-12-08):** Onboarding chain, level rewards, roster loop (§8.23).
 
 > **v1.58 (2026-12-08):** `PalCatalog.ColorVisual.LabelSprite` (one 256 px sprite per color in `Art/Tubes/Labels/`, packed in `BoardAtlas`, one page) replaces tinting `Label_White` with `DisplayTint`; `ColorLabelVisual.Show(Sprite)` swaps the sprite and draws it white (alpha only for fades). Same shared atlas material, so no extra draw calls. `DisplayTint` stays for the level editor swatches. README: Shaders section (ToonGhost) and a Level Editor screenshot.
@@ -381,7 +383,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 
 ### 7.4 DI (VContainer)
 - **Root:** Config SO instances (`MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig`, `LevelSequence`; each consumer injects only the config it needs: `FailTimerSystem` / `BoardFitter` / `PopupPresenter` (v1.12; was `LevelCompletePopup`) → `FlowConfig`, `InputView` → `InputConfig`, `BoardView` / `BoardSpawner` / `PalMotionDirector` / the view settings → `MotionConfig`), `ISaveService`, `IAudioService`, `IHapticsService` *(v1.9: `ConfiguredHapticsService` wrapping `IosHapticsService` / `NullHapticsService`)*, `TweenBootstrap` and `BootLoader` (entry points), *(v1.10)* `IGameSettings` and the Boot scene's `LoadingScreenView` (component in hierarchy).
-- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelSequenceCatalog` (`ILevelCatalog`), `LevelProgressService`, `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, else `NoLevelStartOverride`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `PopupInputBlocker`, `FailTimerSystem` and `SfxHapticsReactor` (entry points; all subscribe in `Initialize()`), MessagePipe brokers, and scene components (`BoardView`, `BoardFitter`, `ScreenWatcher`, `InputView`, `HudView`, and `DebugLevelNav` in the editor and development builds). *(v1.12)* The three popups are no longer scene components: the serialized `PopupCatalog` (instance), `PopupRoot` (component in hierarchy), `PopupService` (`IPopupService`) and `PopupPresenter` (entry point) replace them (§8.20).
+- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelSequenceCatalog` (`ILevelCatalog`), `LevelProgressService`, `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, else `NoLevelStartOverride`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `PopupInputBlocker`, `FailTimerSystem` and `SfxHapticsReactor` (entry points; all subscribe in `Initialize()`), MessagePipe brokers, and scene components (`BoardView`, `BoardFitter`, `ScreenWatcher`, `InputView`, `HudView`). *(v1.12)* The three popups are no longer scene components: the serialized `PopupCatalog` (instance), `PopupRoot` (component in hierarchy), `PopupService` (`IPopupService`) and `PopupPresenter` (entry point) replace them (§8.20).
 - Constructor injection for plain C#; `[Inject] Construct(...)` for MonoBehaviours.
 
 ### 7.5 State Machines
@@ -610,7 +612,7 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 #### 8.18.1 Bug fixes
 - `FlowConfig.FailGraceSeconds`: `[Min(0f)]` stays; `FailTimer` accepts 0 (elapses on the first tick) instead of throwing.
 - Restart after a win replays the won level: the save still gets the next index when the win presentation ends (as before), but the in-memory current level only advances on Next (§8.18.4).
-- `DebugLevelNav` always compiles; in non-development players it deactivates its root in `Awake` (no Missing Script in release).
+- *(v1.60: `DebugLevelNav` removed.)*
 - Land haptic reads `HapticsConfig.Land` (`PalLandFeedback`, §8.18.2).
 - Level editor: changing a tube's kind keeps the giver queue (no truncation); `SelectionPanel` edits go through `LevelEditCommands` only.
 - Solver move ordering asks the lock rule (`ILockRule.WouldLockWith(tube, color, count, board)`) instead of re-implementing it (fixes bound-color and hidden-Pal mismatches in `WouldFillUniform`).
@@ -714,14 +716,14 @@ Implements GDD v1.7. Game rules do not change.
 - **SettingsPopup** (Presentation/Ui, on `Canvas_Popups` above the end screens): `PopupView` show/hide, dim backdrop button (tap outside closes), `Cancel` close button, Sound and Haptics buttons whose sprite follows `IGameSettings`; blocks input through `IInputGate` while open; closes on `LevelStartedMessage`, `LevelWonMessage`, `LevelFailedMessage`.
 - **End screens:** `LevelCompletePopup` / `NoMovesPopup` prefabs rebuilt to the reference: full-screen gradient backdrop (`Popups/Backdrop.png`, generated purple gradient), title art, ghost art, Continue/Retry buttons. Win: the flare `Image` rotates slowly (DOTween, `SetLoops(-1)`, killed on hide) and the ghost bobs; fail: the ghost sways. All tweens start on show and are killed on hide/destroy. Show keeps `FlowConfig.PopupDelay`.
 - **LoadingScreenView** (Presentation/Ui, Boot scene, own overlay canvas, sort order above everything): full-screen `Image` with `AspectRatioFitter` (EnvelopeParent) showing `LoadingScreen.png`; fades out (0.3 s) on the first `LevelStartedMessage` after the Game scene is up (Boot's `BootLoader` can also hide it after the additive load completes; pick the path that needs no cross-scope message and document it), then disables its canvas.
-- **DebugLevelNav:** Backward/Forward sprites.
+- *(v1.60: no DebugLevelNav.)*
 - **Board fit:** update `BoardLayoutConfig` top/bottom reserved HUD heights so tubes never sit under the badge or the booster row; editor phone frame follows automatically.
 
 #### 8.19.3a As built (v1.10)
 - **Import:** every PNG under `Art/UI` is Sprite (2D and UI), single, Full Rect mesh, no mipmaps, alpha is transparency, clamp, Max Size 1024 (Loading 2048; `Popups/Flare` 512: a soft gradient, and at 1024 the atlas spilled onto a third page), Compressed normal quality (ASTC 6x6 on iOS). `AppIcon.png` is a Default texture, uncompressed, 1024.
 - **UIAtlas:** `Assets/Art/Atlases/UIAtlas.spriteatlasv2` packs the four folders (Hud, Boosters, Settings, Popups): 2 pages of 2048 (HUD + settings art share a page; the big popup art fills the second), padding 4, tight packing and rotation off. Loading is not packed.
 - **Font:** `Assets/Art/Fonts/Fredoka-SemiBold SDF.asset` (SDFAA, 90 pt sampling, padding 9, 1024² atlas) pre-filled with printable ASCII and then switched to **Static**, so play mode never rewrites the asset; `LiberationSans SDF` is the fallback for anything else. Every new UI label uses it.
-- **Canvases:** `Canvas_Hud`, `Canvas_Popups` and `Canvas_Debug` scale with width (`CanvasScaler` 1080×1920, match = 0), so the HUD keeps the reference proportions (percent of screen width) on every phone; vertical offsets are canvas units inside the `SafeArea` root.
+- **Canvases:** `Canvas_Hud` and `Canvas_Popups` scale with width (`CanvasScaler` 1080×1920, match = 0), so the HUD keeps the reference proportions (percent of screen width) on every phone; vertical offsets are canvas units inside the `SafeArea` root.
 - **Shared art scale:** each group of sprites is drawn at one canvas-units-per-pixel factor so the art keeps its authored relative sizes: level badges 0.595 (the SuperHard red frame is 38% of the width), boosters 0.705 (button body 17.5%), settings gear 0.515 (13%), settings panel 1.083 (~80%), end-screen art 0.47 of the **source** PNG size (the importer caps some at 1024, so sizes come from the source, not `sprite.rect`), Continue/Retry 0.705 (40%).
 - **HUD layout (SafeArea, canvas units):** badge plate centre 140 below the top (v1.16; was 232); gear centre (-130, -91) from the top-right. Boosters sit in `BoosterRow` (bottom-centre, anchor x 50.5%, 175 above the bottom (v1.16; was 280), `HorizontalLayoutGroup` MiddleCenter, size control and force expand off, spacing 0): Extra, Undo, Reset are equal 253.8-wide slots, so with all three active their body centres land at 27% / 50.5% / 74% as in the reference. Each button's `Art` child (`Image`, the button's target graphic) pivots on the button body, not the sprite centre, so the count circle and the "Reset" tag hang outside the slot centre like the reference. Count labels (Fredoka 50, `#2B1645`) are children of `Art`, anchored on the baked circle (sprite point 250, 221 of 309×282). On locked levels (1–4) `HudView` deactivates Extra and Undo, the layout drops them and Reset centres by itself.
 - **Win flow:** `HudView` makes the gear non-interactable from `LevelWonMessage` until the next `LevelStartedMessage`, and `SettingsPopup` closes on `LevelWonMessage`, so Settings never covers the win presentation or the Level Complete popup.
@@ -847,8 +849,8 @@ Before v1.14 every `TubeView` instance carried all optional parts as children (C
 
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
-- **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (*v1.12:* `PopupRoot`; popups are created here on first show and drawn in stack order; a closed popup is inactive and the `Canvas` is disabled while nothing is on screen), `Canvas_Debug` (dev builds only, sort 20). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
-- **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (prefabs rebuilt; v1.12: `Popup` subclasses with buttons only, created by `PopupService`), `Popup` base (show / hide tweens + `UiIdleMotion` list; v1.19 merged the former `PopupView` into it), `LoadingScreenView` (Boot), `DebugLevelNav`, `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
+- **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (*v1.12:* `PopupRoot`; popups are created here on first show and drawn in stack order; a closed popup is inactive and the `Canvas` is disabled while nothing is on screen). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
+- **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (prefabs rebuilt; v1.12: `Popup` subclasses with buttons only, created by `PopupService`), `Popup` base (show / hide tweens + `UiIdleMotion` list; v1.19 merged the former `PopupView` into it), `LoadingScreenView` (Boot), `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
 - **Binding:** Views subscribe to messages (`BoosterStateChanged` → button interactable + count labels via `SetText("{0}", n)`, `"99+"` above 99, labels hidden when not interactable; `LevelStarted` → badge sprite + `SetText("Level {0}", n)`; no allocations).
 - **Transitions:** DOTween scale + fade on the popup root (show and, v1.10, hide); buttons punch-scale on press; end-screen idle motions loop while shown.
 - Safe area: `SafeAreaFitter` on HUD roots; `Screen.safeArea` divided by the root canvas `pixelRect` size (v1.13).
@@ -875,7 +877,6 @@ InputView
 Canvas_Hud (HudView, ScreenWatcher)
   └─ SafeArea (SafeAreaFitter): LevelBadge (LevelBadgeView), SettingsButton, BoosterRow (HorizontalLayoutGroup: ExtraButton, UndoButton, RestartButton)
 Canvas_Popups (PopupRoot; v1.12: popups are created here on first show, see §8.20)
-Canvas_Debug (DebugLevelNav) [dev]
 ```
 **Prefabs:** PalView, TubeView, TubeParts/ (CoverPart, GiverPart, ColorLabelPart, CapPart, ReserveBadgePart; v1.14), ShelfView (v1.4), PalTrail (v1.17), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, SettingsPopup (v1.10).
 **Setup checklist:** both scenes in Build Settings (Boot = 0); Layers `Pal`, `SelectedPal`; the URP renderer has a Render Objects (outline) feature on `SelectedPal`; camera culling includes both.
@@ -941,7 +942,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 - **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework. *(v1.9)* Shared fakes live in `GhostPalsSort.Tests.Support`; App tests drive systems through a hand-written synchronous `MessageChannel<T>` (publisher + subscriber) instead of a MessagePipe container, and test the fail timer through `Tick(float)`.
 - **Running PlayMode tests:** the editor's play-mode start scene is Boot (`PlayModeStartSceneSetter`), which would replace the test runner's init scene. Run PlayMode tests via *GhostPalsSort → Run PlayMode Tests* (`Assets/Tests/Tooling/Editor/TestResultsFileWriter.cs`): it clears the start scene for the run, restores it afterwards and writes a summary to `Temp/test-results.txt`.
 - **Selection outline:** URP Render Objects feature "SelectedOutline" on `URP_Renderer` draws the `SelectedPal` layer with `Outline.mat` (`GhostPalsSort/Outline`, inverted hull). Selection sparkle: `SelectionFxView` + one scene ParticleSystem.
-- **Release builds:** `Editor/Build/StripDebugCanvas` removes `Canvas_Debug` from non-development builds.
+- **Release builds:** `Editor/Build/PlayerBuilder` (IL2CPP, size-optimised, managed stripping Low, engine code stripping, LZ4HC player data, ASTC textures). *(v1.60: `StripDebugCanvas` removed with the debug canvas.)*
 
 ## 15. Design Patterns Summary
 | System | Pattern | Why |
@@ -1043,7 +1044,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `TubeHitTester` | Presentation | Point → tube id |
 | `BoardLayout`, `BoardFitter` | Presentation | Fit math + animated refit |
 | `InputView` | Presentation | Owns GameControls, forwards taps |
-| `HudView`, `DebugLevelNav`, `SafeAreaFitter` | Presentation | UI |
+| `HudView`, `SafeAreaFitter` | Presentation | UI |
 | `Popup`, `PopupInfo`, `PopupCatalog`, `IPopupService`, `PopupService`, `PopupRoot`, `PopupPresenter`, `LevelCompletePopup`, `NoMovesPopup` | Presentation | (v1.12) Popup system: catalog prefabs created on first show, stacked; presenter opens them from flow messages |
 | `LevelBadgeView`, `LevelBadgeStyle` | Presentation | (v1.10) Tier badge sprite, plate-pivoted label, punch |
 | `SettingsPopup` | Presentation | (v1.10) Sound / haptics switches, blocks input while open (v1.12: a `Popup`, opened through `IPopupService`) |
