@@ -11,7 +11,7 @@ A portrait 3D sort puzzle for iOS and Android, built in **Unity 6000.3.16f1 (URP
 same-colored Ghost Pals, tap another to send them flying over, and lock every color in its own tube. Mystery Pals,
 covered tubes, Pal Givers and color-bound tubes arrive one by one, each introduced with an unlock popup.
 
-Every game rule is plain, engine-free C# covered by **1,575 EditMode tests** (plus PlayMode smoke tests); Unity only
+Every game rule is plain, engine-free C# covered by **1,590 EditMode tests** (plus PlayMode smoke tests); Unity only
 mirrors the board, animates toward it and forwards taps.
 
 ---
@@ -38,9 +38,10 @@ mirrors the board, animates toward it and forwards taps.
 |---|---|
 | Timeline | 28 November – 8 December 2026 |
 | History | 200+ small Conventional Commits on `development` |
-| Content | 29 hand-authored levels, difficulty tiers (Normal / Hard / Super Hard), 4 obstacles, 2 boosters, tutorial for levels 1–2 |
-| Tests | 1,575 EditMode tests in six assemblies, all green; PlayMode smoke tests for the core loop, rapid taps, settings and tube parts |
-| Level quality | Every level is checked by a static validator and a solver (solvable, move count, explored states) |
+| Content | A 100-level roster, difficulty tiers (Normal / Hard / Super Hard), 4 obstacles, 2 boosters, tutorial for levels 1–2 |
+| Tests | 1,590 EditMode tests in six assemblies, all green; PlayMode smoke tests for the core loop, rapid taps, settings and tube parts |
+| Level quality | All 100 levels pass a static validator and are proven solvable by a solver; see the generated [level report](docs/LEVELS.md) with its difficulty curve |
+| CI | GitHub Actions runs the EditMode suite on every push and pull request to `development` and `main` |
 | Way of working | AI-assisted with Saidoo (below): I made the decisions and approved every commit |
 
 ---
@@ -147,7 +148,7 @@ The full picture, with the tap sequence, the level state machine and "how to add
 
 ## Performance and rendering
 
-- **Zero allocations on hot paths:** pre-sized buffers, indexed loops, `readonly struct` messages, a `ulong` subset-sum
+- **Zero allocations on hot paths, proven by tests:** `Is.Not.AllocatingGCMemory()` tests cover a tap, a lift + move, the target check, the any-move search and the lock check. Pre-sized buffers, indexed loops, `readonly struct` messages, a `ulong` subset-sum
   for the lock check; no LINQ in gameplay code.
 - **No runtime instantiation:** every visual is pooled and pre-warmed.
 - **SRP Batcher friendly:** one shared material per Pal color (normal + dimmed), no `MaterialPropertyBlock`; the
@@ -160,9 +161,11 @@ The full picture, with the tap sequence, the level state machine and "how to add
 
 ## Testing
 
-- **1,575 EditMode tests**: rules and session scenarios built with a shared `LevelDataFactory`, presenters and
+- **1,590 EditMode tests**: rules and session scenarios built with a shared `LevelDataFactory`, presenters and
   directors against fakes, level catalog checks (every roster level validates), solver and validator suites, editor
   tool helpers.
+- **Readable boards in tests:** `LevelDataFactory.FromRows(4, "RRB", "GG", "")` builds a level, one string per tube from the bottom up (`?` makes the next Pal a Mystery).
+- **Zero-allocation tests** for the hot logic paths.
 - **PlayMode smoke tests** run the real scenes: the core loop, rapid tapping, the settings popup and tube parts.
 - Persisted enums are append-only and covered by tests, so saved data and level assets never shift meaning.
 
@@ -173,6 +176,7 @@ The full picture, with the tap sequence, the level state machine and "how to add
 - **Level Editor** (*GhostPalsSort → Level Editor*): drag tubes and shelves on a canvas, paint Pals and obstacles,
   undo per edit, live validation, run the solver (solvable / moves / explored states), pick the difficulty tier and
   **Play Level** straight from the window.
+- **Level Report** (*GhostPalsSort → Levels → Write Level Report*): validates and solves every roster level and writes [`docs/LEVELS.md`](docs/LEVELS.md): a difficulty curve (solver explored states and shortest solution per level) and a per-level table.
 - **Inventory Editor** (*GhostPalsSort → Inventory Editor*): view and set booster stock.
 - **SRDebugger tabs** (editor and development builds, bottom-left triple tap): go to any level, complete or fail it,
   change the inventory. In the editor, **C** wins and **F** fails the level.
@@ -201,5 +205,7 @@ Stack: VContainer, MessagePipe, UniTask, DOTween, TextMeshPro, New Input System,
 ## Further reading
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): layers, tap flow, level state machine, composed tubes, how to add an obstacle.
+- [`README.pdf`](README.pdf): this page as a printable PDF.
+- [`docs/LEVELS.md`](docs/LEVELS.md): generated level report and difficulty curve.
 - [`docs/GDD.md`](docs/GDD.md): game design document with its version history.
 - [`docs/TDD.md`](docs/TDD.md): technical design document with its version history.
