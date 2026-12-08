@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.28
+**Version:** 1.29
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -62,6 +62,8 @@
 > **v1.27 (2026-12-08):** Per-color Pal faces (§8.23). The 11 artist FBXs share `Ghost.fbx`'s body, rig, weights and clips; only the 192 face vertices differ. They live in `Art/Pals/Source/` as import-only sources (no animation, materials or avatar); the editor tool `PalFaceMeshBuilder` (menu `GhostPalsSort/Art/Build Pal Face Meshes`) writes `Art/Pals/Faces/PalFace_<Color>.asset`: submeshes ordered body 0 / eyes 1 (three files had them swapped), body wound outward, vertices aligned to `Ghost.fbx`'s body and bindposes so the shared prefab rig drives every face. `PalCatalog.ColorVisual` gains `Mesh` and an optional `EyesMaterial` (new `Pal_EyesLight` on Black, Purple, Brown); the catalog gains `NeutralMesh` (`Ghost.fbx`). `PalMaterialSets` exposes `GetMesh(color)` / `NeutralMesh`; `PalLook` assigns `SkinnedMeshRenderer.sharedMesh` only when it changes (Hidden → neutral, Revealing/Revealed → the color's face, `Clear` → neutral). Body colors move to the artist's (sRGB of the FBX diffuse; dimmed = `0.55 × lerp(c, max(c), 0.4)`, the rule of every existing dimmed material). `PalColor.Brown = 11` appended and added to `PalColors.Playable`. One prefab, Animator and clip set; draw calls unchanged (2 per Pal); 11 meshes ≈ 25 KB each.
 >
 > **v1.28 (2026-12-08):** Per-color face fix. The artist's bodies are `Ghost.fbx`'s body turned half a turn about the vertical axis (x and z negated), not mirrored in depth: each vertex's skin weights already name the bone on the side the turn brings it to. A depth mirror tied the left arm and tail vertices to the right bones and spiked the clips. `PalFaceMeshBuilder` now turns a back-facing source with `PalFaceMeshMath.RotateHalfTurn` (winding and tangent handedness kept). After every body vertex sits on Ghost's vertex, its dominant bone matches Ghost's (197 of 197 on all 11 faces). The tool unloads each mesh it rewrites, because an in-place rewrite left stale skinning data in the editor and the body stopped rendering until a restart.
+>
+> **v1.29 (2026-12-08):** SRDebugger (StompyRobot, `Assets/Plugins/StompyRobot`, its own asmdefs dropped by `DISABLE_SRDEBUGGER`) is the in-game debug panel. Its trigger is a triple tap in the bottom-left corner, shown in the editor and development builds only (`TriggerEnableModes.DevelopmentBuildsOnly`), and it opens on the Options tab. `App/Flow/LevelDebugOptions` (an entry point under `UNITY_EDITOR || DEVELOPMENT_BUILD`, App references `StompyRobot.SRDebugger`) is listed as an option container while the game scope lives. Its Level group holds a Target Level field (1-based, clamped to the sequence, follows `LevelStartedMessage`), a read-only Current Level, and Go To Target Level / Complete Level / Fail Level buttons. All three go through `ILevelDebugNavigation` (`Load`, `ForceWin`, `ForceFail`), the same path as the C / F keys.
 
 ---
 
