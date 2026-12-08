@@ -1,0 +1,16 @@
+{
+    "name": "GhostPalsSort.Config",
+    "rootNamespace": "GhostPalsSort.Config",
+    "references": [
+        "GhostPalsSort.Logic"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

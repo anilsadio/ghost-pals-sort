@@ -1,0 +1,23 @@
+{
+    "name": "GhostPalsSort.App",
+    "rootNamespace": "GhostPalsSort.App",
+    "references": [
+        "GhostPalsSort.Logic",
+        "GhostPalsSort.Config",
+        "GhostPalsSort.Presentation",
+        "VContainer",
+        "MessagePipe",
+        "MessagePipe.VContainer",
+        "UniTask",
+        "StompyRobot.SRDebugger"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

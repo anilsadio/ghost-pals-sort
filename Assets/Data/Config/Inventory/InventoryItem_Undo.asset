@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79b4181d9fb494a0e843eb415b42e99b, type: 3}
+  m_Name: InventoryItem_Undo
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Inventory.InventoryItemInfo
+  m_Type: 0
+  m_DisplayName: Undo
+  m_Icon: {fileID: 21300000, guid: 1884d96e5000c4d399a2c8e66b573e87, type: 3}
+  m_StartAmount: 5
