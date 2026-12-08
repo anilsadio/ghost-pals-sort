@@ -46,6 +46,18 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
+> **v1.29 (2026-12-08):** New Item Unlocked popup. When a level that introduces an obstacle starts for the first time, a popup shows before play: the "New Item Unlocked" title art at the top, the obstacle's picture in the middle with its name under it, and "Tap to continue" at the bottom instead of a button (tap anywhere closes it). It reuses the Level Completed popup's layout. The board does not take input while it is open. Each obstacle's popup shows once per player (saved). A milestone config lists the obstacle, its level, its picture and its name: Mystery Pal (level 5, the hidden Pal picture), Color Tube (level 8, the label art tinted red), Covered Tube (level 11, the covered tube art), Pal Giver (level 14, the giver arch art).
+
+> **v1.28 (2026-12-08):** A completed tube's Pals stay where they are and fall asleep (dim) in place; they no longer sink, so the tube looks full right up to its cap.
+
+> **v1.27 (2026-12-08):** The Pal Giver arch is larger (about 22% wider and taller), so the Pal inside has room.
+
+> **v1.26 (2026-12-08):** The Pal Giver's remaining count sits inside the arch's top plate, sized to fit it, in Fredoka.
+
+> **v1.25 (2026-12-08):** Selection feedback. Every lifted Pal of the group gets its own sparkles (was one burst at the group's middle). The stray yellow arc across a selected Pal's chest is gone. A selected Pal gets a dark outer outline like the Mystery Pal's (was a thin yellow one).
+
+> **v1.24 (2026-12-08):** Color labels sit like a collar. On a Color tube the label's ribbon wraps the middle of the gold base and the tag hangs in front of the base, below it. On a covered tube the ribbon is as wide as the cloth and centered, so it wraps the tube with no glass showing at its sides. Labels stay still: the old glow that pulsed behind a Color tube's label while its color was inside, and the dimmed label otherwise, are gone. The loading screen uses the new GhostPal Sort art (moon, witch-hat ghost logo, "Loading...").
+
 > **v1.23 (2026-12-08):** Shelves stretch. The level designer sets each shelf's width, from its natural width (the narrowest) up to 4 times that; the shelf's rounded ends keep their shape and only the middle stretches. In the level editor a new shelf appears at the top right of the board, in the empty HUD band, so it is easy to grab and drag.
 
 > **v1.22 (2026-12-08):** A color may fill several tubes (5.2, 5.5). A tube full of one color locks at once if the rest of that color can still be placed: the Pals of that color not yet locked, minus this tube, add up exactly to the capacities of other open target tubes where the color may lock (or nothing is left). With 6 yellows and targets 4 and 6, a full 4-tube does not lock (the other 2 fit no tube) and stays usable. With 10 yellows, the 4-tube locks when it fills (the other 6 fit the 6-tube), and the 6-tube locks when it fills. A color counts as done when its last Pal locks. Each color's total must be the sum of some target tubes' capacities, each tube used by one color only (10 = 4 + 6). A Pal Giver can show 1–6 ghosts (was 1–4).

@@ -25,8 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _OutlineWidth: 0.1
+    - _OutlineDepthPush: 0.15
+    - _OutlineWidth: 0.6
     m_Colors:
-    - _OutlineColor: {r: 1, g: 0.92, b: 0.54999995, a: 1}
+    - _OutlineColor: {r: 0.12999997, g: 0.06999998, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

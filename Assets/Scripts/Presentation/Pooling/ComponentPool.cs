@@ -2,28 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
-using UnityEngine.Pool;
 using Object = UnityEngine.Object;
 
 namespace GhostPalsSort.Presentation.Pooling
 {
+    // A stack of inactive instances of one prefab under a parent. Prewarm fills it once; Rent pops one (or, when the
+    // pool runs dry, creates one more with an editor warning and keeps it afterwards); Return deactivates and pushes it
+    // back. IPoolable components on an instance hear OnSpawn on Rent and OnDespawn on Return.
     public sealed class ComponentPool<T> : IDisposable where T : Component
     {
-#if UNITY_EDITOR
-        private const bool k_CollectionCheck = true;
-#else
-        private const bool k_CollectionCheck = false;
-#endif
-
         private readonly T m_Prefab;
         private readonly Transform m_Parent;
-        private readonly int m_MaxSize;
-        private readonly ObjectPool<T> m_Pool;
+        private readonly int m_PrewarmCount;
+        private readonly Stack<T> m_Available;
         private readonly Dictionary<T, IPoolable[]> m_Poolables;
-        private bool m_Prewarming;
+        private int m_ActiveCount;
         private bool m_Disposed;
 
-        public ComponentPool(T prefab, Transform parent, int prewarmCount, int maxSize)
+        public ComponentPool(T prefab, Transform parent, int prewarmCount)
         {
             if (prefab == null)
             {
@@ -35,46 +31,73 @@ namespace GhostPalsSort.Presentation.Pooling
                 throw new ArgumentOutOfRangeException(nameof(prewarmCount));
             }
 
-            if (maxSize < 1 || maxSize < prewarmCount)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maxSize));
-            }
-
             m_Prefab = prefab;
             m_Parent = parent;
-            m_MaxSize = maxSize;
-            m_Poolables = new Dictionary<T, IPoolable[]>(maxSize);
-            m_Pool = new ObjectPool<T>(CreateInstance, OnGet, OnRelease, OnDestroyInstance, k_CollectionCheck, Math.Max(1, prewarmCount), maxSize);
-            Prewarm(prewarmCount);
+            m_PrewarmCount = prewarmCount;
+            int capacity = Math.Max(1, prewarmCount);
+            m_Available = new Stack<T>(capacity);
+            m_Poolables = new Dictionary<T, IPoolable[]>(capacity);
         }
 
-        public int CountActive => m_Pool.CountActive;
+        public int CountActive => m_ActiveCount;
 
-        public int CountInactive => m_Pool.CountInactive;
+        public int CountInactive => m_Available.Count;
 
-        public T Get()
+        public void Prewarm()
+        {
+            while (m_Poolables.Count < m_PrewarmCount)
+            {
+                m_Available.Push(CreateInstance());
+            }
+        }
+
+        public T Rent()
         {
             if (m_Disposed)
             {
                 throw new ObjectDisposedException(nameof(ComponentPool<T>));
             }
 
-            if (m_Pool.CountInactive == 0)
+            T instance;
+            if (m_Available.Count > 0)
             {
-                WarnExhausted();
+                instance = m_Available.Pop();
+            }
+            else
+            {
+                LogExhausted();
+                instance = CreateInstance();
             }
 
-            return m_Pool.Get();
+            m_ActiveCount++;
+            instance.gameObject.SetActive(true);
+            IPoolable[] poolables = m_Poolables[instance];
+            for (int poolableIndex = 0; poolableIndex < poolables.Length; poolableIndex++)
+            {
+                poolables[poolableIndex].OnSpawn();
+            }
+
+            return instance;
         }
 
-        public void Release(T instance)
+        public void Return(T instance)
         {
-            if (instance == null)
+            if (instance == null || m_Disposed)
             {
-                throw new ArgumentNullException(nameof(instance));
+                return;
             }
 
-            m_Pool.Release(instance);
+            CheckNotReturned(instance);
+            IPoolable[] poolables = m_Poolables[instance];
+            for (int poolableIndex = 0; poolableIndex < poolables.Length; poolableIndex++)
+            {
+                poolables[poolableIndex].OnDespawn();
+            }
+
+            instance.gameObject.SetActive(false);
+            instance.transform.SetParent(m_Parent, false);
+            m_ActiveCount--;
+            m_Available.Push(instance);
         }
 
         public void Dispose()
@@ -85,80 +108,23 @@ namespace GhostPalsSort.Presentation.Pooling
             }
 
             m_Disposed = true;
-            m_Pool.Clear();
             foreach (KeyValuePair<T, IPoolable[]> entry in m_Poolables)
             {
                 DestroyGameObject(entry.Key);
             }
 
             m_Poolables.Clear();
+            m_Available.Clear();
+            m_ActiveCount = 0;
         }
 
-        private void Prewarm(int count)
-        {
-            if (count == 0)
-            {
-                return;
-            }
-
-            m_Prewarming = true;
-            var buffer = new T[count];
-            for (int instanceIndex = 0; instanceIndex < count; instanceIndex++)
-            {
-                buffer[instanceIndex] = m_Pool.Get();
-            }
-
-            for (int instanceIndex = 0; instanceIndex < count; instanceIndex++)
-            {
-                m_Pool.Release(buffer[instanceIndex]);
-            }
-
-            m_Prewarming = false;
-        }
-
+        // The only Instantiate: Prewarm, and Rent when the pool runs dry.
         private T CreateInstance()
         {
             T instance = Object.Instantiate(m_Prefab, m_Parent, false);
             instance.gameObject.SetActive(false);
             m_Poolables[instance] = instance.GetComponents<IPoolable>();
             return instance;
-        }
-
-        private void OnGet(T instance)
-        {
-            if (m_Prewarming)
-            {
-                return;
-            }
-
-            instance.gameObject.SetActive(true);
-            IPoolable[] poolables = m_Poolables[instance];
-            for (int poolableIndex = 0; poolableIndex < poolables.Length; poolableIndex++)
-            {
-                poolables[poolableIndex].OnSpawn();
-            }
-        }
-
-        private void OnRelease(T instance)
-        {
-            if (!m_Prewarming)
-            {
-                IPoolable[] poolables = m_Poolables[instance];
-                for (int poolableIndex = 0; poolableIndex < poolables.Length; poolableIndex++)
-                {
-                    poolables[poolableIndex].OnDespawn();
-                }
-
-                instance.gameObject.SetActive(false);
-            }
-
-            instance.transform.SetParent(m_Parent, false);
-        }
-
-        private void OnDestroyInstance(T instance)
-        {
-            m_Poolables.Remove(instance);
-            DestroyGameObject(instance);
         }
 
         private static void DestroyGameObject(T instance)
@@ -178,18 +144,19 @@ namespace GhostPalsSort.Presentation.Pooling
             }
         }
 
-        private void WarnExhausted()
+        [Conditional("UNITY_EDITOR")]
+        private void LogExhausted()
         {
-            if (m_Pool.CountInactive == 0 && !m_Prewarming)
-            {
-                LogExhaustedWarning();
-            }
+            UnityEngine.Debug.LogWarning($"ComponentPool<{typeof(T).Name}> exhausted for {m_Prefab.name}; instantiating one more. Raise the prewarm count.");
         }
 
         [Conditional("UNITY_EDITOR")]
-        private void LogExhaustedWarning()
+        private void CheckNotReturned(T instance)
         {
-            UnityEngine.Debug.LogWarning($"ComponentPool<{typeof(T).Name}> exhausted (max {m_MaxSize}); creating an extra instance.");
+            if (m_Available.Contains(instance))
+            {
+                throw new InvalidOperationException($"{instance.name} was returned to its pool twice.");
+            }
         }
     }
 }

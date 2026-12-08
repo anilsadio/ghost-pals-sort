@@ -26,10 +26,12 @@ MonoBehaviour:
   m_TubeFrontZ: 0.3
   m_AirborneZ: 0.6
   m_RevealPoolSize: 8
-  m_GiverWidthRatio: 1.35
-  m_GiverSlotY: 0.5
+  m_GiverWidthRatio: 1.65
+  m_GiverSlotY: 0.585
   m_GiverBackZ: 0.2
   m_LabelFrontZ: 0.05
+  m_LabelWidthRatio: 0.9
+  m_LabelRibbonBaseFraction: 0.55
   m_CapWidthRatio: 0.85
   m_CapSeatDepth: 0.17
   m_CapDropHeight: 0.35

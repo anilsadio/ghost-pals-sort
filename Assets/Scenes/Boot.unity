@@ -239,6 +239,7 @@ MonoBehaviour:
   m_AudioConfig: {fileID: 11400000, guid: 3405cab1127074449889246e5502c5bb, type: 2}
   m_HapticsConfig: {fileID: 11400000, guid: 36f6cda328ffb466e87019286e99433e, type: 2}
   m_LevelSequence: {fileID: 11400000, guid: acbbbd755322f418fb659923723c016a, type: 2}
+  m_UnlockMilestones: {fileID: 11400000, guid: c9b4f20a9d1fc410b95908d5b725f21a, type: 2}
 --- !u!4 &329040852
 Transform:
   m_ObjectHideFlags: 0
