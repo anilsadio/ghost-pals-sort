@@ -17,6 +17,8 @@ namespace GhostPalsSort.Config.Levels
         [SerializeField] private List<TubeDefinition> m_Tubes = new();
         [SerializeField] private Vector2 m_ExtraTubeSpot;
         [SerializeField] private List<Vector2> m_Shelves = new();
+        [Tooltip("Width factor per shelf, parallel to the shelves (1-4; 1 is the natural width). A missing entry means 1.")]
+        [SerializeField] private List<float> m_ShelfWidths = new();
 
         public string Id => m_Id;
         public int ExtraTubeCapacity => m_TargetCapacity;
@@ -24,6 +26,7 @@ namespace GhostPalsSort.Config.Levels
         public IReadOnlyList<TubeDefinition> Tubes => m_Tubes;
         public Vector2 ExtraTubeSpot => m_ExtraTubeSpot;
         public IReadOnlyList<Vector2> Shelves => m_Shelves;
+        public IReadOnlyList<float> ShelfWidths => m_ShelfWidths;
 
 #if UNITY_EDITOR
         // Editor feedback only: reports the static level checks as one warning and never touches the data.

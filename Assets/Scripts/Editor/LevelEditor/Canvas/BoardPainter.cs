@@ -43,6 +43,9 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_ClothLabelHeight = 14f;
         private const float k_ArchCorner = 8f;
         private const float k_ShelfSelectionGrow = 4f;
+
+        // Shelf.png: the rounded ends are the left/right 9-slice borders (same as the sprite import).
+        private const float k_ShelfBorder = 100f;
         private const float k_EdgeWidthPerZoom = 0.03f;
         private const float k_LabelGap = 2f;
         private const float k_ExtraLabelPadding = 20f;
@@ -184,7 +187,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 Rect rect = m_Geometry.ShelfRect(shelfIndex);
                 if (s_ShelfTexture != null)
                 {
-                    GUI.DrawTexture(rect, s_ShelfTexture, ScaleMode.StretchToFill, true);
+                    DrawShelfSliced(rect, s_ShelfTexture);
                 }
                 else
                 {
@@ -301,6 +304,16 @@ namespace GhostPalsSort.Editor.LevelEditor
             GUI.DrawTextureWithTexCoords(new Rect(body.x, body.yMax - bottomHeight, body.width, bottomHeight), arch, new Rect(0f, 0f, 1f, bottomV));
             GUI.DrawTextureWithTexCoords(new Rect(body.x, body.y + topHeight, body.width, middleHeight), arch, new Rect(0f, bottomV, 1f, topV - bottomV));
             GUI.DrawTextureWithTexCoords(new Rect(body.x, body.y, body.width, topHeight), arch, new Rect(0f, topV, 1f, 1f - topV));
+        }
+
+        // Three slices: the rounded ends keep their texture scale (set by the rect height), the middle stretches.
+        private static void DrawShelfSliced(Rect rect, Texture2D shelf)
+        {
+            float endWidth = Mathf.Min(k_ShelfBorder * rect.height / shelf.height, rect.width * 0.5f);
+            float endU = k_ShelfBorder / shelf.width;
+            GUI.DrawTextureWithTexCoords(new Rect(rect.x, rect.y, endWidth, rect.height), shelf, new Rect(0f, 0f, endU, 1f));
+            GUI.DrawTextureWithTexCoords(new Rect(rect.x + endWidth, rect.y, rect.width - endWidth * 2f, rect.height), shelf, new Rect(endU, 0f, 1f - endU * 2f, 1f));
+            GUI.DrawTextureWithTexCoords(new Rect(rect.xMax - endWidth, rect.y, endWidth, rect.height), shelf, new Rect(1f - endU, 0f, endU, 1f));
         }
 
         // Cached so a repaint does not build a string per tube.

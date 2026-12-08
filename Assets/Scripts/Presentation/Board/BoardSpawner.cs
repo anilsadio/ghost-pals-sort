@@ -151,6 +151,7 @@ namespace GhostPalsSort.Presentation.Board
                     new Vector2(m_Reader.GetShelfX(shelfIndex), m_Reader.GetShelfY(shelfIndex)),
                     metrics,
                     m_Layout.ShelfWidthRatio,
+                    m_Reader.GetShelfWidth(shelfIndex),
                     m_Layout.ShelfZ);
                 m_Shelves.Add(shelf);
             }

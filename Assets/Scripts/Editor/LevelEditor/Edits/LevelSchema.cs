@@ -10,6 +10,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         public const string k_Tubes = "m_Tubes";
         public const string k_ExtraSpot = "m_ExtraTubeSpot";
         public const string k_Shelves = "m_Shelves";
+        public const string k_ShelfWidths = "m_ShelfWidths";
 
         public const string k_Kind = "m_Kind";
         public const string k_Capacity = "m_Capacity";

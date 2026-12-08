@@ -91,9 +91,21 @@ namespace GhostPalsSort.Editor.LevelEditor
             return LevelSO.FindProperty(LevelSchema.k_Shelves).GetArrayElementAtIndex(index);
         }
 
-        public Rect ShelfBounds(Vector2 position)
+        // The shelf's stretch factor; a missing entry in the parallel width list means the natural width.
+        public float GetShelfWidth(int index)
         {
-            return BoardLayout.ShelfBounds(position, LayoutMetrics, ShelfWidthRatio);
+            SerializedProperty widths = LevelSO?.FindProperty(LevelSchema.k_ShelfWidths);
+            if (widths == null || index < 0 || index >= widths.arraySize)
+            {
+                return BoardLayoutConfig.k_MinShelfWidth;
+            }
+
+            return BoardLayout.ClampShelfWidth(widths.GetArrayElementAtIndex(index).floatValue);
+        }
+
+        public Rect ShelfBounds(Vector2 position, float widthFactor = 1f)
+        {
+            return BoardLayout.ShelfBounds(position, LayoutMetrics, ShelfWidthRatio, widthFactor);
         }
 
         public Vector2 Snap(Vector2 position)

@@ -9,6 +9,10 @@ namespace GhostPalsSort.Config
         // Shelf art is 366 px wide, a tube 251 px.
         public const float k_DefaultShelfWidthRatio = 366f / 251f;
 
+        // Per-shelf stretch factor over the natural width (1 = natural).
+        public const float k_MinShelfWidth = 1f;
+        public const float k_MaxShelfWidth = 4f;
+
         [Header("Tube and Pal size")]
         [Tooltip("Board height of one Pal slot in a tube.")]
         [SerializeField, Min(0.01f)] private float m_SlotHeight = 0.55f;

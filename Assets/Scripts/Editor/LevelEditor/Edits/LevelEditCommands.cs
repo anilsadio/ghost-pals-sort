@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
@@ -12,6 +13,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         public const string k_MoveTubeName = "Move Tube";
         public const string k_MoveShelfName = "Move Shelf";
+        public const string k_SetShelfWidthName = "Set Shelf Width";
         public const string k_MoveExtraSpotName = "Move Extra Tube Spot";
 
         private const float k_NewTubeGap = 0.3f;
@@ -237,8 +239,43 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             shelves.arraySize = newIndex + 1;
             shelves.GetArrayElementAtIndex(newIndex).vector2Value = m_State.Snap(position);
+            SerializedProperty widths = FullShelfWidths(shelves.arraySize);
+            widths.GetArrayElementAtIndex(newIndex).floatValue = BoardLayoutConfig.k_MinShelfWidth;
             m_State.SelectShelf(newIndex);
             Commit("Add Shelf");
+        }
+
+        // Stretches a shelf (1 = natural width, clamped to 1-4).
+        public void SetShelfWidth(int shelfIndex, float widthFactor)
+        {
+            SerializedProperty shelves = m_State.LevelSO.FindProperty(LevelSchema.k_Shelves);
+            if (shelfIndex < 0 || shelfIndex >= shelves.arraySize)
+            {
+                return;
+            }
+
+            float clamped = BoardLayout.ClampShelfWidth(widthFactor);
+            if (Mathf.Approximately(m_State.GetShelfWidth(shelfIndex), clamped))
+            {
+                return;
+            }
+
+            SerializedProperty widths = FullShelfWidths(shelves.arraySize);
+            widths.GetArrayElementAtIndex(shelfIndex).floatValue = clamped;
+            Commit(k_SetShelfWidthName, false);
+        }
+
+        // The width list padded with natural widths to one entry per shelf (assets that predate it have none).
+        private SerializedProperty FullShelfWidths(int shelfCount)
+        {
+            SerializedProperty widths = m_State.LevelSO.FindProperty(LevelSchema.k_ShelfWidths);
+            while (widths.arraySize < shelfCount)
+            {
+                widths.arraySize++;
+                widths.GetArrayElementAtIndex(widths.arraySize - 1).floatValue = BoardLayoutConfig.k_MinShelfWidth;
+            }
+
+            return widths;
         }
 
         public void RemoveShelf(int shelfIndex)
@@ -249,7 +286,9 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
+            SerializedProperty widths = FullShelfWidths(shelves.arraySize);
             shelves.DeleteArrayElementAtIndex(shelfIndex);
+            widths.DeleteArrayElementAtIndex(shelfIndex);
             m_State.ClearSelection();
             Commit("Remove Shelf");
         }

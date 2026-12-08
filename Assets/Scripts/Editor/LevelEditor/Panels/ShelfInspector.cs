@@ -1,9 +1,10 @@
+using GhostPalsSort.Config;
 using UnityEditor;
 using UnityEngine;
 
 namespace GhostPalsSort.Editor.LevelEditor
 {
-    // The selected shelf: its position and a remove button.
+    // The selected shelf: its position, width (1 = the natural look, up to 4x) and a remove button.
     public sealed class ShelfInspector
     {
         private const float k_TitleWidth = 60f;
@@ -11,6 +12,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         private readonly LevelEditorState m_State;
         private readonly LevelEditCommands m_Commands;
+        private int m_WidthUndoGroup = -1;
 
         public ShelfInspector(LevelEditorState state, LevelEditCommands commands)
         {
@@ -35,6 +37,29 @@ namespace GhostPalsSort.Editor.LevelEditor
                 {
                     m_Commands.RemoveShelf(shelfIndex);
                     GUIUtility.ExitGUI();
+                }
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label("Width", EditorStyles.miniLabel, GUILayout.Width(k_TitleWidth));
+                EditorGUI.BeginChangeCheck();
+                float width = EditorGUILayout.Slider(m_State.GetShelfWidth(shelfIndex), BoardLayoutConfig.k_MinShelfWidth, BoardLayoutConfig.k_MaxShelfWidth);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    // One slider drag is one undo step: the group opens on the first change and closes once the mouse is released.
+                    if (m_WidthUndoGroup < 0)
+                    {
+                        m_WidthUndoGroup = m_Commands.BeginDragGroup();
+                    }
+
+                    m_Commands.SetShelfWidth(shelfIndex, width);
+                }
+
+                if (m_WidthUndoGroup >= 0 && GUIUtility.hotControl == 0 && Event.current.type == EventType.Repaint)
+                {
+                    m_Commands.EndDragGroup(m_WidthUndoGroup, LevelEditCommands.k_SetShelfWidthName);
+                    m_WidthUndoGroup = -1;
                 }
             }
 

@@ -72,7 +72,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public Rect ShelfRect(int shelfIndex)
         {
-            return m_Transform.ToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value));
+            return m_Transform.ToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value, m_State.GetShelfWidth(shelfIndex)));
         }
 
         // Where a giver's Pal stands: slot 0 on the arch's bottom plate (sized from the one-slot arch), each further
