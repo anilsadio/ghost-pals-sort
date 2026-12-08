@@ -4,6 +4,7 @@ Shader "GhostPalsSort/Outline"
     {
         _OutlineColor ("Outline Color", Color) = (1, 0.92, 0.55, 1)
         _OutlineWidth ("Outline Width", Float) = 0.03
+        _OutlineDepthPush ("Depth Push (away from camera)", Float) = 0.15
     }
     SubShader
     {
@@ -24,6 +25,7 @@ Shader "GhostPalsSort/Outline"
             CBUFFER_START(UnityPerMaterial)
                 half4 _OutlineColor;
                 float _OutlineWidth;
+                float _OutlineDepthPush;
             CBUFFER_END
 
             struct Attributes
@@ -40,8 +42,12 @@ Shader "GhostPalsSort/Outline"
             Varyings vert(Attributes input)
             {
                 Varyings output;
+                // The inverted hull is pushed away from the camera so it hides behind the body wherever the body is in
+                // front (the crease under the arms drew a stray arc across the chest) and only shows at the silhouette.
                 float3 positionOS = input.positionOS.xyz + normalize(input.normalOS) * _OutlineWidth;
-                output.positionCS = TransformObjectToHClip(positionOS);
+                float3 positionVS = TransformWorldToView(TransformObjectToWorld(positionOS));
+                positionVS.z -= _OutlineDepthPush;
+                output.positionCS = TransformWViewToHClip(positionVS);
                 return output;
             }
 
