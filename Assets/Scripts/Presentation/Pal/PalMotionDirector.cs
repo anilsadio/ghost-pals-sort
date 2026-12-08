@@ -113,8 +113,8 @@ namespace GhostPalsSort.Presentation.Pal
             motion.ExpectSettled(tube.TubeId, tube.TubeId);
         }
 
-        // A round arc from the source to the target, in front of every tube between: the Pal swells toward the middle
-        // of the flight and shrinks back as it drops into the target.
+        // Straight up out of the source, a round arc in front of every tube between, then straight down into the target
+        // (never through a wall): the Pal swells toward the middle of the flight and shrinks back as it drops in.
         public void Travel(PalView pal, TubeView source, TubeView target, int slot, int orderIndex)
         {
             PalMotion motion = Interrupt(pal);
@@ -124,9 +124,11 @@ namespace GhostPalsSort.Presentation.Pal
             float enterRim = target.RimTopLocalY;
             Vector3 start = pal.transform.localPosition;
             Vector3 end = target.GetSlotLocalPosition(slot);
-            float apex = Mathf.Max(exitRim, enterRim) + m_Motion.ArcRimClearance + m_Motion.ArcHeightPerUnit * Mathf.Abs(end.x - start.x);
+            float mouth = m_Motion.ArcMouthClearance;
+            float apex = Mathf.Max(exitRim, enterRim) + Mathf.Max(m_Motion.ArcRimClearance, mouth)
+                + m_Motion.ArcHeightPerUnit * Mathf.Abs(end.x - start.x);
             float delay = orderIndex * m_Motion.StaggerDelay;
-            TravelRoute route = TravelRoute.Arc(start, end, apex, exitRim, enterRim, motion.ArcLengths);
+            TravelRoute route = TravelRoute.Arc(start, end, apex, exitRim, enterRim, motion.ArcLengths, mouth);
 
             // Speed-based: a far move takes longer than a near one, clamped so neither drags nor snaps.
             float duration = Mathf.Clamp(route.Length / m_Motion.TravelSpeed, m_Motion.TravelMinDuration, m_Motion.TravelMaxDuration);

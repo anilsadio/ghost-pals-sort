@@ -32,6 +32,8 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_ArcRimClearance = 0.45f;
         [Tooltip("Extra arc height per board unit between the source and target tubes (far moves arc higher).")]
         [SerializeField, Min(0f)] private float m_ArcHeightPerUnit = 0.12f;
+        [Tooltip("How far above a rim a Pal climbs straight out of its tube, and starts its straight drop into the target, before it moves sideways (about the Pal's half height, so its body clears the walls).")]
+        [SerializeField, Min(0f)] private float m_ArcMouthClearance = 0.35f;
         [Tooltip("Extra board-local depth toward the camera, on top of the airborne depth, while a Pal flies its arc.")]
         [SerializeField, Min(0f)] private float m_ArcFrontZ = 0.3f;
         [Tooltip("Scale (multiple of base) a traveling Pal swells to by the middle of its flight.")]
@@ -96,6 +98,7 @@ namespace GhostPalsSort.Config
         public float FastForwardMultiplier => m_FastForwardMultiplier;
         public float ArcRimClearance => m_ArcRimClearance;
         public float ArcHeightPerUnit => m_ArcHeightPerUnit;
+        public float ArcMouthClearance => m_ArcMouthClearance;
         public float ArcFrontZ => m_ArcFrontZ;
         public float TravelPeakScale => m_TravelPeakScale;
         public float TrailLinger => m_TrailLinger;

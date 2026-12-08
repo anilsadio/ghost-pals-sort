@@ -93,13 +93,49 @@ namespace GhostPalsSort.Presentation.Tests
         }
 
         [Test]
-        public void Arc_PeaksAtTheApexInTheMiddle()
+        public void Arc_PeaksAtTheApexBetweenTheTubes()
         {
             TravelRoute route = CreateArc();
 
-            Vector3 middle = route.Evaluate(0.5f, out bool inAir);
+            Vector3 highest = route.Evaluate(0f, out _);
+            bool highestInAir = false;
+            for (int step = 0; step <= 400; step++)
+            {
+                Vector3 position = route.Evaluate(step / 400f, out bool inAir);
+                if (position.y > highest.y)
+                {
+                    highest = position;
+                    highestInAir = inAir;
+                }
+            }
 
-            Assert.That((Vector2.Distance(middle, new Vector2(1f, k_Apex)) < 0.001f, inAir), Is.EqualTo((true, true)));
+            Assert.That((Mathf.Abs(highest.y - k_Apex) < 0.01f, highest.x > 0.5f && highest.x < 1.5f, highestInAir),
+                Is.EqualTo((true, true, true)));
+        }
+
+        [TestCase(0f)]
+        [TestCase(0.3f)]
+        public void Arc_BelowTheMouth_MovesOnlyStraightUpOrDown(float mouthClearance)
+        {
+            // Source rim 2, target rim 2.5: below rim + clearance the Pal stays over its own tube's centre.
+            TravelRoute route = TravelRoute.Arc(new Vector3(0f, 1f, 0f), new Vector3(2f, 1f, 0f), k_Apex, k_ExitRim,
+                k_EnterRim, null, mouthClearance);
+
+            bool sideways = false;
+            for (int step = 0; step <= 400; step++)
+            {
+                Vector3 position = route.Evaluate(step / 400f, out _);
+                bool belowExit = position.y < k_ExitRim + mouthClearance - k_Eps;
+                bool belowEnter = position.y < k_EnterRim + mouthClearance - k_Eps;
+                bool overSource = Mathf.Abs(position.x) < k_Eps;
+                bool overTarget = Mathf.Abs(position.x - 2f) < k_Eps;
+                if ((belowExit && !overSource && !overTarget) || (belowEnter && position.x > 1f && !overTarget))
+                {
+                    sideways = true;
+                }
+            }
+
+            Assert.That(sideways, Is.False);
         }
 
         [TestCase(1f, -3f)]
