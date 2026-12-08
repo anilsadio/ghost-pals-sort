@@ -36,6 +36,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
 | LevelDebugOptions | SRDebugger Options tab (editor/dev builds; bottom-left triple tap): Target Level, Go To Target Level, Complete Level, Fail Level | `ILevelDebugNavigation` | App |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap`; editor/dev `Debug` map: C → `ForceWin`, F → `ForceFail` | `ILevelDebugNavigation` | Presentation |
+| Tutorial | Levels 1 and 2 (roster numbers, shown every play; a pinned test level gets none): `TutorialConfig` steps per level (TapTube / ValidityMarks + message); `TutorialProgress` (pure) steps and tap restriction; `TutorialDirector` (pure, `ITapFilter`) drives `ITutorialView`; `TutorialMessageBridge` forwards messages; `TutorialOverlayView` (own `Canvas_Tutorial`, no raycast targets): press-loop hand, message under the board, pooled check/cross marks from `IMoveHints` | `ITapFilter`, `IMoveHints`, `ITutorialView` | Presentation |
 | HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |
 | Popups | Prefabs in `PopupCatalog` (`PopupInfo` SOs), created on first `Show<T>` via `IObjectResolver.Instantiate` under `PopupRoot` (`Canvas_Popups`) and reused; `PopupService` stacks them (canvas off when none on screen); `PopupPresenter` opens them from flow messages. `Popup` base (Open/Close/CloseImmediate, `OnOpening`/`OnClosed`, show/hide tweens + `UiIdleMotion` loops); `LevelCompletePopup` and `NoMovesPopup` (separate); `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input); `NewItemUnlockedPopup` (obstacle intro, tap anywhere closes, blocks input) | `IPopupService`, `IGameSettings`, `IInputGate` | Presentation |
 | Booster inventory | Saved Undo / Extra tube stock (`InventoryItemType`, append-only); `PlayerPrefsInventoryService` grants each catalog item's start amount once and publishes `InventoryChangedMessage`; `GameSession` spends one per applied use; `BoosterStockRefresher` re-emits booster state on stock change; `InventoryDebugOptions` SRDebugger tab; editor *GhostPalsSort/Inventory Editor* | `IInventoryService` | Logic / Config / App / Editor |
@@ -97,8 +98,8 @@ Assets/
 
 All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
 - `LevelStartedMessage` (level index, difficulty tier) — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem, PopupPresenter (closes all popups, then New Item Unlocked on a milestone level's first start)
-- `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX
-- `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView
+- `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX, TutorialMessageBridge
+- `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView, TutorialMessageBridge
 - `PalRevealedMessage` — Mystery reaches top → BoardView (reveal on last landing), SFX
 - `TubeLockedMessage` — lock → BoardView (completion), SFX/haptics
 - `CoverOpenedMessage` — cover lifted → BoardView, SFX
@@ -107,7 +108,7 @@ All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
 - `InventoryChangedMessage` (item type, new amount) — `PlayerPrefsInventoryService` (Root-scope broker) → BoosterStockRefresher, InventoryDebugOptions
 - `BoosterStateChangedMessage` — unlocked/undoStock/extraStock/canUndo/canExtraTube (move, undo, booster, stock change) → HUD
 - `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
-- `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, PopupPresenter (closes Settings), BoardView, SFX
+- `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, PopupPresenter (closes Settings), BoardView, SFX, TutorialMessageBridge
 - `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController, PopupPresenter (Level Complete popup), PopupInputBlocker
 - `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController, PopupPresenter (closes Settings, No Moves popup), PopupInputBlocker, SFX
 - `ScreenChangedMessage` — `ScreenWatcher` (HUD canvas root) on resolution/orientation/safe-area change → SafeAreaFitter, BoardFitter, BackgroundView

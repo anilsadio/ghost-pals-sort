@@ -46,6 +46,15 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
+> **v1.38 (2026-12-08):** The flight trail's dust is a puffy cloud instead of a soft round blur.
+
+> **v1.37 (2026-12-08):** A moving Pal flies a higher, rounder arc and more slowly, easing in and out more softly (it used to look fast and nearly flat).
+
+> **v1.36 (2026-12-08):** Tutorial for the first two levels (the onboarding hand, red cross and green check are delivered).
+> - **Level 1:** a hand points at the left tube and taps in place, with "Tap the left tube to pick up the Pals" under the board. Only that tube answers taps. Once the group is lifted, the hand moves to the right tube: "Tap the right tube to drop them in". Only that tube answers. After the move the hand and text go away.
+> - **Level 2:** no hand. "Only move Pals onto the same color" stays under the board. Whenever a group is lifted, every other tube shows a green check above it if the group may go there, a red cross if not; the marks clear when the group drops or moves. All taps work as normal.
+> - It shows every time levels 1 and 2 are played (restart included). Texts and steps live in a tutorial config.
+
 > **v1.35 (2026-12-08):** Reserve tubes have no badge any more (the orange placeholder is gone). The Extra tube's new tube stands on a shelf of natural width, unless a level shelf already runs under its spot. Once the Extra tube is used in a level, its button stays passive with no count badge; the stock count comes back on the next level.
 
 > **v1.34 (2026-12-08):** A moving Pal never passes through a tube wall: it rises straight out of its tube until its whole body is above the rim, flies its arc, and drops straight down into the target from right above its mouth (before, it slid in at an angle, crossing the rim).
