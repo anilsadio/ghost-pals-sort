@@ -2,8 +2,8 @@ Shader "GhostPalsSort/Outline"
 {
     Properties
     {
-        _OutlineColor ("Outline Color", Color) = (1, 0.92, 0.55, 1)
-        _OutlineWidth ("Outline Width", Float) = 0.03
+        _OutlineColor ("Outline Color", Color) = (0.13, 0.07, 0.2, 1)
+        _OutlineWidth ("Outline Width (screen, like Pal_Hidden)", Range(0, 5)) = 0.45
         _OutlineDepthPush ("Depth Push (away from camera)", Float) = 0.15
     }
     SubShader
@@ -13,7 +13,7 @@ Shader "GhostPalsSort/Outline"
         {
             Name "Outline"
             Tags { "LightMode" = "SRPDefaultUnlit" }
-            Cull Front
+            Cull Off
             ZWrite On
             ZTest LEqual
 
@@ -31,7 +31,6 @@ Shader "GhostPalsSort/Outline"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float3 normalOS : NORMAL;
             };
 
             struct Varyings
@@ -42,12 +41,19 @@ Shader "GhostPalsSort/Outline"
             Varyings vert(Attributes input)
             {
                 Varyings output;
-                // The inverted hull is pushed away from the camera so it hides behind the body wherever the body is in
-                // front (the crease under the arms drew a stray arc across the chest) and only shows at the silhouette.
-                float3 positionOS = input.positionOS.xyz + normalize(input.normalOS) * _OutlineWidth;
-                float3 positionVS = TransformWorldToView(TransformObjectToWorld(positionOS));
+                // Hull pushed out on screen from the Pal's center (its object origin), a fixed width like Pal_Hidden's
+                // outline. The colored Pal mesh has split normals, so a push along the normals broke the hull into
+                // strokes; a radial push keeps it whole. It is also pushed away from the camera so it hides behind the
+                // body and shows only outside the silhouette.
+                float3 positionVS = TransformWorldToView(TransformObjectToWorld(input.positionOS.xyz));
                 positionVS.z -= _OutlineDepthPush;
                 output.positionCS = TransformWViewToHClip(positionVS);
+                float4 centerCS = TransformObjectToHClip(float3(0.0, 0.0, 0.0));
+                float2 fromCenter = output.positionCS.xy / output.positionCS.w - centerCS.xy / centerCS.w;
+                fromCenter.x *= _ScreenParams.x / _ScreenParams.y;
+                float2 offset = normalize(fromCenter + float2(1e-5, 1e-5)) * (_OutlineWidth * 0.01);
+                offset.x *= _ScreenParams.y / _ScreenParams.x;
+                output.positionCS.xy += offset * output.positionCS.w;
                 return output;
             }
 
