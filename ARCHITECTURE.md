@@ -68,7 +68,7 @@ stateDiagram-v2
     WinPopup --> Loading: next level
 ```
 
-`LevelFlowStateMachine` (pure) guards the transitions; `LevelFlowController` (App) drives it from messages.
+`LevelFlowStateMachine` (pure) guards the transitions; `LevelFlowController` (App) drives it from messages. The level index is raw (never wraps): `LevelLoop` maps it to a roster slot, `OnboardingChain` skips the Level Complete popup for the first levels, and `LevelRewardLedger` pays the slot's booster rows; the controller then publishes `LevelCompleteReadyMessage`, which opens the popup (with a reward row from `IRewardSummary`) and blocks input.
 
 ## Tubes are composed behavior
 
