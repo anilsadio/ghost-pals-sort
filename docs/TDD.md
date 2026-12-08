@@ -91,6 +91,14 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.40 (2026-12-08):** New Item Unlocked popup.
+> - **Config:** `UnlockMilestoneConfig` SO (Config, `Data/Config/UnlockMilestones.asset`): rows of `{ string Id, int LevelNumber (1-based, as shown in the HUD), Sprite Image, Color ImageTint, string DisplayName }`. Rows: MysteryPal 5, ColorTube 8 (Label_White tinted Red), CoveredTube 11, PalGiver 14. Editor `OnValidate` warns on duplicate ids or levels.
+> - **Seen state:** `IUnlockSeenStore` (Logic/Services) with `bool IsSeen(string id)` / `MarkSeen(string id)`; App `PlayerPrefsUnlockSeenStore` (one key per id), registered in `RootLifetimeScope` next to the save service.
+> - **Trigger:** `PopupPresenter.OnLevelStarted` closes all popups as before, then looks up the row for the started level (level index → level number), and if it is not seen, marks it seen and shows `NewItemUnlockedPopup` with that row (`Show<T>` then `Setup(row)` or a small payload setter). Restart and replays do not show it again.
+> - **Popup:** `NewItemUnlockedPopup : Popup` (Presentation/Ui/Popups), prefab `Prefabs/UI/NewItemUnlockedPopup.prefab` built from `LevelCompletePopup.prefab`'s layout (backdrop, flare, title image = `Art/UI/Popups/NewItemUnlocked.png`), middle `Image` (preserve aspect) + TMP name (Fredoka), bottom TMP "Tap to continue" (Fredoka) instead of the button; a full-screen transparent `Button` closes it. While open it blocks board input (`InputBlockReason.Unlock`, appended), unblocked on close. `PopupInfo` asset `NewItemUnlockedPopupInfo` added to `PopupCatalog`.
+> - **Art:** `Art/UI/Popups/NewItemUnlocked.png`, `Art/UI/Popups/HiddenPalIcon.png` (from the designer); Color Tube uses `Art/Tubes/Label_White.png`, Covered `Art/Tubes/CoveredTube.png`, Giver `Art/Tubes/PalGiver.png`, as UI sprites (atlas if they are in one).
+> - **Tests:** config lookup by level, seen store gating (shown once, restart does not reshow), presenter shows nothing for levels without a row.
+
 > **v1.39 (2026-12-08):** `MotionConfig.asset`: `m_LockedSinkDepth` 0.15 → 0. `PalMotionDirector.Complete` keeps its staggered sleep sequence (sleep lead-in, darken), now with no downward travel.
 
 > **v1.38 (2026-12-08):** `BoardLayoutConfig.asset`: `m_GiverWidthRatio` 1.35 → 1.65 and `m_GiverSlotY` 0.5 → 0.585, so the Pal still stands the same distance above the arch's bottom plate, which grows with the arch.

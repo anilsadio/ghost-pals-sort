@@ -37,7 +37,8 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | LevelDebugOptions | SRDebugger Options tab (editor/dev builds; bottom-left triple tap): Target Level, Go To Target Level, Complete Level, Fail Level | `ILevelDebugNavigation` | App |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap`; editor/dev `Debug` map: C → `ForceWin`, F → `ForceFail` | `ILevelDebugNavigation` | Presentation |
 | HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |
-| Popups | Prefabs in `PopupCatalog` (`PopupInfo` SOs), created on first `Show<T>` via `IObjectResolver.Instantiate` under `PopupRoot` (`Canvas_Popups`) and reused; `PopupService` stacks them (canvas off when none on screen); `PopupPresenter` opens them from flow messages. `Popup` base (Open/Close/CloseImmediate, `OnOpening`/`OnClosed`, show/hide tweens + `UiIdleMotion` loops); `LevelCompletePopup` and `NoMovesPopup` (separate); `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input) | `IPopupService`, `IGameSettings`, `IInputGate` | Presentation |
+| Popups | Prefabs in `PopupCatalog` (`PopupInfo` SOs), created on first `Show<T>` via `IObjectResolver.Instantiate` under `PopupRoot` (`Canvas_Popups`) and reused; `PopupService` stacks them (canvas off when none on screen); `PopupPresenter` opens them from flow messages. `Popup` base (Open/Close/CloseImmediate, `OnOpening`/`OnClosed`, show/hide tweens + `UiIdleMotion` loops); `LevelCompletePopup` and `NoMovesPopup` (separate); `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input); `NewItemUnlockedPopup` (obstacle intro, tap anywhere closes, blocks input) | `IPopupService`, `IGameSettings`, `IInputGate` | Presentation |
+| Unlock milestones | `UnlockMilestoneConfig` SO (obstacle id, level number, image, tint, name); `UnlockPopupGate` picks the row for a started level once per player (`IUnlockSeenStore`, PlayerPrefs in App) | `IUnlockSeenStore` | Config / Presentation |
 | Loading | `LoadingScreenView` (Boot overlay), hidden by `BootLoader` once Game is up | — | Presentation |
 | LevelEditorWindow | Drag-position level authoring, validation, solver, play level; split into `LevelEditCommands` (named Undo groups), `LevelCanvasDrawer` + `BoardPainter`/`BoardHitTester`/`DragStateMachine`/`CanvasTransform`, and `*Inspector` panels | `IRosterQuery` | Editor |
 
@@ -93,7 +94,7 @@ Assets/
 ## Message Types
 
 All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
-- `LevelStartedMessage` (level index, difficulty tier) — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem, PopupPresenter (closes all popups)
+- `LevelStartedMessage` (level index, difficulty tier) — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem, PopupPresenter (closes all popups, then New Item Unlocked on a milestone level's first start)
 - `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX
 - `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView
 - `PalRevealedMessage` — Mystery reaches top → BoardView (reveal on last landing), SFX
