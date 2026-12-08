@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.44 (2026-12-08):** `LevelSequence` holds 100 levels (`Data/Levels/Level_*.asset` and `Data/Levels/Flow/Level_011`–`100`); `ItemMilestoneConfig` rows move to MysteryPal 9, CoveredTube 19, PalGiver 31, ColorTube 53. `LevelSequenceTests` checks at least 15 levels (no upper bound).
+
 > **v1.43 (2026-12-08):** `SelectionFxView.m_DropBelowPal` (0.3, tube-local units) lowers each sparkle emitter from the Pal's lift position to its feet (the Pal mesh reaches about -0.32 below its pivot). The sparkle pool prewarms 5 clones (was 11); a larger group rents the rest once on first need and keeps them.
 
 > **v1.42 (2026-12-08):** Booster inventory, modeled on the wave-template inventory, kept lean (no silent inventory, no time-based items, no coins, no sync hooks).
