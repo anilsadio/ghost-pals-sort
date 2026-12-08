@@ -5,11 +5,11 @@ using UnityEngine;
 namespace GhostPalsSort.Presentation.Tube
 {
     // The lid a locked glass tube gets. Until it is placed, Show and Play do nothing.
-    // Play: the cap falls stretched onto the glass mouth, squashes on impact and springs back to rest. The root's
+    // Play: the cap pops in just above the rim, falls stretched onto the glass mouth, squashes on impact and springs back to rest. The root's
     // pivot is the cap's base, so the squash flattens it onto the rim.
     public sealed class TubeCapVisual : MonoBehaviour, IPoolable
     {
-        private const float k_FallShare = 0.4f;
+        private const float k_FallShare = 0.25f;
         private const float k_ImpactShare = 0.12f;
         private const float k_FallStretchShare = 0.5f;
         private const float k_SettleOvershoot = 1f;
@@ -92,10 +92,11 @@ namespace GhostPalsSort.Presentation.Tube
 
             m_OnDropStart ??= OnDropStart;
             m_OnDropDone ??= ClearDrop;
-            m_Drop = DOTween.Sequence()
-                .SetDelay(delay)
-                .OnStart(m_OnDropStart)
-                .OnComplete(m_OnDropDone);
+            // The cap stays hidden through the delay (a Sequence's OnStart fires before its delay) and pops in just
+            // before it falls.
+            m_Drop = DOTween.Sequence().OnComplete(m_OnDropDone);
+            m_Drop.AppendInterval(delay);
+            m_Drop.AppendCallback(m_OnDropStart);
             m_Drop.Append(self.DOLocalMoveY(m_RestPosition.y, fall).SetEase(Ease.InQuad));
             m_Drop.Append(self.DOScale(new Vector3(1f + m_LandSquash, 1f - m_LandSquash, 1f), impact).SetEase(Ease.OutQuad));
             m_Drop.Append(self.DOScale(Vector3.one, settle).SetEase(Ease.OutElastic, k_SettleOvershoot, k_SettlePeriod));

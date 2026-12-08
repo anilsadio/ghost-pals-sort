@@ -32,7 +32,7 @@ MonoBehaviour:
   m_LabelFrontZ: 0.05
   m_CapWidthRatio: 0.85
   m_CapSeatDepth: 0.17
-  m_CapDropHeight: 1
+  m_CapDropHeight: 0.35
   m_ClothTopOverhang: 0.1
   m_CoverLiftDistance: 1.2
   m_GiverStepOutDepth: 0.1

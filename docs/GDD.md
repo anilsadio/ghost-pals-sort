@@ -37,6 +37,8 @@
 > **v1.16 (2026-12-08):** The reveal wipe is back, top to bottom: the hidden look wipes away from the head down along a wavy bright line, uncovering the Pal in exactly its final color and shading (eyes stay visible throughout), while the dark outline fades out; the light punch plays as it starts.
 >
 > **v1.17 (2026-12-08):** The lock cap is smaller and sits right on the glass mouth (it used to float above the rim). It now falls stretched, squashes as it lands and springs back; on impact the whole tube, with the Pals inside it, squashes slightly toward its base and wobbles back. Debug shortcuts (editor and development builds): **C** wins the level, **F** fails it.
+>
+> **v1.18 (2026-12-08):** The cap no longer waits in the air: it appears just above the rim and drops in at once.
 ---
 
 ## 1. Executive Summary
