@@ -88,9 +88,6 @@ namespace GhostPalsSort.App.Scopes
             builder.Register<PopupService>(Lifetime.Singleton).As<IPopupService>();
             builder.Register<UnlockPopupGate>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PopupPresenter>();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            builder.RegisterComponentInHierarchy<DebugLevelNav>();
-#endif
         }
 
         private LevelLoop CreateLoop(IObjectResolver resolver)
