@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
+using GhostPalsSort.App.Services;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Solving;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace GhostPalsSort.PlayMode.Tests
@@ -94,9 +96,28 @@ namespace GhostPalsSort.PlayMode.Tests
             yield return null;
             yield return null;
 
+            Assert.That(PlayerPrefs.GetInt(PlayerPrefsSaveService.LevelIndexKey, -1), Is.EqualTo(1), "The win must save the next level index");
             Assert.That(m_Helpers.Session.IsFinished, Is.False);
             Assert.That(PlayModeTestHelpers.HasLabel("Level 2"), Is.True);
             Assert.That(popup.alpha, Is.EqualTo(0f));
+        }
+
+        [UnityTest]
+        public IEnumerator TapsThroughInputView_MoveAGroupBetweenTubes()
+        {
+            yield return m_Helpers.Boot();
+            SolverMove move = m_Helpers.SolveLevel(0).Moves[0];
+            int fromBefore = m_Helpers.Reader.GetCount(move.From);
+            int toBefore = m_Helpers.Reader.GetCount(move.To);
+            Mouse mouse = m_Helpers.AddVirtualMouse();
+
+            yield return PlayModeTestHelpers.Click(mouse, m_Helpers.TubeScreenPoint(move.From));
+            yield return PlayModeTestHelpers.Click(mouse, m_Helpers.TubeScreenPoint(move.To));
+            m_Helpers.RemoveVirtualMouse();
+            yield return m_Helpers.WaitForBoardIdle();
+
+            Assert.That(m_Helpers.Reader.GetCount(move.From), Is.LessThan(fromBefore));
+            Assert.That(m_Helpers.Reader.GetCount(move.To), Is.GreaterThan(toBefore));
         }
 
         [UnityTest]
@@ -139,7 +160,7 @@ namespace GhostPalsSort.PlayMode.Tests
         private static TubeData BuildTube(float x, PalColor bottom, PalColor top)
         {
             var contents = new List<PalData> { new PalData(bottom, false), new PalData(top, false) };
-            return new TubeData(TubeKind.Target, 2, x, 0f, PalColor.None, PalColor.None, contents, 0, new List<PalData>());
+            return new TubeData(TubeKind.Target, 2, x, 0f) { Contents = contents };
         }
     }
 }

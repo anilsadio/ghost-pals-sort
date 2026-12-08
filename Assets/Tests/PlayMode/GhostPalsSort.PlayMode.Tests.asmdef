@@ -8,6 +8,7 @@
         "GhostPalsSort.App",
         "VContainer",
         "Unity.TextMeshPro",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

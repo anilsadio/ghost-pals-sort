@@ -10,7 +10,6 @@ namespace GhostPalsSort.PlayMode.Tests
     [Timeout(60000)]
     public sealed class RapidTapTests
     {
-        private const float k_SettleSeconds = 3f;
         private const float k_PopupTimeout = 6f;
         private const int k_UndoRepeats = 5;
 
@@ -42,7 +41,7 @@ namespace GhostPalsSort.PlayMode.Tests
             SolverResult solution = m_Helpers.SolveLevel(0);
 
             m_Helpers.TapAll(solution);
-            yield return new WaitForSeconds(k_SettleSeconds);
+            yield return m_Helpers.WaitForBoardIdle();
 
             AssertMirrorMatchesModel();
         }
@@ -73,7 +72,7 @@ namespace GhostPalsSort.PlayMode.Tests
                 m_Helpers.Session.Undo();
             }
 
-            yield return new WaitForSeconds(k_SettleSeconds);
+            yield return m_Helpers.WaitForBoardIdle();
 
             AssertMirrorMatchesModel();
         }
@@ -92,7 +91,7 @@ namespace GhostPalsSort.PlayMode.Tests
                 m_Helpers.TapMove(solution.Moves[moveIndex]);
             }
 
-            yield return new WaitForSeconds(k_SettleSeconds);
+            yield return m_Helpers.WaitForBoardIdle();
 
             AssertMirrorMatchesModel();
         }

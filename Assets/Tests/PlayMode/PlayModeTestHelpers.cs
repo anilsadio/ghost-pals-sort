@@ -12,6 +12,8 @@ using GhostPalsSort.Presentation.Ui;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
@@ -22,12 +24,16 @@ namespace GhostPalsSort.PlayMode.Tests
     public sealed class PlayModeTestHelpers
     {
         private const float k_BootTimeoutSeconds = 10f;
+        private const float k_IdleTimeoutSeconds = 10f;
         private const int k_SolverBudget = 2000000;
 
         private const string k_BootScene = "Boot";
 
         private bool m_HadKey;
         private int m_SavedIndex;
+        private Mouse m_VirtualMouse;
+        private InputSettings.EditorInputBehaviorInPlayMode m_PreviousInputBehavior;
+        private InputSettings.BackgroundBehavior m_PreviousBackgroundBehavior;
 
         public GameLifetimeScope Scope { get; private set; }
         public IGameSession Session { get; private set; }
@@ -73,9 +79,68 @@ namespace GhostPalsSort.PlayMode.Tests
             Assert.Fail("Game scope did not become ready within " + k_BootTimeoutSeconds + "s.");
         }
 
+        // Waits until the animated board has caught up with the model, failing the test on timeout.
+        public IEnumerator WaitForBoardIdle()
+        {
+            float deadline = Time.realtimeSinceStartup + k_IdleTimeoutSeconds;
+            yield return null;
+            while (!Board.IsIdle)
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                {
+                    Assert.Fail("The board did not settle within " + k_IdleTimeoutSeconds + "s.");
+                }
+
+                yield return null;
+            }
+        }
+
+        // Where a tap on the tube lands on screen (the middle of its Pal column).
+        public Vector2 TubeScreenPoint(int tubeId)
+        {
+            Vector3 world = Board.Tubes[tubeId].PalAnchor.position;
+            return Camera.main.WorldToScreenPoint(world);
+        }
+
+        // A virtual mouse whose events always reach the game, even when the Game view is unfocused (batch or MCP runs).
+        public Mouse AddVirtualMouse()
+        {
+            m_PreviousInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            m_PreviousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            m_VirtualMouse = InputSystem.AddDevice<Mouse>();
+            return m_VirtualMouse;
+        }
+
+        // Also runs from Cleanup(), so a test that fails mid-way never leaks the device or the changed input settings.
+        public void RemoveVirtualMouse()
+        {
+            if (m_VirtualMouse == null)
+            {
+                return;
+            }
+
+            InputSystem.RemoveDevice(m_VirtualMouse);
+            m_VirtualMouse = null;
+            InputSystem.settings.editorInputBehaviorInPlayMode = m_PreviousInputBehavior;
+            InputSystem.settings.backgroundBehavior = m_PreviousBackgroundBehavior;
+        }
+
+        // A press and release of the mouse at a screen point; InputView reads it as a tap.
+        public static IEnumerator Click(Mouse mouse, Vector2 screenPoint)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint }.WithButton(MouseButton.Left));
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint });
+            yield return null;
+        }
+
         // The next test's Boot() loads Boot in single mode, which replaces every game scene.
         public IEnumerator Cleanup()
         {
+            RemoveVirtualMouse();
             Scope = null;
             Session = null;
             Reader = null;
