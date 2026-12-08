@@ -13,7 +13,7 @@ A portrait 3D sort puzzle for iOS and Android, built in **Unity 6000.3.16f1 (URP
 same-colored Ghost Pals, tap another to send them flying over, and lock every color in its own tube. Mystery Pals,
 covered tubes, Pal Givers and color-bound tubes arrive one by one, each introduced with an unlock popup.
 
-Every game rule is plain, engine-free C# covered by **1,590 EditMode tests** (plus PlayMode smoke tests); Unity only
+Every game rule is plain, engine-free C# covered by **1,616 EditMode tests** (plus PlayMode smoke tests); Unity only
 mirrors the board, animates toward it and forwards taps.
 
 ---
@@ -41,8 +41,8 @@ mirrors the board, animates toward it and forwards taps.
 |---|---|
 | Timeline | 28 November – 8 December 2026 |
 | History | 200+ small Conventional Commits on `development` |
-| Content | A 100-level roster, difficulty tiers (Normal / Hard / Super Hard), 4 obstacles, 2 boosters, tutorial for levels 1–2 |
-| Tests | 1,590 EditMode tests in six assemblies, all green; PlayMode smoke tests for the core loop, rapid taps, settings and tube parts |
+| Content | A 100-level roster that loops from level 21, difficulty tiers (Normal / Hard / Super Hard), 4 obstacles, 2 boosters, tutorial for levels 1–2, a 4-level onboarding chain, level rewards |
+| Tests | 1,616 EditMode tests in six assemblies, all green; PlayMode smoke tests for the core loop, rapid taps, settings and tube parts |
 | Level quality | All 100 levels pass a static validator and are proven solvable by a solver; see the generated [level report](docs/LEVELS.md) with its difficulty curve |
 | CI | GitHub Actions runs the EditMode suite on every push and pull request to `development` and `main` |
 | Way of working | AI-assisted with Saidoo (below): I made the decisions and approved every commit |
@@ -91,6 +91,11 @@ were done directly, still with a doc note in the same change.
 
 No valid move anywhere starts a 2 s grace (Undo or Extra tube cancels it), then the No Moves popup. Levels 1–2 teach
 the controls with a tapping hand and green check / red cross hints.
+
+**Onboarding and rewards.** Levels 1–4 play back to back as onboarding: levels 1–3 go straight to the next level, level 4
+shows Level Complete. Won levels pay booster stock from a level reward config (every 4th level: 1 Undo + 1 Extra tube),
+listed on the Level Complete screen as icon + amount. After level 100 the roster loops from level 21 (onboarding config)
+while the level number keeps counting; a looped level plays and pays like the roster level it repeats.
 
 ---
 
@@ -145,7 +150,7 @@ The full picture, with the tap sequence, the level state machine and "how to add
 | **Decorator** | `ConfiguredHapticsService` wraps the platform haptics with config and the player's switch |
 | **Composition root + DI** | VContainer root and game scopes |
 | **Object pool** | `ComponentPool<T>` for Pals, tubes, tube parts, shelves, trails, sparkles, popups, tutorial marks |
-| **Data-driven config** | Levels, motion, layout, flow, input, audio, haptics, tutorial, milestones and inventory as ScriptableObjects |
+| **Data-driven config** | Levels, motion, layout, flow, input, audio, haptics, tutorial, onboarding, level rewards, milestones and inventory as ScriptableObjects |
 
 ---
 
@@ -185,7 +190,7 @@ The Mystery Pal look is a hand-written URP shader, **`GhostPalsSort/ToonGhost`**
 
 ## Testing
 
-- **1,590 EditMode tests**: rules and session scenarios built with a shared `LevelDataFactory`, presenters and
+- **1,616 EditMode tests**: rules and session scenarios built with a shared `LevelDataFactory`, presenters and
   directors against fakes, level catalog checks (every roster level validates), solver and validator suites, editor
   tool helpers.
 - **Readable boards in tests:** `LevelDataFactory.FromRows(4, "RRB", "GG", "")` builds a level, one string per tube from the bottom up (`?` makes the next Pal a Mystery).
