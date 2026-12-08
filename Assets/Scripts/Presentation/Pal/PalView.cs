@@ -52,7 +52,7 @@ namespace GhostPalsSort.Presentation.Pal
         public void Configure(in PalViewSettings settings)
         {
             m_Settings = settings;
-            m_Look.Configure(settings.Catalog, settings.MaterialSets);
+            m_Look.Configure(settings.MaterialSets);
             ResetScale();
             SetSelected(false);
         }
@@ -60,17 +60,6 @@ namespace GhostPalsSort.Presentation.Pal
         public void Apply(PalColor color, bool hidden)
         {
             m_Look.Show(color, hidden);
-        }
-
-        // True when the wipe started; false when the Pal was revealed at once (no clone free).
-        public bool PlayRevealWipe(PalColor color, float duration, RevealMaterialPool pool)
-        {
-            return m_Look.PlayRevealWipe(color, duration, pool);
-        }
-
-        public void FastForwardWipe(float multiplier)
-        {
-            m_Look.FastForward(multiplier);
         }
 
         public void SetDimmed(bool dimmed)

@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.14
+**Version:** 1.15
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -31,6 +31,8 @@
 > **v1.13 (2026-12-08):** The question marks on Mystery Pals are 40% smaller (denser pattern over the body).
 >
 > **v1.14 (2026-12-08):** A revealed Mystery Pal no longer plays a reveal pose: it stays in place and gives a light scale punch (12%, 0.3 s) while the question marks wipe away.
+>
+> **v1.15 (2026-12-08):** No more question-mark wipe: a revealed Mystery Pal switches straight to its color as the light punch starts (supersedes the v1.3 wipe in 5.7.1).
 ---
 
 ## 1. Executive Summary

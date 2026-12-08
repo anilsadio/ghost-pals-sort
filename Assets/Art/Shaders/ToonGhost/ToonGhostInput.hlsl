@@ -13,11 +13,7 @@ CBUFFER_START(UnityPerMaterial)
     half4  _OutlineColor;
     float  _OutlineWidth;
     float4 _QuestionScroll;
-    float  _QuestionSize, _QuestionIntensity;
-    half4  _QuestionWipeEdgeColor;
-    half   _QuestionWipeEdgeWidth, _QuestionWipeSoftness, _QuestionWipeWave, _QuestionWipeWaveCount, _QuestionWipeWaveSpeed;
-    half   _QuestionWipeAngle;
-    float4 _BoxCenter, _BoxExtents;
+    float  _QuestionSize;
 CBUFFER_END
 
 #endif

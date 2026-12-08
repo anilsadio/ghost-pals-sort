@@ -62,8 +62,6 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_RevealDuration = 0.3f;
         [Tooltip("Scale punch on reveal, as a share of the Pal's base scale (0 = none). Position is untouched.")]
         [SerializeField, Range(0f, 0.5f)] private float m_RevealPunch = 0.12f;
-        [Tooltip("Seconds the Mystery question marks take to wipe away.")]
-        [SerializeField, Min(0f)] private float m_RevealWipeDuration = 0.45f;
 
         [Header("Idle")]
         [Tooltip("Animator speed range picked per Pal and per state change, so no two Pals stay in sync.")]
@@ -105,7 +103,6 @@ namespace GhostPalsSort.Config
         public float SinkDuration => m_SinkDuration;
         public float SleepLeadIn => m_SleepLeadIn;
         public float RevealDuration => m_RevealDuration;
-        public float RevealWipeDuration => m_RevealWipeDuration;
         public float RevealPunch => m_RevealPunch;
         public FloatRange IdleSpeed => m_IdleSpeed;
         public FloatRange IdleRest => m_IdleRest;

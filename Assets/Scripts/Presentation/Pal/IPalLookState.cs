@@ -5,6 +5,5 @@ namespace GhostPalsSort.Presentation.Pal
     {
         void Enter(PalLook look);
         void Exit(PalLook look);
-        void FastForward(PalLook look, float multiplier);
     }
 }

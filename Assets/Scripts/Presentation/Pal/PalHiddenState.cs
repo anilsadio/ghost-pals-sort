@@ -20,9 +20,5 @@ namespace GhostPalsSort.Presentation.Pal
         public void Exit(PalLook look)
         {
         }
-
-        public void FastForward(PalLook look, float multiplier)
-        {
-        }
     }
 }

@@ -18,7 +18,6 @@ namespace GhostPalsSort.Presentation.Tests
         private SkinnedMeshRenderer m_Renderer;
         private PalCatalog m_Catalog;
         private PalMaterialSets m_Sets;
-        private RevealMaterialPool m_Pool;
         private PalLook m_Look;
 
         [SetUp]
@@ -29,16 +28,14 @@ namespace GhostPalsSort.Presentation.Tests
             m_Renderer = go.AddComponent<SkinnedMeshRenderer>();
             m_Catalog = CreateCatalog();
             m_Sets = new PalMaterialSets(m_Catalog);
-            m_Pool = new RevealMaterialPool();
             m_Look = new PalLook(m_Renderer);
-            m_Look.Configure(m_Catalog, m_Sets);
+            m_Look.Configure(m_Sets);
         }
 
         [TearDown]
         public void TearDown()
         {
             m_Look.Clear();
-            m_Pool.Dispose();
             for (int objectIndex = 0; objectIndex < m_Created.Count; objectIndex++)
             {
                 Object.DestroyImmediate(m_Created[objectIndex]);
@@ -97,82 +94,16 @@ namespace GhostPalsSort.Presentation.Tests
             AssertLook(PalHiddenState.Instance, m_Sets.Mystery);
         }
 
-        // Reveal wipe
+        // Reveal
 
         [Test]
-        public void PlayRevealWipe_PoolEmpty_RevealsAtOnce()
+        public void Show_RevealedAfterHidden_SwapsToColorMaterialsAtOnce()
         {
             m_Look.Show(PalColor.Red, true);
 
-            bool started = m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
+            m_Look.Show(PalColor.Red, false);
 
-            Assert.That(started, Is.False);
             AssertLook(PalRevealedState.Instance, m_Sets.Get(PalColor.Red, false));
-        }
-
-        [Test]
-        public void PlayRevealWipe_NoPool_RevealsAtOnce()
-        {
-            m_Look.Show(PalColor.Red, true);
-
-            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, null);
-
-            Assert.That(m_Look.State, Is.SameAs(PalRevealedState.Instance));
-        }
-
-        [Test]
-        public void PlayRevealWipe_CloneFree_BorrowsItAndShowsIt()
-        {
-            m_Pool.Warm(m_Catalog.HiddenMaterial, 2);
-            m_Look.Show(PalColor.Red, true);
-
-            bool started = m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
-
-            Assert.That(started, Is.True);
-            Material shown = m_Renderer.sharedMaterials[0];
-            Assert.That(m_Look.State, Is.SameAs(PalRevealingState.Instance));
-            Assert.That(m_Pool.FreeCount, Is.EqualTo(1));
-            Assert.That(shown, Is.Not.SameAs(m_Catalog.HiddenMaterial).And.Not.SameAs(m_Sets.Mystery[0]));
-            Assert.That(m_Look.PalColor, Is.EqualTo(PalColor.Red));
-        }
-
-        [Test]
-        public void SetDimmed_DuringWipe_FinishesSwapAndReturnsClone()
-        {
-            m_Pool.Warm(m_Catalog.HiddenMaterial, 1);
-            m_Look.Show(PalColor.Red, true);
-            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
-
-            m_Look.SetDimmed(true);
-
-            AssertLook(PalRevealedState.Instance, m_Sets.Get(PalColor.Red, true));
-            Assert.That(m_Pool.FreeCount, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void Clear_DuringWipe_ReturnsClone()
-        {
-            m_Pool.Warm(m_Catalog.HiddenMaterial, 1);
-            m_Look.Show(PalColor.Red, true);
-            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
-
-            m_Look.Clear();
-
-            Assert.That(m_Look.State, Is.SameAs(PalRevealedState.Instance));
-            Assert.That(m_Look.PalColor, Is.EqualTo(PalColor.None));
-            Assert.That(m_Pool.FreeCount, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void PlayRevealWipe_AgainDuringWipe_KeepsOneCloneBorrowed()
-        {
-            m_Pool.Warm(m_Catalog.HiddenMaterial, 2);
-            m_Look.Show(PalColor.Red, true);
-            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
-
-            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
-
-            Assert.That(m_Pool.FreeCount, Is.EqualTo(1));
         }
 
         // Transitions
@@ -188,17 +119,6 @@ namespace GhostPalsSort.Presentation.Tests
             m_Look.TransitionTo(second);
 
             Assert.That(log, Is.EqualTo(new[] { "first.Enter", "first.Exit", "second.Enter" }));
-        }
-
-        [Test]
-        public void FastForward_IsForwardedToTheCurrentState()
-        {
-            var log = new List<string>();
-            m_Look.TransitionTo(new RecordingState("state", log));
-
-            m_Look.FastForward(3f);
-
-            Assert.That(log[log.Count - 1], Is.EqualTo("state.FastForward(3)"));
         }
 
         private void AssertLook(IPalLookState state, Material[] materials)
@@ -257,11 +177,6 @@ namespace GhostPalsSort.Presentation.Tests
             public void Exit(PalLook look)
             {
                 m_Log.Add(m_Name + ".Exit");
-            }
-
-            public void FastForward(PalLook look, float multiplier)
-            {
-                m_Log.Add($"{m_Name}.FastForward({multiplier})");
             }
         }
     }
