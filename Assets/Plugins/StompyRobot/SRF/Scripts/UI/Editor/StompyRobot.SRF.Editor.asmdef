@@ -1,0 +1,13 @@
+{
+    "name": "StompyRobot.SRF.Editor",
+    "references": [
+        "StompyRobot.SRF"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "defineConstraints": [
+        "!DISABLE_SRDEBUGGER"
+    ]
+}
