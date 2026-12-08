@@ -192,9 +192,9 @@ namespace GhostPalsSort.Logic.Tests
         // Validator
 
         [Test]
-        public void Validate_GiverWithTwoSlots_ReportsGiverSlotsOutOfRange()
+        public void Validate_GiverWithFiveSlots_ReportsGiverSlotsOutOfRange()
         {
-            ValidationReport report = Validate("T4:RRRR|G2:queue=");
+            ValidationReport report = Validate("T4:RRRR|G5:queue=");
 
             Assert.That(HasKind(report, ValidationIssueKind.GiverSlotsOutOfRange), Is.True);
         }

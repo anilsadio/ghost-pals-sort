@@ -110,6 +110,28 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
+        public void Validate_GiverSlotsBelowMinimum_ReportsGiverSlotsOutOfRange()
+        {
+            LevelData level = WithTube(2, tube => new TubeData(TubeKind.Giver, 0, 0f, 0f) { GiverVisibleSlots = 0 });
+
+            ValidationReport report = LevelValidator.Validate(level);
+
+            Assert.That(Has(report, ValidationIssueKind.GiverSlotsOutOfRange, 2), Is.True);
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void Validate_GiverSlotsWithinRange_DoesNotReportGiverSlotsOutOfRange(int slots)
+        {
+            ValidationReport report = Validate("T4:RRRR|G" + slots + ":queue=");
+
+            Assert.That(Has(report, ValidationIssueKind.GiverSlotsOutOfRange, 1), Is.False);
+            Assert.That(Has(report, ValidationIssueKind.GiverCapacityMismatch, 1), Is.False);
+        }
+
+        [Test]
         public void Validate_GiverCapacityDiffersFromSlots_ReportsGiverCapacityMismatch()
         {
             LevelData level = WithTube(2, tube => new TubeData(TubeKind.Giver, 3, 0f, 0f) { GiverVisibleSlots = 2 });

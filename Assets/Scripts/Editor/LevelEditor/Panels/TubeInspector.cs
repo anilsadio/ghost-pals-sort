@@ -15,6 +15,8 @@ namespace GhostPalsSort.Editor.LevelEditor
         private const float k_ButtonWidth = 70f;
         private const float k_GapAfterKinds = 10f;
 
+        private const string k_CapacityLabel = "Capacity";
+        private const string k_GiverCapacityLabel = "Visible ghosts";
         private const string k_ColorTubeTooltip = "Only Pals of this color may enter; it locks when full.";
         private const string k_CoverTooltip = "A cloth hides the tube until a tube of this color locks.";
 
@@ -45,10 +47,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
 
             SerializedTube tube = m_State.GetTube(tubeIndex);
-            if (tube.Kind != TubeKind.Giver)
-            {
-                DrawCapacity(tubeIndex, tube);
-            }
+            DrawCapacity(tubeIndex, tube);
 
             DrawColorRow("Color tube", k_ColorTubeTooltip, tubeIndex, tube.BoundColor, m_SetBound);
             DrawColorRow("Covered", k_CoverTooltip, tubeIndex, tube.CoverColor, m_SetCover);
@@ -112,7 +111,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             int capacity = tube.Capacity;
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUILayout.Label("Capacity", GUILayout.Width(LevelEditorStyles.k_LabelWidth));
+                GUILayout.Label(kind == TubeKind.Giver ? k_GiverCapacityLabel : k_CapacityLabel, GUILayout.Width(LevelEditorStyles.k_LabelWidth));
                 if (kind == TubeKind.Target)
                 {
                     GUILayout.Label(capacity + "  (the level's target capacity)", EditorStyles.miniLabel);

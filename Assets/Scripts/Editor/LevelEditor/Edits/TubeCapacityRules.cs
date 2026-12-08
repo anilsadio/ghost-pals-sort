@@ -7,7 +7,6 @@ namespace GhostPalsSort.Editor.LevelEditor
     // What capacity each tube kind may have in the editor, from the same limits the validator enforces.
     public static class TubeCapacityRules
     {
-        private const int k_GiverCapacity = 1;
         private const int k_MinOtherCapacity = 1;
 
         public static int Min(TubeKind kind)
@@ -21,7 +20,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 TubeKind.Target => LevelValidator.k_MaxTargetCapacity,
                 TubeKind.Reserve => LevelValidator.k_MaxReserveCapacity,
-                _ => k_GiverCapacity
+                _ => LevelValidator.k_MaxGiverSlots
             };
         }
 
@@ -36,10 +35,17 @@ namespace GhostPalsSort.Editor.LevelEditor
             return kind == TubeKind.Target ? Clamp(kind, levelTargetCapacity) : k_MinOtherCapacity;
         }
 
-        // The capacity a tube gets when its kind changes: targets follow the level, a giver's queue is kept whole
-        // (no Pal is dropped) unless the tube becomes a target, and the result stays within the new kind's range.
+        // The capacity a tube gets when its kind changes: targets follow the level, a tube that becomes a giver shows one
+        // ghost, a giver's queue is kept whole (no Pal is dropped) unless the tube becomes a target, and the result stays
+        // within the new kind's range.
         public static int ForKindChange(TubeKind previous, TubeKind kind, int currentCapacity, int levelTargetCapacity, int giverQueueCount)
         {
+            if (kind == TubeKind.Giver && previous != TubeKind.Giver)
+            {
+                // A new giver shows one ghost; the designer makes it taller on purpose.
+                return LevelValidator.k_MinGiverSlots;
+            }
+
             int capacity = kind == TubeKind.Target ? levelTargetCapacity : currentCapacity;
             if (previous == TubeKind.Giver && kind != TubeKind.Target)
             {
