@@ -14,28 +14,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.UnlockMilestoneConfig
   m_Milestones:
   - m_Id: MysteryPal
-    m_LevelNumber: 5
+    m_LevelNumber: 9
     m_Image: {fileID: 21300000, guid: c6c061dc628a6461ea4e75ba6fb7d8e9, type: 3}
     m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Mystery Pal
     m_Description: Some Pals are hiding in disguise; clear the ones above them to
       see their true colors!
   - m_Id: ColorTube
-    m_LevelNumber: 8
+    m_LevelNumber: 53
     m_Image: {fileID: 21300000, guid: 6c7d4caab698b467e89357e843b933c7, type: 3}
     m_ImageTint: {r: 0.714, g: 0, b: 0, a: 1}
     m_DisplayName: Color Tube
     m_Description: This tube only takes Pals of its color, so save it for the right
       crew!
   - m_Id: CoveredTube
-    m_LevelNumber: 11
+    m_LevelNumber: 19
     m_Image: {fileID: 21300000, guid: 81a27b52e64d44dcaaa3b60e55a4273b, type: 3}
     m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Covered Tube
     m_Description: This tube is under wraps; complete the color on its tag to lift
       the cloth and see what's inside!
   - m_Id: PalGiver
-    m_LevelNumber: 14
+    m_LevelNumber: 31
     m_Image: {fileID: 21300000, guid: 499fb79413d494b59888e35266a89af3, type: 3}
     m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Pal Giver
