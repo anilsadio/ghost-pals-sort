@@ -143,11 +143,9 @@ namespace GhostPalsSort.Presentation.Layout
 
         private Rect GetSafeWorldRect()
         {
-            Rect safe = Screen.safeArea;
-            float screenWidth = Mathf.Max(1f, Screen.width);
-            float screenHeight = Mathf.Max(1f, Screen.height);
-            Vector3 min = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMin / screenWidth, safe.yMin / screenHeight, 0f));
-            Vector3 max = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMax / screenWidth, safe.yMax / screenHeight, 0f));
+            Rect safe = SafeAreaMath.Normalize(Screen.safeArea, new Vector2(m_Camera.pixelWidth, m_Camera.pixelHeight));
+            Vector3 min = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMin, safe.yMin, 0f));
+            Vector3 max = m_Camera.ViewportToWorldPoint(new Vector3(safe.xMax, safe.yMax, 0f));
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 

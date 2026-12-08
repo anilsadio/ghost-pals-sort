@@ -1,5 +1,6 @@
 using System;
 using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Presentation.Layout;
 using MessagePipe;
 using UnityEngine;
 using VContainer;
@@ -10,6 +11,7 @@ namespace GhostPalsSort.Presentation.Ui
     public sealed class SafeAreaFitter : MonoBehaviour
     {
         private RectTransform m_Rect;
+        private Canvas m_Canvas;
         private IDisposable m_Subscription;
 
         [Inject]
@@ -46,23 +48,39 @@ namespace GhostPalsSort.Presentation.Ui
 
         private void Apply()
         {
-            if (Screen.width <= 0 || Screen.height <= 0)
+            Vector2 pixelSize = PixelSize();
+            if (pixelSize.x <= 0f || pixelSize.y <= 0f)
             {
                 return;
             }
 
-            Rect safeArea = Screen.safeArea;
-            Vector2 min = safeArea.position;
-            Vector2 max = min + safeArea.size;
-            min.x /= Screen.width;
-            min.y /= Screen.height;
-            max.x /= Screen.width;
-            max.y /= Screen.height;
-
-            m_Rect.anchorMin = min;
-            m_Rect.anchorMax = max;
+            Rect safe = SafeAreaMath.Normalize(Screen.safeArea, pixelSize);
+            m_Rect.anchorMin = safe.min;
+            m_Rect.anchorMax = safe.max;
             m_Rect.offsetMin = Vector2.zero;
             m_Rect.offsetMax = Vector2.zero;
+        }
+
+        // The root canvas renders to the same target the safe area is measured in; Screen is the fallback before the
+        // canvas has a size.
+        private Vector2 PixelSize()
+        {
+            if (m_Canvas == null)
+            {
+                Canvas canvas = GetComponentInParent<Canvas>(true);
+                m_Canvas = canvas == null ? null : canvas.rootCanvas;
+            }
+
+            if (m_Canvas != null)
+            {
+                Rect pixelRect = m_Canvas.pixelRect;
+                if (pixelRect.width > 0f && pixelRect.height > 0f)
+                {
+                    return pixelRect.size;
+                }
+            }
+
+            return new Vector2(Screen.width, Screen.height);
         }
     }
 }

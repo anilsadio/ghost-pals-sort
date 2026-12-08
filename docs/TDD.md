@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.12
+**Version:** 1.13
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -36,6 +36,7 @@
 > **v1.11 (2026-12-08):** Board fit HUD bands are fractions of the safe-area **width** (`HudTopBandToWidth` 0.37, `HudBottomBandToWidth` 0.39, migrated with `[FormerlySerializedAs]`), because the HUD canvas matches width: the bands stay a fixed share of the HUD on every aspect ratio, so tall phones get a bigger board. `ScreenWatcher` also publishes when the HUD canvas size changes (Device Simulator settles the render target after `Screen`). Levels 17 and 18 re-laid out from three rows to two (§8.19.3a).
 >
 > **v1.12 (2026-12-08):** Popup system after the Wave template: popups are prefabs in a `PopupCatalog`, created on first show through VContainer and stacked by `PopupService`; `PopupPresenter` opens them from flow messages. No popup is placed in the Game scene (§8.20).
+> **v1.13 (2026-12-08):** Safe-area fractions are normalized by the size the camera (`BoardFitter`) or the root canvas (`SafeAreaFitter`) renders to, not `Screen.width/height` (`SafeAreaMath.Normalize`, clamped to 0..1). In the Device Simulator `Screen` can report another view's size while `Screen.safeArea` and the render target follow the device, which pushed the HUD outside its canvas and shifted the board.
 
 ---
 
@@ -642,7 +643,7 @@ Popups are no longer placed in the Game scene. Modeled on the Wave template's Po
 - **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (prefabs rebuilt; v1.12: `Popup` subclasses with buttons only, created by `PopupService`), `PopupView` (show / hide tweens + `UiIdleMotion` list), `LoadingScreenView` (Boot), `DebugLevelNav`, `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
 - **Binding:** Views subscribe to messages (`BoosterStateChanged` → button interactable + count labels via `SetText("{0}", n)`, `"99+"` above 99, labels hidden when not interactable; `LevelStarted` → badge sprite + `SetText("Level {0}", n)`; no allocations).
 - **Transitions:** DOTween scale + fade on the popup root (show and, v1.10, hide); buttons punch-scale on press; end-screen idle motions loop while shown.
-- Safe area: `SafeAreaFitter` on HUD roots.
+- Safe area: `SafeAreaFitter` on HUD roots; `Screen.safeArea` divided by the root canvas `pixelRect` size (v1.13).
 
 ## 10. Data Architecture
 - **Save:** PlayerPrefs `gps.level_index` (int). *(v1.10)* Settings: `gps.sound_on`, `gps.haptics_on` (int 0/1, default 1; constants on `PlayerPrefsGameSettings`). Level data: `LevelDefinition.m_Difficulty` (`LevelDifficulty`, append-only; assets without the field load as Normal).
