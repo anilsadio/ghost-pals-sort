@@ -151,14 +151,14 @@ namespace GhostPalsSort.Editor.Tests
             Assert.That(mesh.normals[8], Is.EqualTo(Vector3.forward));
         }
 
-        // Face side and depth mirror
+        // Face side and half turn
 
         [Test]
         public void FaceSide_EyesBehindBody_IsMinusOne_InFront_IsPlusOne()
         {
             Mesh back = CreateBodyAndEyes(false);
             Mesh front = CreateBodyAndEyes(false);
-            PalFaceMeshMath.MirrorDepth(front, 0f);
+            PalFaceMeshMath.RotateHalfTurn(front, Vector3.zero);
 
             Assert.That(PalFaceMeshMath.FaceSide(back.vertices, back.GetTriangles(0), back.GetTriangles(1)), Is.EqualTo(-1));
             Assert.That(PalFaceMeshMath.FaceSide(front.vertices, front.GetTriangles(0), front.GetTriangles(1)), Is.EqualTo(1));
@@ -175,21 +175,21 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void MirrorDepth_MirrorsZAboutPivot_KeepsXAndY()
+        public void RotateHalfTurn_NegatesXAndZAboutPivot_KeepsY()
         {
             Mesh mesh = CreateBodyAndEyes(false);
             Vector3 eye = mesh.vertices[8];
 
-            PalFaceMeshMath.MirrorDepth(mesh, 0.5f);
+            PalFaceMeshMath.RotateHalfTurn(mesh, new Vector3(0.25f, 9f, 0.5f));
 
-            AssertClose(mesh.vertices[8], new Vector3(eye.x, eye.y, 1f - eye.z));
+            AssertClose(mesh.vertices[8], new Vector3(0.5f - eye.x, eye.y, 1f - eye.z));
             Bounds body = PalFaceMeshMath.SubmeshBounds(mesh.vertices, mesh.GetTriangles(0));
-            AssertClose(body.center, new Vector3(0f, 0f, 1f));
+            AssertClose(body.center, new Vector3(0.5f, 0f, 1f));
             AssertClose(body.size, new Vector3(2f, 2f, 2f));
         }
 
         [Test]
-        public void MirrorDepth_KeepsEveryTriangleFrontFacing()
+        public void RotateHalfTurn_KeepsWindingAndEveryTriangleFrontFacing()
         {
             Mesh mesh = CreateBodyAndEyes(false);
             mesh.RecalculateNormals();
@@ -200,8 +200,11 @@ namespace GhostPalsSort.Editor.Tests
             }
 
             mesh.tangents = tangents;
+            int[] bodyBefore = mesh.GetTriangles(0);
 
-            PalFaceMeshMath.MirrorDepth(mesh, 0f);
+            PalFaceMeshMath.RotateHalfTurn(mesh, Vector3.zero);
+
+            Assert.That(mesh.GetTriangles(0), Is.EqualTo(bodyBefore));
 
             Vector3[] vertices = mesh.vertices;
             Vector3[] normals = mesh.normals;
@@ -217,7 +220,7 @@ namespace GhostPalsSort.Editor.Tests
                 }
             }
 
-            Assert.That(mesh.tangents[0], Is.EqualTo(new Vector4(0f, 0.6f, -0.8f, 1f)));
+            Assert.That(mesh.tangents[0], Is.EqualTo(new Vector4(0f, 0.6f, -0.8f, -1f)));
         }
 
         // Alignment

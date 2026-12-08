@@ -151,16 +151,17 @@ namespace GhostPalsSort.Editor.Tools
             return faceSide != 0 && referenceFaceSide != 0 && faceSide != referenceFaceSide;
         }
 
-        // Mirrors the mesh in depth about pivotZ (z' = 2 pivotZ - z; normals and tangents negate z, tangent w kept)
-        // and reverses every submesh's winding so the triangles stay front-facing. x is never mirrored: the skin
-        // weights tie the left and right vertices to their own bones.
-        internal static void MirrorDepth(Mesh mesh, float pivotZ)
+        // Turns the mesh half a turn about the vertical axis through pivot (x' = 2 pivot.x - x, z' = 2 pivot.z - z;
+        // normals and tangents negate x and z). A rotation keeps the winding and the tangent handedness. The artist's
+        // sources are the reference body turned this way: each vertex keeps its own skin weights, which already name
+        // the bone on the side the turn brings it to (a depth mirror would tie the left arm's vertices to the right).
+        internal static void RotateHalfTurn(Mesh mesh, Vector3 pivot)
         {
             Vector3[] vertices = mesh.vertices;
             for (int vertexIndex = 0; vertexIndex < vertices.Length; vertexIndex++)
             {
                 Vector3 vertex = vertices[vertexIndex];
-                vertices[vertexIndex] = new Vector3(vertex.x, vertex.y, 2f * pivotZ - vertex.z);
+                vertices[vertexIndex] = new Vector3(2f * pivot.x - vertex.x, vertex.y, 2f * pivot.z - vertex.z);
             }
 
             mesh.vertices = vertices;
@@ -170,6 +171,7 @@ namespace GhostPalsSort.Editor.Tools
             {
                 for (int vertexIndex = 0; vertexIndex < normals.Length; vertexIndex++)
                 {
+                    normals[vertexIndex].x = -normals[vertexIndex].x;
                     normals[vertexIndex].z = -normals[vertexIndex].z;
                 }
 
@@ -181,17 +183,11 @@ namespace GhostPalsSort.Editor.Tools
             {
                 for (int vertexIndex = 0; vertexIndex < tangents.Length; vertexIndex++)
                 {
-                    // A reflection flips the tangent frame's handedness: negate w with z.
+                    tangents[vertexIndex].x = -tangents[vertexIndex].x;
                     tangents[vertexIndex].z = -tangents[vertexIndex].z;
-                    tangents[vertexIndex].w = -tangents[vertexIndex].w;
                 }
 
                 mesh.tangents = tangents;
-            }
-
-            for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
-            {
-                FlipWinding(mesh, submesh);
             }
         }
 

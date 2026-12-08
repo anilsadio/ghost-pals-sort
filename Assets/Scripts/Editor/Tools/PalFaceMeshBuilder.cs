@@ -9,7 +9,7 @@ namespace GhostPalsSort.Editor.Tools
 {
     // Turns each per-color source FBX into a standalone face mesh asset on the Ghost.fbx rig
     // (Assets/Art/Pals/Faces/PalFace_<PalColor>.asset): body submesh first, body aligned with Ghost.fbx's body in its
-    // bind space, face on Ghost.fbx's face side (a face modelled on the rig's back is mirrored in depth), body wound
+    // bind space, face on Ghost.fbx's face side (a face modelled on the rig's back is turned half a turn about the vertical axis), body wound
     // outward, Ghost.fbx's bindposes. Re-running updates the assets in place (same GUIDs).
     public static class PalFaceMeshBuilder
     {
@@ -40,20 +40,20 @@ namespace GhostPalsSort.Editor.Tools
             public readonly string AssetPath;
             public readonly int SourceEyesSlot;
             public readonly bool SubmeshesSwapped;
-            public readonly bool DepthMirrored;
+            public readonly bool HalfTurned;
             public readonly bool WindingFlipped;
             public readonly bool NormalsFlipped;
             public readonly Vector3 BindSpaceOffset;
             public readonly float BodyBoundsError;
 
             public Result(PalColor color, string assetPath, int sourceEyesSlot, bool submeshesSwapped,
-                bool depthMirrored, bool windingFlipped, bool normalsFlipped, Vector3 bindSpaceOffset, float bodyBoundsError)
+                bool halfTurned, bool windingFlipped, bool normalsFlipped, Vector3 bindSpaceOffset, float bodyBoundsError)
             {
                 Color = color;
                 AssetPath = assetPath;
                 SourceEyesSlot = sourceEyesSlot;
                 SubmeshesSwapped = submeshesSwapped;
-                DepthMirrored = depthMirrored;
+                HalfTurned = halfTurned;
                 WindingFlipped = windingFlipped;
                 NormalsFlipped = normalsFlipped;
                 BindSpaceOffset = bindSpaceOffset;
@@ -62,7 +62,7 @@ namespace GhostPalsSort.Editor.Tools
 
             public override string ToString()
             {
-                return $"{Color}: {AssetPath} eyesSlot={SourceEyesSlot} swapped={SubmeshesSwapped} mirrored={DepthMirrored} " +
+                return $"{Color}: {AssetPath} eyesSlot={SourceEyesSlot} swapped={SubmeshesSwapped} halfTurned={HalfTurned} " +
                        $"windingFlipped={WindingFlipped} normalsFlipped={NormalsFlipped} " +
                        $"offset(bind)={BindSpaceOffset.ToString("F4")} bodyBoundsError(bind)={BodyBoundsError:F6}";
             }
@@ -160,13 +160,13 @@ namespace GhostPalsSort.Editor.Tools
                 PalFaceMeshMath.ApplyMatrix(face, align);
                 face.bindposes = ghostBindposes;
 
-                // A face modelled on the rig's back: mirror in depth about the (already aligned) body centre.
+                // A face modelled on the rig's back: turn the body half a turn about the (already aligned) body centre.
                 int faceSide = PalFaceMeshMath.FaceSide(face.vertices,
                     face.GetTriangles(PalFaceMeshMath.k_BodySubmesh), face.GetTriangles(PalFaceMeshMath.k_EyesSubmesh));
-                bool mirrored = PalFaceMeshMath.IsFaceOnOppositeSide(faceSide, ghostFaceSide);
-                if (mirrored)
+                bool turned = PalFaceMeshMath.IsFaceOnOppositeSide(faceSide, ghostFaceSide);
+                if (turned)
                 {
-                    PalFaceMeshMath.MirrorDepth(face, ghostBodyBounds.center.z);
+                    PalFaceMeshMath.RotateHalfTurn(face, ghostBodyBounds.center);
                 }
 
                 Vector3[] vertices = face.vertices;
@@ -191,10 +191,22 @@ namespace GhostPalsSort.Editor.Tools
 
                 string assetPath = $"{k_FacesFolder}/PalFace_{color}.asset";
                 Save(face, assetPath);
-                results.Add(new Result(color, assetPath, eyesSlot, swapped, mirrored, windingFlipped, normalsFlipped, offset, error));
+                results.Add(new Result(color, assetPath, eyesSlot, swapped, turned, windingFlipped, normalsFlipped, offset, error));
             }
 
             AssetDatabase.SaveAssets();
+
+            // A mesh rewritten in place keeps stale skinning data in memory (its body stops rendering until the
+            // editor restarts): unload each one so the next use loads it fresh from disk.
+            foreach (Result result in results)
+            {
+                var written = AssetDatabase.LoadAssetAtPath<Mesh>(result.AssetPath);
+                if (written != null)
+                {
+                    Resources.UnloadAsset(written);
+                }
+            }
+
             return results;
         }
 
