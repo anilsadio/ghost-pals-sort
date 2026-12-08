@@ -45,5 +45,8 @@ MonoBehaviour:
   m_IdleCycleSeconds: 0.96
   m_CoverLiftDuration: 0.4
   m_CapDropDuration: 0.45
+  m_CapLandSquash: 0.25
+  m_TubeSquish: 0.06
+  m_TubeSquishDuration: 0.45
   m_LabelGlowScale: 1.1
   m_LabelGlowPulseDuration: 0.5

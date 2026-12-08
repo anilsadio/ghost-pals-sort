@@ -4,6 +4,7 @@
     "com.cysharp.messagepipe": "1.8.1",
     "com.cysharp.messagepipe.vcontainer": "1.8.1",
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.10",
+    "com.unity.2d.sprite": "1.0.0",
     "com.unity.burst": "1.8.29",
     "com.unity.collections": "2.6.6",
     "com.unity.device-simulator.devices": "1.0.1",

@@ -32,19 +32,19 @@ Material:
     - _BottomGradientDarken: 0.1
     - _BottomGradientFalloff: 1.3
     - _BottomGradientHeight: 1
-    - _BottomGradientStrength: 1
+    - _BottomGradientStrength: 0
     - _CLViewPitch: 33.7
     - _LightBandStrength: 1
     - _LightBrighten: 0.15
     - _LightDesaturate: 0.2
     - _LightHueShift: 0.03
     - _LightPitch: 40
-    - _LightSmoothness: 0.12
-    - _LightThreshold: 0.82
+    - _LightSmoothness: 0.54
+    - _LightThreshold: 0
     - _LightYaw: -5
     - _OutlineWidth: 0.45
     - _QuestionIntensity: 1
-    - _QuestionSize: 1.44
+    - _QuestionSize: 2.69
     - _QuestionWipeAngle: 180
     - _QuestionWipeEdgeWidth: 0.03
     - _QuestionWipeSoftness: 0.01
@@ -56,7 +56,7 @@ Material:
     - _ShadowHueShift: 0.04
     - _ShadowSaturate: 0.15
     - _ShadowSmoothness: 0.3
-    - _ShadowThreshold: 0.02
+    - _ShadowThreshold: 0
     m_Colors:
     - _BaseColor: {r: 0.78, g: 0.76, b: 0.8, a: 1}
     - _BoxCenter: {r: 0, g: 0.09, b: 0, a: 0}

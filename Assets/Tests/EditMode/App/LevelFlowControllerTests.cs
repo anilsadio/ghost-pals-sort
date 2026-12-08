@@ -319,6 +319,54 @@ namespace GhostPalsSort.App.Tests
             Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.Playing));
         }
 
+        [Test]
+        public void ForceWin_WhilePlaying_GoesToWinPresenting()
+        {
+            StartFlow();
+
+            m_Controller.ForceWin();
+
+            Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.WinPresenting));
+            Assert.That(m_LevelWon.Published.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ForceWin_DuringFailGrace_RestoresMovesThenWins()
+        {
+            StartFlow();
+            m_NoMoves.Publish(new NoMovesMessage());
+
+            m_Controller.ForceWin();
+
+            Assert.That(m_MovesRestored.Published.Count, Is.EqualTo(1));
+            Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.WinPresenting));
+        }
+
+        [Test]
+        public void ForceFail_WhilePlaying_GoesToFailPopup()
+        {
+            StartFlow();
+
+            m_Controller.ForceFail();
+
+            Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.FailPopup));
+            Assert.That(m_LevelFailed.Published.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ForceShortcuts_OnceTheLevelIsOver_AreIgnored()
+        {
+            StartFlow();
+            m_Controller.ForceFail();
+
+            m_Controller.ForceWin();
+            m_Controller.ForceFail();
+
+            Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.FailPopup));
+            Assert.That(m_LevelWon.Published, Is.Empty);
+            Assert.That(m_LevelFailed.Published.Count, Is.EqualTo(1));
+        }
+
         private void StartFlow()
         {
             m_Controller = new LevelFlowController(
@@ -330,7 +378,10 @@ namespace GhostPalsSort.App.Tests
                 m_MovesRestored,
                 m_LevelFailed,
                 m_LevelWon,
-                m_WinPresentationDone);
+                m_WinPresentationDone,
+                m_MovesRestored,
+                m_LevelWon,
+                m_LevelFailed);
             m_Controller.Initialize();
             m_Controller.Start();
         }

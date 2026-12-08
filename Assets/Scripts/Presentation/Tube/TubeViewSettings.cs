@@ -13,7 +13,11 @@ namespace GhostPalsSort.Presentation.Tube
         public readonly float ClothTopOverhang;
         public readonly float CapWidthRatio;
         public readonly float CapDropHeight;
+        public readonly float CapSeatDepth;
         public readonly float CapDropDuration;
+        public readonly float CapLandSquash;
+        public readonly float TubeSquish;
+        public readonly float TubeSquishDuration;
         public readonly float CoverLiftDistance;
         public readonly float CoverLiftDuration;
         public readonly float LabelGlowScale;
@@ -29,7 +33,11 @@ namespace GhostPalsSort.Presentation.Tube
             CapWidthRatio = layout.CapWidthRatio;
             CapDropHeight = layout.CapDropHeight;
             CoverLiftDistance = layout.CoverLiftDistance;
+            CapSeatDepth = layout.CapSeatDepth;
             CapDropDuration = motion.CapDropDuration;
+            CapLandSquash = motion.CapLandSquash;
+            TubeSquish = motion.TubeSquish;
+            TubeSquishDuration = motion.TubeSquishDuration;
             CoverLiftDuration = motion.CoverLiftDuration;
             LabelGlowScale = motion.LabelGlowScale;
             LabelGlowPulseDuration = motion.LabelGlowPulseDuration;

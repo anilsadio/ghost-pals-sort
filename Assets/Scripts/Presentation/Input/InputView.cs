@@ -24,6 +24,9 @@ namespace GhostPalsSort.Presentation.Input
         private InputConfig m_Input;
         private ITubeHitTarget m_HitTarget;
         private PointerEventData m_PointerData;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private ILevelDebugNavigation m_Debug;
+#endif
 
         [Inject]
         public void Construct(IGameSession session, IInputGate gate, InputConfig input, ITubeHitTarget hitTarget)
@@ -34,6 +37,15 @@ namespace GhostPalsSort.Presentation.Input
             m_HitTarget = hitTarget;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Debug keys: C wins the level, F fails it. Registered only in the editor and development builds.
+        [Inject]
+        public void ConstructDebug(ILevelDebugNavigation debug)
+        {
+            m_Debug = debug;
+        }
+#endif
+
         private void Awake()
         {
             m_Controls = new GameControls();
@@ -43,6 +55,11 @@ namespace GhostPalsSort.Presentation.Input
         {
             m_Controls.Gameplay.Enable();
             m_Controls.Gameplay.Tap.performed += OnTap;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            m_Controls.Debug.Enable();
+            m_Controls.Debug.Win.performed += OnDebugWin;
+            m_Controls.Debug.Fail.performed += OnDebugFail;
+#endif
         }
 
         private void OnDisable()
@@ -54,6 +71,11 @@ namespace GhostPalsSort.Presentation.Input
 
             m_Controls.Gameplay.Tap.performed -= OnTap;
             m_Controls.Gameplay.Disable();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            m_Controls.Debug.Win.performed -= OnDebugWin;
+            m_Controls.Debug.Fail.performed -= OnDebugFail;
+            m_Controls.Debug.Disable();
+#endif
         }
 
         private void OnDestroy()
@@ -88,6 +110,24 @@ namespace GhostPalsSort.Presentation.Input
             int tubeId = m_HitTarget.HitTest(new Vector2(local.x, local.y), m_Input.TouchMargin);
             m_Session.Tap(tubeId);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void OnDebugWin(InputAction.CallbackContext context)
+        {
+            if (m_Debug != null)
+            {
+                m_Debug.ForceWin();
+            }
+        }
+
+        private void OnDebugFail(InputAction.CallbackContext context)
+        {
+            if (m_Debug != null)
+            {
+                m_Debug.ForceFail();
+            }
+        }
+#endif
 
         private bool IsPointerOverUi(Vector2 screenPoint)
         {
