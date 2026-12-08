@@ -20,7 +20,8 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         // BoardLayoutConfig defaults, used only when the asset is missing.
         private const float k_DefaultSidePadding = 0.35f;
-        private const float k_DefaultHudFraction = 0.12f;
+        private const float k_DefaultHudTopToWidth = 0.37f;
+        private const float k_DefaultHudBottomToWidth = 0.39f;
         private const float k_DefaultMinScale = 0.5f;
 
         private Vector2[] m_Positions = new Vector2[16];
@@ -95,18 +96,18 @@ namespace GhostPalsSort.Editor.LevelEditor
                 screenWorld.xMax, screenWorld.yMax - screenHeight * k_SafeTopFraction);
 
             BoardLayoutConfig layout = state.Layout;
-            float hudTopFraction = layout != null ? layout.HudTopMarginFraction : k_DefaultHudFraction;
-            float hudBottomFraction = layout != null ? layout.HudBottomMarginFraction : k_DefaultHudFraction;
+            float hudTopToWidth = layout != null ? layout.HudTopBandToWidth : k_DefaultHudTopToWidth;
+            float hudBottomToWidth = layout != null ? layout.HudBottomBandToWidth : k_DefaultHudBottomToWidth;
             FitResult fit = BoardLayout.FitBoard(Bounds, safeWorld,
                 layout != null ? layout.SidePadding : k_DefaultSidePadding,
-                hudTopFraction, hudBottomFraction,
+                hudTopToWidth, hudBottomToWidth,
                 layout != null ? layout.MinBoardScale : k_DefaultMinScale);
 
             Scale = fit.Scale;
             Screen = ToBoard(screenWorld, fit);
             Safe = ToBoard(safeWorld, fit);
-            float hudTop = Safe.height * hudTopFraction;
-            float hudBottom = Safe.height * hudBottomFraction;
+            float hudTop = Safe.width * hudTopToWidth;
+            float hudBottom = Safe.width * hudBottomToWidth;
             HudTop = Rect.MinMaxRect(Safe.xMin, Safe.yMax - hudTop, Safe.xMax, Safe.yMax);
             HudBottom = Rect.MinMaxRect(Safe.xMin, Safe.yMin, Safe.xMax, Safe.yMin + hudBottom);
             return true;

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace GhostPalsSort.Config
 {
@@ -21,10 +22,12 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0.01f)] private float m_PalScale = 1f;
 
         [Header("Board fit")]
-        [Tooltip("Fraction of the screen height kept free at the top for the HUD.")]
-        [SerializeField, Range(0f, 0.5f)] private float m_HudTopMarginFraction = 0.12f;
-        [Tooltip("Fraction of the screen height kept free at the bottom for the HUD.")]
-        [SerializeField, Range(0f, 0.5f)] private float m_HudBottomMarginFraction = 0.12f;
+        [Tooltip("Height kept free at the top for the HUD, as a fraction of the safe-area width (the HUD canvas scales with width).")]
+        [FormerlySerializedAs("m_HudTopMarginFraction")]
+        [SerializeField, Range(0f, 1f)] private float m_HudTopBandToWidth = 0.37f;
+        [Tooltip("Height kept free at the bottom for the HUD, as a fraction of the safe-area width (the HUD canvas scales with width).")]
+        [FormerlySerializedAs("m_HudBottomMarginFraction")]
+        [SerializeField, Range(0f, 1f)] private float m_HudBottomBandToWidth = 0.39f;
         [Tooltip("The board never shrinks below this scale when it fits the screen.")]
         [SerializeField, Range(0.05f, 1f)] private float m_MinBoardScale = 0.5f;
         [Tooltip("Board units kept free at the left and right edges.")]
@@ -93,8 +96,8 @@ namespace GhostPalsSort.Config
         public float TubeBaseHeight => m_TubeBaseHeight;
         public float TubeRimHeight => m_TubeRimHeight;
         public float PalScale => m_PalScale;
-        public float HudTopMarginFraction => m_HudTopMarginFraction;
-        public float HudBottomMarginFraction => m_HudBottomMarginFraction;
+        public float HudTopBandToWidth => m_HudTopBandToWidth;
+        public float HudBottomBandToWidth => m_HudBottomBandToWidth;
         public float MinBoardScale => m_MinBoardScale;
     }
 }

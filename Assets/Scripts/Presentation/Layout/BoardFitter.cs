@@ -138,7 +138,7 @@ namespace GhostPalsSort.Presentation.Layout
                 m_Layout.ShelfWidthRatio);
 
             return BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
-                m_Layout.HudTopMarginFraction, m_Layout.HudBottomMarginFraction, m_Layout.MinBoardScale);
+                m_Layout.HudTopBandToWidth, m_Layout.HudBottomBandToWidth, m_Layout.MinBoardScale);
         }
 
         private Rect GetSafeWorldRect()

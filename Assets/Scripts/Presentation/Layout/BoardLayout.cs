@@ -31,16 +31,17 @@ namespace GhostPalsSort.Presentation.Layout
                 giverWidthRatio, giverSlotY, giverSpawnZ);
         }
 
-        // The runtime board fit: side padding inside the safe area, HUD bands as fractions of its height, capped at
+        // The runtime board fit: side padding inside the safe area, HUD bands as fractions of its width (the HUD canvas
+        // matches width, so its bands are a fixed share of the width on every aspect ratio), capped at
         // k_MaxBoardScale and floored at minScale (a floored board stays centered where the unfloored one would be).
         // Shared by BoardFitter and the level editor so the editor shows exactly what the game does.
-        public static FitResult FitBoard(Rect boardBounds, Rect safeWorldRect, float sidePadding, float hudTopFraction,
-            float hudBottomFraction, float minScale)
+        public static FitResult FitBoard(Rect boardBounds, Rect safeWorldRect, float sidePadding, float hudTopToWidth,
+            float hudBottomToWidth, float minScale)
         {
             Rect padded = Rect.MinMaxRect(safeWorldRect.xMin + sidePadding, safeWorldRect.yMin,
                 safeWorldRect.xMax - sidePadding, safeWorldRect.yMax);
-            float hudTop = padded.height * hudTopFraction;
-            float hudBottom = padded.height * hudBottomFraction;
+            float hudTop = safeWorldRect.width * hudTopToWidth;
+            float hudBottom = safeWorldRect.width * hudBottomToWidth;
             FitResult fit = Fit(boardBounds, padded, hudTop, hudBottom, k_MaxBoardScale);
             float scale = Mathf.Max(fit.Scale, minScale);
             Vector2 center = boardBounds.center;

@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.7
+**Version:** 1.8
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -20,6 +20,8 @@
 
 >
 > **v1.7 (2026-12-08):** UI art drop. The HUD, boosters, settings, end screens, loading screen and app icon follow the new UI references (7.1, 7.6, 8.1). Levels get a **difficulty tier** (Normal / Hard / Super Hard) shown on the level badge (5.10). A **Settings** popup turns sound and haptics on or off, saved on the device (7.6). Booster buttons show a count: Extra tube shows the uses left (1 or 0), Undo shows how many moves can be undone right now (5.6). Game rules do not change.
+>
+> **v1.8 (2026-12-08):** The board fills more of tall phones: the space kept free for the HUD now follows the HUD's real size, and Levels 17 and 18 use two rows instead of three so their tubes read larger (5.9).
 ---
 
 ## 1. Executive Summary
@@ -233,7 +235,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 ### 5.9 Board fit and camera
 
 - Orthographic camera, portrait. Level positions are in board units.
-- **Board fit:** Board bounds = union of all tube bounds (including tall tubes), giver arch bounds (v1.3) and all shelf bounds (v1.1). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated).
+- **Board fit:** Board bounds = union of all tube bounds (including tall tubes), giver arch bounds (v1.3) and all shelf bounds (v1.1). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated). The HUD margins follow the HUD's real height, which scales with screen width, so tall phones give the board more room (v1.8). Levels with tall tubes keep to two rows so the board is not shrunk to fit three stacked rows (v1.8).
 
 ### 5.10 Level difficulty tiers (v1.7)
 - Each level has a tier: **Normal**, **Hard** or **Super Hard**. It is set per level in the level editor (level header) and saved in the level asset.

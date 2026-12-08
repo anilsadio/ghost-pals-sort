@@ -410,14 +410,15 @@ namespace GhostPalsSort.Presentation.Tests
         }
 
         [Test]
-        public void FitBoard_FlooredBoard_StaysCenteredBetweenHudBands()
+        public void FitBoard_FlooredBoard_StaysCenteredBetweenWidthScaledHudBands()
         {
             Rect safe = SafeRect(9f / 16f);
             Rect board = new Rect(-50f, 3f, 100f, 2f);
 
             FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0.1f, 0.2f, 0.5f);
 
-            float availableCenterY = safe.yMin + safe.height * 0.2f + safe.height * 0.7f * 0.5f;
+            float availableHeight = safe.height - safe.width * 0.1f - safe.width * 0.2f;
+            float availableCenterY = safe.yMin + safe.width * 0.2f + availableHeight * 0.5f;
             Vector2 boardCenter = fit.Offset + board.center * fit.Scale;
             Assert.That(Vector2.Distance(boardCenter, new Vector2(safe.center.x, availableCenterY)), Is.LessThan(k_Eps));
         }

@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.10
+**Version:** 1.11
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -32,6 +32,8 @@
 > **v1.9 (2026-12-07):** Code-quality refactor (GDD v1.6), behavior-preserving except the listed bug fixes. SOLID splits of the large classes, a view-side tube shape **Strategy**, a Pal reveal **State** pattern, a level-flow state machine in the style of the Wave template's `GameState` + `GameStateCoordinator`, Null Object event sink, event-driven screen changes (no per-frame polling), legacy art code removed, App and editor logic under test. Full design in §8.18; §7.5, §8.9 and §15 updated.
 >
 > **v1.10 (2026-12-08):** UI art drop, level difficulty tiers and a Settings popup (sound / haptics), from GDD v1.7 (§8.19).
+>
+> **v1.11 (2026-12-08):** Board fit HUD bands are fractions of the safe-area **width** (`HudTopBandToWidth` 0.37, `HudBottomBandToWidth` 0.39, migrated with `[FormerlySerializedAs]`), because the HUD canvas matches width: the bands stay a fixed share of the HUD on every aspect ratio, so tall phones get a bigger board. `ScreenWatcher` also publishes when the HUD canvas size changes (Device Simulator settles the render target after `Screen`). Levels 17 and 18 re-laid out from three rows to two (§8.19.3a).
 
 ---
 
@@ -593,6 +595,7 @@ Implements GDD v1.7. Game rules do not change.
 - **Debug nav:** `PrevButton`/`NextButton` show `Settings/Backward`/`Forward` (SpriteSwap pressed), 0.4 art scale, top-left; the old text labels are gone. Code unchanged.
 - **Removed:** the old `TopBar`/`BottomBar` HUD (text buttons, text level label), the old popup `Dim`/`Content` panel/title text/button label children, and their serialized references.
 - **Board fit:** `BoardLayoutConfig` `HudTopMarginFraction` 0.12 → 0.20, `HudBottomMarginFraction` 0.12 → 0.22 (fractions of the safe height). Checked on 9:19.5 (iPhone 12 Pro Max) and 9:16 (iPhone 8 Plus) with Level 17/18: no tube under the badge (incl. the SuperHard banner) or the booster row. The editor phone frame reads the same values.
+- **Board fit (v1.11):** the bands are now `HudTopBandToWidth` 0.37 / `HudBottomBandToWidth` 0.39 of the safe-area width (`BoardLayout.FitBoard`, `RuntimeFrame`). On 9:16 this equals the old 0.20 / 0.22 of the height; on 9:19.5 it frees about 8% of the height for the board. Levels 17 and 18 moved from three rows to two (6+5 and 7+6 tubes, column step 1.25), since three rows of tall tubes were height-bound: Level 18 board scale 0.52 → 0.69, Level 17 0.64 → 0.81 on 9:19.5. Contents, rules and the extra-tube capacity are unchanged; both pass `LevelValidator`.
 - **App icon:** `AppIcon.png` is the default icon (`NamedBuildTarget.Unknown`) and fills every iOS Application and Store slot.
 - **Passive art (v1.10):** `Add_Passive` / `Undo_Passive` were re-exported on the active sprite's canvas (body shifted 15 px left, same size and GUID), so a booster no longer moves when it turns passive.
 
