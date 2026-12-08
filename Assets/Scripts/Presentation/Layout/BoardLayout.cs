@@ -20,8 +20,8 @@ namespace GhostPalsSort.Presentation.Layout
         // Shelf.png is 366x154 px; a shelf keeps that aspect whatever its width.
         public const float k_ShelfAspect = 154f / 366f;
 
-        // PalGiver.png is 949x1147 px; the arch keeps that aspect whatever its width.
-        public const float k_GiverAspect = 1147f / 949f;
+        // PalGiver.png is 1052x1530 px; one slot of arch keeps that aspect whatever its width, more slots stretch the pillars.
+        public const float k_GiverAspect = 1530f / 1052f;
 
         public static LayoutMetrics Metrics(float tubeWidth, float slotHeight, float baseHeight, float rimHeight,
             float giverWidthRatio = LayoutMetrics.k_DefaultGiverWidthRatio, float giverSlotY = LayoutMetrics.k_DefaultGiverSlotY,
@@ -59,11 +59,17 @@ namespace GhostPalsSort.Presentation.Layout
             return metrics.TubeWidth * metrics.GiverWidthRatio;
         }
 
-        // The arch sprite rect: bottom-center at the position, width = TubeWidth * GiverWidthRatio, aspect 949:1147.
-        public static Rect GiverBounds(Vector2 position, LayoutMetrics metrics)
+        // One-slot arch height, plus one slot height per extra visible slot (slots below 1 count as 1).
+        public static float GiverHeight(int slots, LayoutMetrics metrics)
+        {
+            return GiverWidth(metrics) * k_GiverAspect + (Mathf.Max(slots, 1) - 1) * metrics.SlotHeight;
+        }
+
+        // The arch rect: bottom-center at the position, width = TubeWidth * GiverWidthRatio, height from GiverHeight.
+        public static Rect GiverBounds(Vector2 position, int slots, LayoutMetrics metrics)
         {
             float width = GiverWidth(metrics);
-            return new Rect(position.x - width * 0.5f, position.y, width, width * k_GiverAspect);
+            return new Rect(position.x - width * 0.5f, position.y, width, GiverHeight(slots, metrics));
         }
 
         public static float ShelfWidth(LayoutMetrics metrics, float shelfWidthRatio)

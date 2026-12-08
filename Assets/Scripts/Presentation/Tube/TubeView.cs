@@ -254,7 +254,7 @@ namespace GhostPalsSort.Presentation.Tube
                 m_Giver = Attach(m_Parts.GetGiver());
             }
 
-            m_Giver.PlaceArch(BoardLayout.GiverWidth(m_Settings.Metrics), m_Settings.GiverBackZ);
+            m_Giver.PlaceArch(BoardLayout.GiverWidth(m_Settings.Metrics), BoardLayout.GiverHeight(m_Capacity, m_Settings.Metrics), m_Settings.GiverBackZ);
             m_Giver.Activate();
         }
 

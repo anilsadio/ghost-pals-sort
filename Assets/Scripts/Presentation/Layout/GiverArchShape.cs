@@ -28,12 +28,12 @@ namespace GhostPalsSort.Presentation.Layout
 
         public float RimTopLocalY(int capacity, LayoutMetrics metrics)
         {
-            return BoardLayout.GiverBounds(Vector2.zero, metrics).height;
+            return BoardLayout.GiverHeight(capacity, metrics);
         }
 
         public Rect BoundsRect(Vector2 position, int capacity, LayoutMetrics metrics)
         {
-            return BoardLayout.GiverBounds(position, metrics);
+            return BoardLayout.GiverBounds(position, capacity, metrics);
         }
     }
 }

@@ -7,8 +7,6 @@ CBUFFER_START(UnityPerMaterial)
     half   _ShadowDarken, _ShadowSaturate, _ShadowHueShift;
     half   _LightBrighten, _LightDesaturate, _LightHueShift;
     half   _ShadowThreshold, _ShadowSmoothness, _LightThreshold, _LightSmoothness;
-    half   _ReceiveShadowStrength, _LightBandStrength;
-    half   _BottomGradientStrength, _BottomGradientHeight, _BottomGradientFalloff, _BottomGradientDarken;
     half   _LightYaw, _LightPitch, _CLViewPitch;
     half4  _OutlineColor;
     float  _OutlineWidth;

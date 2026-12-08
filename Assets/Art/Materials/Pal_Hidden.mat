@@ -29,12 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BottomGradientDarken: 0.1
-    - _BottomGradientFalloff: 1.3
-    - _BottomGradientHeight: 1
-    - _BottomGradientStrength: 0
     - _CLViewPitch: 33.7
-    - _LightBandStrength: 1
     - _LightBrighten: 0.15
     - _LightDesaturate: 0.2
     - _LightHueShift: 0.03
@@ -51,7 +46,6 @@ Material:
     - _QuestionWipeWave: 0.015
     - _QuestionWipeWaveCount: 3
     - _QuestionWipeWaveSpeed: 10
-    - _ReceiveShadowStrength: 1
     - _ShadowDarken: 0.22
     - _ShadowHueShift: 0.04
     - _ShadowSaturate: 0.15

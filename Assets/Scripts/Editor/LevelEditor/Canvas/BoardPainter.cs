@@ -10,6 +10,10 @@ namespace GhostPalsSort.Editor.LevelEditor
     public sealed class BoardPainter
     {
         private const string k_GiverArchPath = "Assets/Art/Tubes/PalGiver.png";
+        private const float k_GiverTextureWidth = 1052f;
+        private const float k_GiverTextureHeight = 1530f;
+        private const float k_GiverBorderBottom = 484f;
+        private const float k_GiverBorderTop = 1003f;
         private const string k_ShelfTexturePath = "Assets/Art/Board/Shelf.png";
         private const float k_FrameHeightUnits = 12f;
         private const float k_FrameCenterY = 3f;
@@ -274,26 +278,29 @@ namespace GhostPalsSort.Editor.LevelEditor
             Texture2D arch = GiverArch();
             if (arch != null)
             {
-                GUI.DrawTexture(body, arch, ScaleMode.ScaleToFit, true, 0f, Color.white, 0f, 0f);
+                DrawArchSliced(body, arch);
             }
             else
             {
                 EditorDraw.Fill(body, LevelEditorStyles.ArchFallback, k_ArchCorner);
             }
 
-            Rect slot = m_Geometry.SlotRect(tubeIndex, 0);
-            if (tube.ShownCount > 0)
-            {
-                DrawPal(slot, tube.EntryAt(0), 1f);
-                if (tubeIndex == m_State.SelectedTube && m_State.SelectedSlot == 0)
-                {
-                    EditorDraw.Frame(EditorDraw.Grow(slot, k_SlotSelectionGrow), LevelEditorStyles.Selection, k_SlotSelectionWidth, slot.width * k_SlotSelectionCornerFraction);
-                }
-            }
-            else
-            {
-                EditorDraw.Fill(EditorDraw.Shrink(slot, slot.width * k_SlotInsetFraction), LevelEditorStyles.EmptySlot, slot.width * k_SlotCornerFraction);
-            }
+            DrawSlots(tube, tubeIndex);
+        }
+
+        // The arch texture in three bands: the base and the top block keep their width-scaled size, the pillar band
+        // between them stretches to fill the arch rect (mirrors the sprite's 9-slice border in the game).
+        private static void DrawArchSliced(Rect body, Texture2D arch)
+        {
+            float scale = body.width / k_GiverTextureWidth;
+            float bottomHeight = Mathf.Min(k_GiverBorderBottom * scale, body.height);
+            float topHeight = Mathf.Min(k_GiverBorderTop * scale, body.height - bottomHeight);
+            float middleHeight = body.height - bottomHeight - topHeight;
+            float bottomV = k_GiverBorderBottom / k_GiverTextureHeight;
+            float topV = 1f - k_GiverBorderTop / k_GiverTextureHeight;
+            GUI.DrawTextureWithTexCoords(new Rect(body.x, body.yMax - bottomHeight, body.width, bottomHeight), arch, new Rect(0f, 0f, 1f, bottomV));
+            GUI.DrawTextureWithTexCoords(new Rect(body.x, body.y + topHeight, body.width, middleHeight), arch, new Rect(0f, bottomV, 1f, topV - bottomV));
+            GUI.DrawTextureWithTexCoords(new Rect(body.x, body.y, body.width, topHeight), arch, new Rect(0f, topV, 1f, 1f - topV));
         }
 
         // Cached so a repaint does not build a string per tube.

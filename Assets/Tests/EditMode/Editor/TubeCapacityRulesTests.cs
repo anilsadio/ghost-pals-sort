@@ -20,9 +20,16 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void Max_Giver_IsOneSlot()
+        public void Max_Giver_IsValidatorMaximum()
         {
-            Assert.That(TubeCapacityRules.Max(TubeKind.Giver), Is.EqualTo(1));
+            Assert.That(TubeCapacityRules.Max(TubeKind.Giver), Is.EqualTo(4));
+            Assert.That(TubeCapacityRules.Max(TubeKind.Giver), Is.EqualTo(LevelValidator.k_MaxGiverSlots));
+        }
+
+        [Test]
+        public void ForNewTube_Giver_StartsAtOneSlot()
+        {
+            Assert.That(TubeCapacityRules.ForNewTube(TubeKind.Giver, 6), Is.EqualTo(1));
         }
 
         [Test]
@@ -53,6 +60,13 @@ namespace GhostPalsSort.Editor.Tests
         public void ForKindChange_ToTarget_FollowsLevelCapacity()
         {
             Assert.That(TubeCapacityRules.ForKindChange(TubeKind.Reserve, TubeKind.Target, 2, 7, 0), Is.EqualTo(7));
+        }
+
+        [TestCase(TubeKind.Target, 6)]
+        [TestCase(TubeKind.Reserve, 3)]
+        public void ForKindChange_ToGiver_ShowsOneGhost(TubeKind previous, int capacity)
+        {
+            Assert.That(TubeCapacityRules.ForKindChange(previous, TubeKind.Giver, capacity, 6, 0), Is.EqualTo(LevelValidator.k_MinGiverSlots));
         }
 
         [Test]

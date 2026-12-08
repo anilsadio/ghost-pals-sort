@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.16
+**Version:** 1.20
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -41,6 +41,8 @@
 > **v1.18 (2026-12-08):** The cap no longer waits in the air: it appears just above the rim and drops in at once.
 >
 > **v1.19 (2026-12-08):** Every color has its own Pal face from the artist (same body and animations, a different expression per color) and the artist's body colors: Red, Orange, Yellow, Green (light green), Teal (dark green), Blue, Purple, Pink, White, Black, plus a new 11th color **Brown** (available in the level editor; no shipped level uses it yet). Black, Purple and Brown have light eyes. A Mystery Pal shows a neutral face, so its expression never gives its color away; the real face appears when it is revealed.
+>
+> **v1.20 (2026-12-08):** Tall Pal Giver (5.7.3). A giver shows 1–4 ghosts stacked in its arch, a number the level designer picks. The arch grows one slot per visible ghost, like a tube, and is a little wider. When the last visible ghost leaves, up to that many step out at once. Existing levels keep one.
 ---
 
 ## 1. Executive Summary
@@ -215,11 +217,11 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 #### 5.7.3 Pal Giver
 *(v1.3: reworked. The giver is not a tube any more.)*
 - A **stone arch** (`PalGiver.png`) that the level designer places anywhere on the board, like a tube. It holds a fixed queue of Pals (order fixed in level data). Upcoming colors are unknown to the player.
-- **One ghost at a time:** the next Pal of the queue stands inside the arch, shown in its color (a giver never shows Mystery Pals).
+- **Visible ghosts (v1.20):** the level designer sets how many ghosts the arch shows, 1–4 (default 1). They stand stacked inside the arch, shown in their colors (a giver never shows Mystery Pals). The arch is as tall as that many slots: the stone base and top block keep their size and the pillars stretch, like a tube. Only the top ghost can be taken.
 - **Use:** tap the arch to select that ghost, then tap a valid target, as with a tube top. Its group is always that one ghost.
-- **Next ghost:** when the ghost leaves, the next Pal of the queue steps out into the arch right away (counts as "giver released Pals", see Undo).
+- **Next ghosts:** when the last visible ghost leaves, up to that many Pals of the queue step out into the arch at once (counts as "giver released Pals", see Undo). Taking only some of them refills nothing.
 - **Nothing goes in:** the arch is never a target. Pals can't be put back into it.
-- **Counter:** the top block of the arch shows how many Pals are still waiting inside (the one in the arch not included). It shows 0 while the last ghost stands in the arch.
+- **Counter:** the top block of the arch shows how many Pals are still waiting inside (the ones in the arch not included). It shows 0 while the last ghost stands in the arch.
 - **When empty:** the arch stays empty, the counter disappears, and it can't be used or targeted again.
 - A giver never locks with a color and doesn't count toward the target count.
 - *(Before v1.3 a giver was a tube with 1–4 visible slots. Levels that used more slots are converted to the one-ghost arch: the visible Pals go back to the front of the queue in the order they would have been taken.)*
@@ -327,7 +329,7 @@ Product will keep using it after the jam, so it must be easy to use.
 - Draggable **Extra tube spot** marker.
 - **Shelves (v1.1):** an "Add shelf" button in the level header places a shelf under the selected tube (or at the view center). On the board, shelves are drawn with the shelf art and dragged like tubes (snap applies). Selecting a shelf shows its states (position, remove); Delete removes it.
 - Level settings: target capacity, color count (derived), id/name.
-- **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4 *(v1.3: a giver has exactly 1 visible slot)*.
+- **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4 *(v1.3: a giver had exactly 1 visible slot; v1.20: 1–4 again, set in the giver inspector)*.
 - **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
 - "Play this level" button: enters Play Mode on that level. *(v1.5: works for levels outside the roster too. Such a test level shows "Test" as its level label, has boosters unlocked, and never changes saved progress; Restart replays it, Next goes on to the first roster level.)*
 

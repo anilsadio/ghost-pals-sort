@@ -59,12 +59,12 @@ namespace GhostPalsSort.Editor.LevelEditor
         {
             SerializedTube tube = m_State.GetTube(tubeIndex);
             ITubeShape shape = ShapeOf(tube);
+            LayoutMetrics metrics = m_State.LayoutMetrics;
             if (shape.Body == TubeBody.Arch)
             {
-                return ArchSlotRect(TubeRect(tubeIndex));
+                return ArchSlotRect(TubeRect(tubeIndex), slot, metrics.SlotHeight * m_Transform.Zoom);
             }
 
-            LayoutMetrics metrics = m_State.LayoutMetrics;
             Vector2 center = m_Transform.ToCanvas(tube.Position + (Vector2)shape.SlotLocalPosition(slot, metrics));
             float size = Mathf.Min(metrics.TubeWidth * k_GlassSlotWidthFraction, metrics.SlotHeight * k_GlassSlotHeightFraction) * m_Transform.Zoom;
             return new Rect(center.x - size * 0.5f, center.y - size * 0.5f, size, size);
@@ -75,11 +75,16 @@ namespace GhostPalsSort.Editor.LevelEditor
             return m_Transform.ToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value));
         }
 
-        // Where the giver's next Pal stands on the arch's bottom plate.
-        private static Rect ArchSlotRect(Rect arch)
+        // Where a giver's Pal stands: slot 0 on the arch's bottom plate (sized from the one-slot arch), each further
+        // slot one slot height higher.
+        private static Rect ArchSlotRect(Rect arch, int slot, float slotHeight)
         {
-            float size = Mathf.Min(arch.width * k_ArchSlotWidthFraction, arch.height * k_ArchSlotHeightFraction);
-            return new Rect(arch.center.x - size * 0.5f, arch.yMax - arch.height * k_ArchSlotBottomFraction - size, size, size);
+            float oneSlotHeight = arch.width * BoardLayout.k_GiverAspect;
+            // Stacked slots are one slot height apart: never draw a Pal taller than that, so they do not overlap.
+            float size = Mathf.Min(Mathf.Min(arch.width * k_ArchSlotWidthFraction, oneSlotHeight * k_ArchSlotHeightFraction),
+                slotHeight * k_GlassSlotHeightFraction);
+            float bottom = arch.yMax - oneSlotHeight * k_ArchSlotBottomFraction - slot * slotHeight;
+            return new Rect(arch.center.x - size * 0.5f, bottom - size, size, size);
         }
     }
 }
