@@ -105,19 +105,14 @@ namespace GhostPalsSort.Presentation.Ui
             m_ExtraButton.gameObject.SetActive(message.Unlocked);
             m_UndoButton.interactable = message.CanUndo;
             m_ExtraButton.interactable = message.CanExtraTube;
-            ShowCount(m_UndoCountLabel, message.UndoCount, message.CanUndo);
-            ShowCount(m_ExtraCountLabel, message.ExtraTubesLeft, message.CanExtraTube);
+            ShowCount(m_UndoCountLabel, message.UndoCount);
+            ShowCount(m_ExtraCountLabel, message.ExtraTubesLeft);
         }
 
-        // The count sits on the badge circle baked into the active sprite; the passive sprite has no circle.
-        private static void ShowCount(TMP_Text label, int count, bool visible)
+        // The label shows the player's stock; it stays on the button, passive or not, and reads 0 when the stock is out.
+        private static void ShowCount(TMP_Text label, int count)
         {
-            label.gameObject.SetActive(visible);
-            if (!visible)
-            {
-                return;
-            }
-
+            label.gameObject.SetActive(true);
             if (count > k_MaxShownCount)
             {
                 label.SetText("99+");

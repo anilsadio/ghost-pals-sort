@@ -39,7 +39,7 @@ namespace GhostPalsSort.Logic.Tests
         [TestCaseSource(nameof(Cases))]
         public void MovesThenUndo_RandomReversibleMoves_RestoresStartBoard(string dsl, int seed)
         {
-            var session = new GameSession(new RecordingEventSink());
+            var session = new GameSession(new RecordingEventSink(), new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(dsl), 0, true);
             BoardModel start = session.CurrentBoard.Clone();
             var random = new Random(seed);

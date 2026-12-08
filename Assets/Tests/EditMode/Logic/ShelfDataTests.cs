@@ -63,7 +63,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Start_WithShelves_ExposesShelfCount()
         {
-            var session = new GameSession(new RecordingEventSink());
+            var session = new GameSession(new RecordingEventSink(), new FakeInventoryService());
 
             session.Start(WithShelves(k_ThreeColors), 0, true);
 
@@ -73,7 +73,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Start_WithShelves_ExposesShelfXInOrder()
         {
-            var session = new GameSession(new RecordingEventSink());
+            var session = new GameSession(new RecordingEventSink(), new FakeInventoryService());
 
             session.Start(WithShelves(k_ThreeColors), 0, true);
 
@@ -83,7 +83,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Start_WithShelves_ExposesShelfYInOrder()
         {
-            var session = new GameSession(new RecordingEventSink());
+            var session = new GameSession(new RecordingEventSink(), new FakeInventoryService());
 
             session.Start(WithShelves(k_ThreeColors), 0, true);
 
@@ -93,7 +93,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void ShelfCount_BeforeStart_IsZero()
         {
-            var session = new GameSession(new RecordingEventSink());
+            var session = new GameSession(new RecordingEventSink(), new FakeInventoryService());
 
             Assert.That(session.Board.ShelfCount, Is.EqualTo(0));
         }

@@ -110,7 +110,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Tap_ColorFilledInNormalTarget_DoesNotLockOrWin()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(k_Level), 0, true);
 
             for (int tap = 0; tap < 6; tap++)
@@ -124,7 +124,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Tap_RedLockedInColorTubeOnly_DoesNotWinYet()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(k_Level), 0, true);
 
             Tap(session, 2, 0, 1, 3, 1, 0);
@@ -135,7 +135,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Tap_LockingColorTubeAndRemainingColor_WinsLevel()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(k_Level), 0, true);
 
             Tap(session, 2, 0, 1, 3, 1, 0, 2, 3);

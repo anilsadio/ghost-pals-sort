@@ -31,6 +31,7 @@ namespace GhostPalsSort.PlayMode.Tests
         private const string k_BootScene = "Boot";
 
         private bool m_HadKey;
+        private string m_SavedInventory;
         private int m_SavedIndex;
         private Mouse m_VirtualMouse;
         private InputSettings.EditorInputBehaviorInPlayMode m_PreviousInputBehavior;
@@ -48,10 +49,23 @@ namespace GhostPalsSort.PlayMode.Tests
             m_HadKey = PlayerPrefs.HasKey(PlayerPrefsSaveService.LevelIndexKey);
             m_SavedIndex = PlayerPrefs.GetInt(PlayerPrefsSaveService.LevelIndexKey, 0);
             PlayerPrefs.DeleteKey(PlayerPrefsSaveService.LevelIndexKey);
+
+            // A fresh inventory grant per test; boosters spent here must not drain the developer's real stock.
+            m_SavedInventory = PlayerPrefs.GetString(PlayerPrefsInventoryService.SaveKey, null);
+            PlayerPrefs.DeleteKey(PlayerPrefsInventoryService.SaveKey);
         }
 
         public void RestoreProgress()
         {
+            if (m_SavedInventory != null)
+            {
+                PlayerPrefs.SetString(PlayerPrefsInventoryService.SaveKey, m_SavedInventory);
+            }
+            else
+            {
+                PlayerPrefs.DeleteKey(PlayerPrefsInventoryService.SaveKey);
+            }
+
             if (m_HadKey)
             {
                 PlayerPrefs.SetInt(PlayerPrefsSaveService.LevelIndexKey, m_SavedIndex);

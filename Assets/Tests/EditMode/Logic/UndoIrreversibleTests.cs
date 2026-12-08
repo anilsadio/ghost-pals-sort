@@ -21,7 +21,7 @@ namespace GhostPalsSort.Logic.Tests
         public void SetUp()
         {
             m_Sink = new RecordingEventSink();
-            m_Session = new GameSession(m_Sink);
+            m_Session = new GameSession(m_Sink, new FakeInventoryService());
         }
 
         private void Start(string dsl)

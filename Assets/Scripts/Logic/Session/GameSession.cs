@@ -2,6 +2,7 @@ using System;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Rules;
+using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Undo;
 
 namespace GhostPalsSort.Logic.Session
@@ -9,6 +10,7 @@ namespace GhostPalsSort.Logic.Session
     public sealed class GameSession : IGameSession
     {
         private readonly IGameEventSink m_Sink;
+        private readonly IInventoryService m_Inventory;
         private readonly BoardReader m_Reader = new BoardReader();
         private readonly SelectionMachine m_Selection = new SelectionMachine();
         private readonly UndoHistory m_History = new UndoHistory();
@@ -17,10 +19,14 @@ namespace GhostPalsSort.Logic.Session
 
         private BoardModel m_Board;
         private int m_LevelIndex;
+        private int m_ReportedUndoStock;
+        private int m_ReportedExtraStock;
+        private bool m_SpendingBooster;
 
-        public GameSession(IGameEventSink sink)
+        public GameSession(IGameEventSink sink, IInventoryService inventory)
         {
             m_Sink = sink ?? throw new ArgumentNullException(nameof(sink));
+            m_Inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         }
 
         public IBoardReader Board => m_Reader;
@@ -79,10 +85,12 @@ namespace GhostPalsSort.Logic.Session
 
         public void Undo()
         {
-            if (!CanAct || !m_Booster.Unlocked || !m_History.TryPop(out MoveRecord record))
+            if (!CanAct || !m_Booster.Unlocked || m_History.Count == 0 || !SpendBooster(InventoryItemType.Undo))
             {
                 return;
             }
+
+            m_History.TryPop(out MoveRecord record);
 
             if (m_Selection.IsSelecting)
             {
@@ -95,7 +103,7 @@ namespace GhostPalsSort.Logic.Session
 
         public void UseExtraTube()
         {
-            if (!CanAct || !m_Booster.Unlocked || m_Booster.ExtraTubeUsed)
+            if (!CanAct || !m_Booster.Unlocked || m_Booster.ExtraTubeUsed || !SpendBooster(InventoryItemType.ExtraTube))
             {
                 return;
             }
@@ -106,6 +114,30 @@ namespace GhostPalsSort.Logic.Session
 
             m_Sink.OnExtraTubeAdded(new ExtraTubeAddedMessage(tube.Id));
             AfterBoardChanged();
+        }
+
+        public void RefreshBoosters()
+        {
+            if (!CanAct || m_SpendingBooster)
+            {
+                return;
+            }
+
+            EmitBoosterState();
+        }
+
+        // The stock change from the spend must not report a half-applied booster; the caller's own refresh does.
+        private bool SpendBooster(InventoryItemType type)
+        {
+            m_SpendingBooster = true;
+            try
+            {
+                return m_Inventory.TrySpend(type, 1);
+            }
+            finally
+            {
+                m_SpendingBooster = false;
+            }
         }
 
         private void ApplyMove(int srcId, int dstId)
@@ -152,11 +184,22 @@ namespace GhostPalsSort.Logic.Session
 
         private void RefreshBoosterState()
         {
-            if (m_Booster.Refresh(m_History.Count))
+            int undoStock = m_Inventory.GetAmount(InventoryItemType.Undo);
+            int extraStock = m_Inventory.GetAmount(InventoryItemType.ExtraTube);
+            bool stockChanged = undoStock != m_ReportedUndoStock || extraStock != m_ReportedExtraStock;
+            if (m_Booster.Refresh(m_History.Count) || stockChanged)
             {
-                m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(
-                    m_Booster.Unlocked, m_Booster.UndoCount, m_Booster.ExtraTubesLeft));
+                EmitBoosterState();
             }
+        }
+
+        private void EmitBoosterState()
+        {
+            m_Booster.Refresh(m_History.Count);
+            m_ReportedUndoStock = m_Inventory.GetAmount(InventoryItemType.Undo);
+            m_ReportedExtraStock = m_Inventory.GetAmount(InventoryItemType.ExtraTube);
+            m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(
+                m_Booster.Unlocked, m_ReportedUndoStock, m_ReportedExtraStock, m_Booster.CanUndo, m_Booster.CanExtraTube));
         }
 
         private void EmitLifted(int tubeId)

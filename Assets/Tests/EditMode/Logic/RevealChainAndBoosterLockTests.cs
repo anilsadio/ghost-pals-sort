@@ -86,7 +86,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Start_BoostersLocked_EmitsLockedState()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
 
             session.Start(LevelDataFactory.Parse(k_Level), 0, false);
 
@@ -97,7 +97,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void UseExtraTube_BoostersLocked_DoesNothing()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(k_Level), 0, false);
 
             session.UseExtraTube();
@@ -108,7 +108,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Undo_BoostersLocked_DoesNothing()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(k_Level), 0, false);
             session.Tap(0);
             session.Tap(2);
@@ -121,7 +121,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Start_DefaultUnlocked_KeepsBoostersAvailable()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
 
             session.Start(LevelDataFactory.Parse(k_Level), 0, true);
 

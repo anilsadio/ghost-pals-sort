@@ -21,5 +21,8 @@ namespace GhostPalsSort.Logic.Session
 
         void Undo();
         void UseExtraTube();
+
+        /// <summary>Re-emits the booster state, for stock that changed outside a move; ignored before Start.</summary>
+        void RefreshBoosters();
     }
 }

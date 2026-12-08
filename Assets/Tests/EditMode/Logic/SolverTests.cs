@@ -34,7 +34,7 @@ namespace GhostPalsSort.Logic.Tests
 
         private static bool Replay(string dsl, IReadOnlyList<SolverMove> moves)
         {
-            var session = new GameSession(new RecordingEventSink());
+            var session = new GameSession(new RecordingEventSink(), new FakeInventoryService());
             session.Start(LevelDataFactory.Parse(dsl), 0, true);
             for (int moveIndex = 0; moveIndex < moves.Count; moveIndex++)
             {

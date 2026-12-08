@@ -222,18 +222,18 @@ namespace GhostPalsSort.Logic.Tests
         {
             const string trap = "cap=4 T4:YYY|T6:BBBBBY|T10:YYYYYYB|R2:";
             LevelData level = LevelDataFactory.Parse(trap);
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(level, 0, true);
 
             session.Tap(2);
             session.Tap(3);
-            int undoBefore = m_Sink.Last<BoosterStateChangedMessage>().UndoCount;
+            bool canUndoBefore = m_Sink.Last<BoosterStateChangedMessage>().CanUndo;
             session.Tap(1);
             session.Tap(0);
 
             Assert.That(
-                (LevelValidator.Validate(level).IsValid, undoBefore, session.Board.IsLocked(0), m_Sink.Last<BoosterStateChangedMessage>().UndoCount, session.IsFinished),
-                Is.EqualTo((true, 1, true, 0, false)));
+                (LevelValidator.Validate(level).IsValid, canUndoBefore, session.Board.IsLocked(0), m_Sink.Last<BoosterStateChangedMessage>().CanUndo, session.IsFinished),
+                Is.EqualTo((true, true, true, false, false)));
         }
 
         [Test]

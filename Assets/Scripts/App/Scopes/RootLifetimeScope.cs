@@ -2,10 +2,13 @@ using System;
 using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Services;
 using GhostPalsSort.Config;
+using GhostPalsSort.Config.Inventory;
 using GhostPalsSort.Config.Levels;
+using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Presentation.Fx;
 using GhostPalsSort.Presentation.Ui;
+using MessagePipe;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -23,6 +26,7 @@ namespace GhostPalsSort.App.Scopes
         [SerializeField] private HapticsConfig m_HapticsConfig;
         [SerializeField] private LevelSequence m_LevelSequence;
         [SerializeField] private UnlockMilestoneConfig m_UnlockMilestones;
+        [SerializeField] private InventoryItemCatalog m_InventoryCatalog;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -35,9 +39,14 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterInstance(Require(m_HapticsConfig, nameof(m_HapticsConfig)));
             builder.RegisterInstance(Require(m_LevelSequence, nameof(m_LevelSequence)));
             builder.RegisterInstance(Require(m_UnlockMilestones, nameof(m_UnlockMilestones)));
+            builder.RegisterInstance(Require(m_InventoryCatalog, nameof(m_InventoryCatalog)));
+
+            MessagePipeOptions messagePipe = builder.RegisterMessagePipe();
+            builder.RegisterMessageBroker<InventoryChangedMessage>(messagePipe);
 
             builder.Register<PlayerPrefsSaveService>(Lifetime.Singleton).As<ISaveService>();
             builder.Register<PlayerPrefsUnlockSeenStore>(Lifetime.Singleton).As<IUnlockSeenStore>();
+            builder.Register<PlayerPrefsInventoryService>(Lifetime.Singleton).As<IInventoryService>();
             builder.Register<PlayerPrefsGameSettings>(Lifetime.Singleton).As<IGameSettings>();
             builder.Register<AudioService>(Lifetime.Singleton).As<IAudioService>();
             builder.Register<IHapticsService>(

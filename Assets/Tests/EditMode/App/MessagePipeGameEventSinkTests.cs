@@ -163,7 +163,7 @@ namespace GhostPalsSort.App.Tests
         [Test]
         public void OnBoosterStateChanged_PublishesTheMessage()
         {
-            BoosterStateChangedMessage message = new BoosterStateChangedMessage(true, 2, 0);
+            BoosterStateChangedMessage message = new BoosterStateChangedMessage(true, 2, 0, true, false);
 
             m_Sink.OnBoosterStateChanged(message);
 

@@ -1,5 +1,6 @@
 using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Messages;
+using GhostPalsSort.App.Services;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Flow;
 using GhostPalsSort.Logic.Session;
@@ -24,6 +25,10 @@ namespace GhostPalsSort.App.Scopes
         {
             MessagePipeOptions options = builder.RegisterMessagePipe();
             RegisterBrokers(builder, options);
+            // Root owns this broker; the Game scope's own MessagePipe registration would otherwise resolve a separate one.
+            builder.Register(
+                _ => Parent.Container.Resolve<ISubscriber<InventoryChangedMessage>>(),
+                Lifetime.Singleton).As<ISubscriber<InventoryChangedMessage>>();
 
             builder.Register<MessagePipeGameEventSink>(Lifetime.Singleton).As<IGameEventSink>();
             builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>();
@@ -48,6 +53,10 @@ namespace GhostPalsSort.App.Scopes
 #if !DISABLE_SRDEBUGGER && (UNITY_EDITOR || DEVELOPMENT_BUILD)
             // SRDebugger's Options tab: target level, complete, fail.
             builder.RegisterEntryPoint<LevelDebugOptions>();
+#endif
+            builder.RegisterEntryPoint<BoosterStockRefresher>();
+#if !DISABLE_SRDEBUGGER && (UNITY_EDITOR || DEVELOPMENT_BUILD)
+            builder.RegisterEntryPoint<InventoryDebugOptions>();
 #endif
             builder.RegisterEntryPoint<PopupInputBlocker>();
             builder.RegisterEntryPoint<FailTimerSystem>();

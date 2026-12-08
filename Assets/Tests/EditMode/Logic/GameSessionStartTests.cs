@@ -13,7 +13,13 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Constructor_NullSink_ThrowsArgumentNull()
         {
-            Assert.Throws<ArgumentNullException>(() => new GameSession(null));
+            Assert.Throws<ArgumentNullException>(() => new GameSession(null, new FakeInventoryService()));
+        }
+
+        [Test]
+        public void Constructor_NullInventory_ThrowsArgumentNull()
+        {
+            Assert.Throws<ArgumentNullException>(() => new GameSession(m_Sink, null));
         }
 
         [Test]

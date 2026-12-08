@@ -18,13 +18,15 @@ namespace GhostPalsSort.Logic.Tests
         protected const string k_StuckAtStartLevel = "T2:RG|T2:GR";
 
         protected RecordingEventSink m_Sink;
+        protected FakeInventoryService m_Inventory;
         protected GameSession m_Session;
 
         [SetUp]
         public void SetUpSession()
         {
             m_Sink = new RecordingEventSink();
-            m_Session = new GameSession(m_Sink);
+            m_Inventory = new FakeInventoryService(5, 3);
+            m_Session = new GameSession(m_Sink, m_Inventory);
         }
 
         protected void Start(string dsl)

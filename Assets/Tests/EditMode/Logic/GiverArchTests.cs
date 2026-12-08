@@ -163,7 +163,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Undo_AfterTakingFromOneSlotGiver_EmitsNothing()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse("T4:BG|T4:|T4:|G1:queue=RG"), 0, true);
             session.Tap(0);
             session.Tap(1);
@@ -179,7 +179,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Tap_TakingFromOneSlotGiver_ClearsUndoInBoosterState()
         {
-            var session = new GameSession(m_Sink);
+            var session = new GameSession(m_Sink, new FakeInventoryService());
             session.Start(LevelDataFactory.Parse("T4:BG|T4:|T4:|G1:queue=RG"), 0, true);
             session.Tap(0);
             session.Tap(1);

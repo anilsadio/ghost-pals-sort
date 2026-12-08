@@ -51,5 +51,9 @@ namespace GhostPalsSort.App.Tests.Support
         public void UseExtraTube()
         {
         }
+
+        public void RefreshBoosters()
+        {
+        }
     }
 }

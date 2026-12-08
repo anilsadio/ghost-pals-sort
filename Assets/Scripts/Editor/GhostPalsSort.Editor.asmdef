@@ -5,7 +5,9 @@
         "GhostPalsSort.Logic",
         "GhostPalsSort.Config",
         "GhostPalsSort.Presentation",
-        "GhostPalsSort.App"
+        "GhostPalsSort.App",
+        "VContainer",
+        "MessagePipe"
     ],
     "includePlatforms": [
         "Editor"
