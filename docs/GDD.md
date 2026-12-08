@@ -46,7 +46,7 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
-> **v1.25 (2026-12-08):** Selection feedback. Every lifted Pal of the group gets its own sparkles (was one burst at the group's middle). The stray yellow arc across a selected Pal's chest is gone; the yellow outline shows only around the silhouette.
+> **v1.25 (2026-12-08):** Selection feedback. Every lifted Pal of the group gets its own sparkles (was one burst at the group's middle). The stray yellow arc across a selected Pal's chest is gone. A selected Pal gets a dark outer outline like the Mystery Pal's (was a thin yellow one).
 
 > **v1.24 (2026-12-08):** Color labels sit like a collar. On a Color tube the label's ribbon wraps the middle of the gold base and the tag hangs in front of the base, below it. On a covered tube the ribbon is as wide as the cloth and centered, so it wraps the tube with no glass showing at its sides. Labels stay still: the old glow that pulsed behind a Color tube's label while its color was inside, and the dimmed label otherwise, are gone. The loading screen uses the new GhostPal Sort art (moon, witch-hat ghost logo, "Loading...").
 
