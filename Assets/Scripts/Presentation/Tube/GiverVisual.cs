@@ -1,15 +1,25 @@
+using GhostPalsSort.Presentation.Pooling;
 using TMPro;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
     // The giver arch sprite and its remaining-Pals counter on the top block.
-    public sealed class GiverVisual : MonoBehaviour
+    public sealed class GiverVisual : MonoBehaviour, IPoolable
     {
         [SerializeField] private TextMeshPro m_Counter;
         [SerializeField] private SpriteRenderer m_ArchRenderer;
         [SerializeField] private float m_CounterHeightFraction = 0.9f;
         [SerializeField] private float m_CounterFrontOffsetZ = 0.05f;
+
+        public void OnSpawn()
+        {
+        }
+
+        public void OnDespawn()
+        {
+            ShowCounter();
+        }
 
         public void PlaceArch(float width, float backZ)
         {
@@ -44,14 +54,13 @@ namespace GhostPalsSort.Presentation.Tube
             m_Counter.gameObject.SetActive(false);
         }
 
-        public void Hide()
-        {
-            ShowCounter();
-            gameObject.SetActive(false);
-        }
-
         private void ShowCounter()
         {
+            if (m_Counter == null)
+            {
+                return;
+            }
+
             m_Counter.gameObject.SetActive(true);
         }
     }

@@ -31,7 +31,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
 | PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` + `MotionSpec`, fast-forward | — | Presentation |
 | PalLook | Reveal State pattern: Hidden / Revealing (wipe clone) / Revealed (normal or dimmed) | `IPalLookState` | Presentation |
-| TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
+| TubeView / TubeHitTester / BoardFitter | Tube visuals (glass body; cover, giver arch, color label, cap and reserve badge are pooled part prefabs from `TubePartPools`, attached on demand) + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
 | ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
 | HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |

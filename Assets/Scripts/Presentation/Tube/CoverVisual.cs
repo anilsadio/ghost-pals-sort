@@ -2,12 +2,14 @@ using DG.Tweening;
 using DG.Tweening.Core;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Presentation.Pooling;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
     // The cloth over a covered tube, with a label in the color that opens it. Lift = rise + fade, then hide.
-    public sealed class CoverVisual : MonoBehaviour
+    // Pooled: a cover can serve another tube, so its home pose is taken again on every Place.
+    public sealed class CoverVisual : MonoBehaviour, IPoolable
     {
         // The label hangs just in front of the cloth.
         private const float k_LabelFrontOffsetZ = 0.01f;
@@ -32,8 +34,18 @@ namespace GhostPalsSort.Presentation.Tube
             KillLift();
         }
 
+        public void OnSpawn()
+        {
+        }
+
+        public void OnDespawn()
+        {
+            ReturnHome();
+        }
+
         public void Place(float width, float height, float z, float liftDistance, float liftDuration)
         {
+            ReturnHome();
             CacheHome();
             m_LiftDistance = liftDistance;
             m_LiftDuration = liftDuration;
@@ -73,7 +85,15 @@ namespace GhostPalsSort.Presentation.Tube
             m_Lift.OnComplete(m_OnLifted);
         }
 
-        public void Hide()
+        private void OnLifted()
+        {
+            m_Lift = null;
+            gameObject.SetActive(false);
+            Restore();
+        }
+
+        // Stops a running lift and forgets the home pose, so the next CacheHome reads it afresh.
+        private void ReturnHome()
         {
             KillLift();
             if (m_HomeCached)
@@ -81,14 +101,7 @@ namespace GhostPalsSort.Presentation.Tube
                 Restore();
             }
 
-            gameObject.SetActive(false);
-        }
-
-        private void OnLifted()
-        {
-            m_Lift = null;
-            gameObject.SetActive(false);
-            Restore();
+            m_HomeCached = false;
         }
 
         private void CacheHome()

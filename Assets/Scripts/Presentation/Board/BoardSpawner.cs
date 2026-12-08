@@ -27,6 +27,7 @@ namespace GhostPalsSort.Presentation.Board
         private readonly ComponentPool<PalView> m_PalPool;
         private readonly ComponentPool<TubeView> m_TubePool;
         private readonly ComponentPool<ShelfView> m_ShelfPool;
+        private readonly TubePartPools m_PartPools;
         private readonly PalMaterialSets m_MaterialSets;
         private readonly List<TubeView> m_Tubes = new(BoardLayout.k_MaxTubes);
         private readonly List<ShelfView> m_Shelves = new(BoardLayout.k_MaxShelves);
@@ -45,6 +46,8 @@ namespace GhostPalsSort.Presentation.Board
             m_PalPool = new ComponentPool<PalView>(setup.PalPrefab, setup.PalPoolRoot, k_PalPoolSize, k_PalPoolSize);
             m_TubePool = new ComponentPool<TubeView>(setup.TubePrefab, setup.TubePoolRoot, BoardLayout.k_MaxTubes, BoardLayout.k_MaxTubes);
             m_ShelfPool = new ComponentPool<ShelfView>(setup.ShelfPrefab, setup.ShelvesRoot, BoardLayout.k_MaxShelves, BoardLayout.k_MaxShelves);
+            m_PartPools = new TubePartPools(setup.CoverPrefab, setup.GiverPrefab, setup.ColorLabelPrefab, setup.CapPrefab,
+                setup.ReserveBadgePrefab, setup.TubePoolRoot);
             m_MaterialSets = new PalMaterialSets(catalog);
         }
 
@@ -73,7 +76,7 @@ namespace GhostPalsSort.Presentation.Board
             TubeView tube = m_TubePool.Get();
             tube.transform.SetParent(m_BoardRoot, false);
             tube.Setup(tubeId, m_Reader.GetKind(tubeId), m_Reader.GetCapacity(tubeId),
-                new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)), m_TubeSettings);
+                new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)), m_TubeSettings, m_PartPools);
             ConfigureState(tubeId, tube);
             m_Tubes.Add(tube);
 
@@ -98,6 +101,7 @@ namespace GhostPalsSort.Presentation.Board
             RevealPool.Dispose();
             m_PalPool.Dispose();
             m_TubePool.Dispose();
+            m_PartPools.Dispose();
             m_ShelfPool.Dispose();
         }
 

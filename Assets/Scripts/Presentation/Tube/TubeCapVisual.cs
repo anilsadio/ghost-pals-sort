@@ -1,10 +1,11 @@
 using DG.Tweening;
+using GhostPalsSort.Presentation.Pooling;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
-    // The lid a locked tube gets. Unplaced (a giver arch has no rim), Show and Play do nothing.
-    public sealed class TubeCapVisual : MonoBehaviour
+    // The lid a locked glass tube gets. Until it is placed, Show and Play do nothing.
+    public sealed class TubeCapVisual : MonoBehaviour, IPoolable
     {
         [SerializeField] private SpriteRenderer m_CapRenderer;
 
@@ -37,7 +38,11 @@ namespace GhostPalsSort.Presentation.Tube
             }
         }
 
-        public void Unplace()
+        public void OnSpawn()
+        {
+        }
+
+        public void OnDespawn()
         {
             Hide();
             m_Placed = false;

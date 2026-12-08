@@ -6,18 +6,21 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
+    // The glass body and the Pal anchor. Optional parts (giver arch, reserve badge, color label, cover, cap) come from
+    // TubePartPools the first time the tube needs them and go back on despawn; a call for an absent part does nothing.
     public sealed class TubeView : MonoBehaviour, IPoolable
     {
         [SerializeField] private SpriteRenderer m_BodySprite;
         [SerializeField] private Transform m_PalAnchor;
-        [SerializeField] private GameObject m_ReserveBadge;
-        [SerializeField] private CoverVisual m_Cover;
-        [SerializeField] private GiverVisual m_Giver;
-        [SerializeField] private ColorLabelVisual m_ColorLabel;
-        [SerializeField] private TubeCapVisual m_Cap;
 
         private ITubeShape m_Shape = StandardTubeShape.Instance;
         private TubeViewSettings m_Settings;
+        private TubePartPools m_Parts;
+        private CoverVisual m_Cover;
+        private GiverVisual m_Giver;
+        private ColorLabelVisual m_ColorLabel;
+        private TubeCapVisual m_Cap;
+        private ReserveBadgeVisual m_ReserveBadge;
         private int m_Capacity;
 
         public int TubeId { get; private set; } = TubeIds.k_NoTube;
@@ -33,29 +36,28 @@ namespace GhostPalsSort.Presentation.Tube
             TubeId = TubeIds.k_NoTube;
             m_Capacity = 0;
             m_Shape = StandardTubeShape.Instance;
-            m_ReserveBadge.SetActive(false);
-            m_ColorLabel.Hide();
-            m_Cap.Hide();
-            m_Cover.Hide();
-            m_Giver.Hide();
+            ReleaseParts();
         }
 
-        public void Setup(int tubeId, TubeKind kind, int capacity, Vector2 boardPosition, in TubeViewSettings settings)
+        public void Setup(int tubeId, TubeKind kind, int capacity, Vector2 boardPosition, in TubeViewSettings settings,
+            TubePartPools parts)
         {
             TubeId = tubeId;
             m_Shape = TubeShapes.For(kind);
             m_Capacity = capacity;
             m_Settings = settings;
+            m_Parts = parts;
             transform.localPosition = new Vector3(boardPosition.x, boardPosition.y, 0f);
 
             LayoutMetrics metrics = settings.Metrics;
             m_BodySprite.enabled = m_Shape.Body == TubeBody.Glass;
             m_BodySprite.size = new Vector2(metrics.TubeWidth, BoardLayout.TubeHeight(capacity, metrics.SlotHeight, metrics.BaseHeight, metrics.RimHeight));
             m_BodySprite.transform.localPosition = new Vector3(0f, 0f, -settings.FrontZ);
-            m_ReserveBadge.SetActive(kind == TubeKind.Reserve);
-            m_ColorLabel.Hide();
-            m_ColorLabel.SetPulse(settings.LabelGlowScale, settings.LabelGlowPulseDuration);
-            PlaceCap();
+            if (kind == TubeKind.Reserve && m_ReserveBadge == null)
+            {
+                m_ReserveBadge = Attach(m_Parts.GetBadge());
+            }
+
             PlaceArch();
             SetLocked(false);
         }
@@ -87,19 +89,28 @@ namespace GhostPalsSort.Presentation.Tube
 
         public void SetLocked(bool locked)
         {
-            if (locked)
+            if (!locked)
+            {
+                if (m_Cap != null)
+                {
+                    m_Cap.Hide();
+                }
+
+                return;
+            }
+
+            if (EnsureCap())
             {
                 m_Cap.Show();
-            }
-            else
-            {
-                m_Cap.Hide();
             }
         }
 
         public void PlayCap(float delay)
         {
-            m_Cap.Play(delay);
+            if (EnsureCap())
+            {
+                m_Cap.Play(delay);
+            }
         }
 
         public void ConfigureObstacles(PalColor bound, PalColor cover, bool covered, PalCatalog catalog)
@@ -107,8 +118,13 @@ namespace GhostPalsSort.Presentation.Tube
             ConfigureBoundColor(bound, catalog);
             if (!covered)
             {
-                m_Cover.Hide();
+                ReleaseCover();
                 return;
+            }
+
+            if (m_Cover == null)
+            {
+                m_Cover = Attach(m_Parts.GetCover());
             }
 
             m_Cover.Place(m_Settings.Metrics.TubeWidth, RimTopLocalY + m_Settings.ClothTopOverhang, m_Settings.PartsZ,
@@ -118,17 +134,23 @@ namespace GhostPalsSort.Presentation.Tube
 
         public void SetColorGlow(bool glowing)
         {
-            m_ColorLabel.SetGlow(glowing);
+            if (m_ColorLabel != null)
+            {
+                m_ColorLabel.SetGlow(glowing);
+            }
         }
 
         public void OpenCover()
         {
-            m_Cover.Lift();
+            if (m_Cover != null)
+            {
+                m_Cover.Lift();
+            }
         }
 
         public void SetGiverRemaining(int remaining)
         {
-            if (m_Shape.Body == TubeBody.Arch)
+            if (m_Giver != null)
             {
                 m_Giver.SetRemaining(remaining);
             }
@@ -136,30 +158,42 @@ namespace GhostPalsSort.Presentation.Tube
 
         public void CloseGiver()
         {
-            if (m_Shape.Body == TubeBody.Arch)
+            if (m_Giver != null)
             {
                 m_Giver.SetClosed();
             }
         }
 
-        private void PlaceCap()
+        // Only a glass body has a rim to cap.
+        private bool EnsureCap()
         {
-            if (m_Shape.Body != TubeBody.Glass)
+            if (m_Cap != null)
             {
-                m_Cap.Unplace();
-                return;
+                return true;
             }
 
+            if (m_Shape.Body != TubeBody.Glass)
+            {
+                return false;
+            }
+
+            m_Cap = Attach(m_Parts.GetCap());
             m_Cap.Place(RimTopLocalY, m_Settings.Metrics.TubeWidth * m_Settings.CapWidthRatio, m_Settings.CapDropHeight,
                 m_Settings.CapDropDuration, m_Settings.PartsZ);
+            m_Cap.Hide();
+            return true;
         }
 
         private void PlaceArch()
         {
             if (m_Shape.Body != TubeBody.Arch)
             {
-                m_Giver.Hide();
                 return;
+            }
+
+            if (m_Giver == null)
+            {
+                m_Giver = Attach(m_Parts.GetGiver());
             }
 
             m_Giver.PlaceArch(BoardLayout.GiverWidth(m_Settings.Metrics), m_Settings.GiverBackZ);
@@ -170,13 +204,70 @@ namespace GhostPalsSort.Presentation.Tube
         {
             if (bound == PalColor.None || !catalog.TryGet(bound, out PalCatalog.ColorVisual visual))
             {
-                m_ColorLabel.Hide();
+                ReleaseLabel();
                 return;
             }
 
+            if (m_ColorLabel == null)
+            {
+                m_ColorLabel = Attach(m_Parts.GetLabel());
+            }
+
             // The ribbon wraps the gold base: its top edge sits on the base's top.
+            m_ColorLabel.SetPulse(m_Settings.LabelGlowScale, m_Settings.LabelGlowPulseDuration);
             m_ColorLabel.Place(m_Settings.Metrics.TubeWidth, m_Settings.Metrics.BaseHeight, m_Settings.PartsZ);
             m_ColorLabel.Show(visual.DisplayTint, true);
+        }
+
+        private T Attach<T>(T part) where T : Component
+        {
+            part.transform.SetParent(transform, false);
+            return part;
+        }
+
+        private void ReleaseParts()
+        {
+            ReleaseCover();
+            ReleaseLabel();
+            if (m_Giver != null)
+            {
+                m_Parts.Release(m_Giver);
+                m_Giver = null;
+            }
+
+            if (m_Cap != null)
+            {
+                m_Parts.Release(m_Cap);
+                m_Cap = null;
+            }
+
+            if (m_ReserveBadge != null)
+            {
+                m_Parts.Release(m_ReserveBadge);
+                m_ReserveBadge = null;
+            }
+        }
+
+        private void ReleaseCover()
+        {
+            if (m_Cover == null)
+            {
+                return;
+            }
+
+            m_Parts.Release(m_Cover);
+            m_Cover = null;
+        }
+
+        private void ReleaseLabel()
+        {
+            if (m_ColorLabel == null)
+            {
+                return;
+            }
+
+            m_Parts.Release(m_ColorLabel);
+            m_ColorLabel = null;
         }
     }
 }

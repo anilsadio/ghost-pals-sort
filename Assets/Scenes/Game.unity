@@ -6983,6 +6983,11 @@ MonoBehaviour:
   m_SelectionFx: {fileID: 706641185}
   m_ShelfPrefab: {fileID: 8573082684486457709, guid: a1b1817486168473d84ece277e1e7929, type: 3}
   m_ShelvesRoot: {fileID: 349263568}
+  m_CoverPartPrefab: {fileID: 1321563792207909163, guid: 74f20260f8e154e01a18523cb3a377d0, type: 3}
+  m_GiverPartPrefab: {fileID: 3140841474861410025, guid: 22498a087a1b643438e7c512b91ef038, type: 3}
+  m_ColorLabelPartPrefab: {fileID: 7968857599562137758, guid: 101eb610758304d4a88876cf39368695, type: 3}
+  m_CapPartPrefab: {fileID: 462502252359177069, guid: 35fa5046a80f844c988fc8639f4bc972, type: 3}
+  m_ReserveBadgePartPrefab: {fileID: 4343486748204155935, guid: d82911c18faa941119f97bf29854a232, type: 3}
 --- !u!1 &1804130462
 GameObject:
   m_ObjectHideFlags: 0

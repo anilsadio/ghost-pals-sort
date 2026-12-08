@@ -1,10 +1,11 @@
 using DG.Tweening;
+using GhostPalsSort.Presentation.Pooling;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
 {
     // A tinted ribbon label. A dimmable label is darker until it glows (a halo sprite pulsing behind it).
-    public sealed class ColorLabelVisual : MonoBehaviour
+    public sealed class ColorLabelVisual : MonoBehaviour, IPoolable
     {
         private const float k_DimmedBrightness = 0.6f;
 
@@ -25,6 +26,15 @@ namespace GhostPalsSort.Presentation.Tube
         private void OnDestroy()
         {
             KillPulse();
+        }
+
+        public void OnSpawn()
+        {
+        }
+
+        public void OnDespawn()
+        {
+            ResetGlow();
         }
 
         public void Place(float width, float ribbonTopY, float z)
@@ -89,12 +99,6 @@ namespace GhostPalsSort.Presentation.Tube
         {
             m_Alpha = alpha;
             ApplyColors();
-        }
-
-        public void Hide()
-        {
-            ResetGlow();
-            gameObject.SetActive(false);
         }
 
         private void ResetGlow()

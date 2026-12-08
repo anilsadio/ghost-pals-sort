@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.13
+**Version:** 1.14
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -37,6 +37,7 @@
 >
 > **v1.12 (2026-12-08):** Popup system after the Wave template: popups are prefabs in a `PopupCatalog`, created on first show through VContainer and stacked by `PopupService`; `PopupPresenter` opens them from flow messages. No popup is placed in the Game scene (§8.20).
 > **v1.13 (2026-12-08):** Safe-area fractions are normalized by the size the camera (`BoardFitter`) or the root canvas (`SafeAreaFitter`) renders to, not `Screen.width/height` (`SafeAreaMath.Normalize`, clamped to 0..1). In the Device Simulator `Screen` can report another view's size while `Screen.safeArea` and the render target follow the device, which pushed the HUD outside its canvas and shifted the board.
+> **v1.14 (2026-12-08):** `TubeView.prefab` keeps only the glass body and `PalAnchor`. Cover, giver arch, color label, cap and reserve badge are separate prefabs, taken from `TubePartPools` only for the tubes that need them and returned on despawn (§8.21).
 
 ---
 
@@ -182,7 +183,7 @@ Assets/
     Levels/               Level_001.asset … ; LevelSequence.asset
   Input/                  GameControls.inputactions (+ generated GameControls.cs)
   Plugins/iOS/            GhostPalsHaptics.mm
-  Prefabs/                Board/ (PalView, TubeView, SelectionFx, LandPuff, RevealGlow, SleepFx), UI/ (LevelCompletePopup, NoMovesPopup, SettingsPopup)
+  Prefabs/                Board/ (PalView, TubeView, TubeParts/, SelectionFx, LandPuff, RevealGlow, SleepFx), UI/ (LevelCompletePopup, NoMovesPopup, SettingsPopup)
   Scenes/                 Boot.unity, Game.unity
   Scripts/
     Logic/                Model/, Rules/ (Rules/Tube/ = access/lock/supply strategies), Session/, Undo/, Flow/, Solving/ *(v1.9: folder renamed to match the namespace)*, Validation/, Events/
@@ -226,7 +227,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 
 ### 7.2 Object Pool System
 - Unity `ObjectPool<T>` wrapped in `ComponentPool<T>` (Presentation). It pre-warms in Awake from a prefab and parent, and on get/release does `SetActive` + reset hooks (`IPoolable.OnSpawn/OnDespawn`).
-- Pools: `PalView` 110 (10 colors × capacity 10 + slack), `TubeView` 20, `SelectionFx` 2, `LandPuff` 8, `RevealGlow` 4, `SleepFx` 4, `AudioSource` 8 (in AudioService).
+- Pools: `PalView` 110 (10 colors × capacity 10 + slack), `TubeView` 20, tube parts (v1.14: cover 4, giver 4, label 6, cap 20, badge 4), `SelectionFx` 2, `LandPuff` 8, `RevealGlow` 4, `SleepFx` 4, `AudioSource` 8 (in AudioService).
 - Despawn always kills DOTween tweens on the object first.
 
 ### 7.3 Configuration System (ScriptableObjects)
@@ -637,6 +638,29 @@ Popups are no longer placed in the Game scene. Modeled on the Wave template's Po
 - `PopupRoot` serializes the `Canvas` and the content `RectTransform` (both the `Canvas_Popups` root; popups stretch over it). `Canvas_Popups` starts with its `Canvas` disabled and no children.
 - Tests: `PopupServiceTests` (10) and `PopupCatalogTests` (5) in `GhostPalsSort.Presentation.Tests` (`Popups/`), using a real VContainer container and scene-object templates built by `PopupTestRig`. Fake popup MonoBehaviours cannot live in an editor-only assembly, so they sit in a new `GhostPalsSort.Tests.Fixtures` assembly (`Assets/Tests/Fixtures`, any platform, `UNITY_INCLUDE_TESTS` constraint, references Presentation). EditMode 1118, PlayMode 14 (helpers `WaitForPopupShown<T>` / `GetPopupCanvasGroup<T>`; the Settings tests look the popup up after pressing the gear).
 
+### 8.21 Tube Parts On Demand (v1.14)
+
+Before v1.14 every `TubeView` instance carried all optional parts as children (Cover, Giver, ColorLabel, Cap, ReserveBadge) and hid the unused ones. Now each part is its own prefab and pool; a tube holds only the parts its kind and obstacles need. Look and behaviour are unchanged.
+
+- **Prefabs** (`Assets/Prefabs/Board/TubeParts/`): `CoverPart` (`CoverVisual`, keeps its own nested label), `GiverPart` (`GiverVisual`: arch + counter), `ColorLabelPart` (`ColorLabelVisual`), `CapPart` (`TubeCapVisual`), `ReserveBadgePart` (`ReserveBadgeVisual`, a marker on the old badge quad). Each root keeps the local transform it had as a TubeView child; the visuals already place themselves in tube-local space.
+- **`TubePartPools`** (Presentation/Tube, plain C#, `IDisposable`): one `ComponentPool<T>` per part, parented under the tube pool root, prewarmed (cover 4, giver 4, label 6, cap `k_MaxTubes`, badge 4; max `k_MaxTubes` each). `Get*()` / `Release(part)`. Built and disposed by `BoardSpawner`; prefabs come through `BoardSpawnerSetup` from new `BoardView` serialized fields.
+- **`TubeView`**: drops the five child references. `Setup(..., TubePartPools parts)` stores the pools. A part is taken and parented under the tube (`SetParent(transform, false)`) the first time it is needed:
+  - giver arch in `Setup` when `Body == Arch`; reserve badge in `Setup` when `kind == Reserve`;
+  - color label in `ConfigureObstacles` when the bound color is set; cover there when covered (a lifted cover stays, inactive, with its tube until despawn);
+  - cap in `SetLocked(true)` / `PlayCap` for glass bodies only (unlock never happens, so a cap stays until despawn).
+  - Calls that need an absent part (`SetColorGlow`, `SetGiverRemaining`, `CloseGiver`, `OpenCover`) do nothing.
+  - `OnDespawn` hides and releases every held part and clears the references.
+- **Parts as `IPoolable`** (all but the stateless `ReserveBadgeVisual`): `OnDespawn` kills tweens and restores the home pose (`CoverVisual` resets its cached home on each `Place`, since a pooled cover can serve another tube).
+- **Tests:** EditMode `TubePartPoolsTests` (get/release counts, parent on release); PlayMode: existing covered/giver/bound/lock tests keep passing, plus one check that a plain tube has no part children and a covered giver level spawns exactly the parts it needs, and that parts return to the pool on level restart.
+
+#### 8.21.1 As built
+- Prefabs were cut from the old `TubeView` children unchanged (local transforms, sprites, sorting, materials, TMP counter, serialized values); the roots are saved inactive. `ReserveBadgePart` is the old quad (`MeshRenderer`, `Tube_Reserve` material) with an empty `ReserveBadgeVisual` marker component, not a sprite. `TubeView.prefab` now has only `Body` and `PalAnchor`.
+- Reserve badge prewarm is 4, not 1: a level can author up to 3 reserve tubes plus the extra tube.
+- A cover stays with its tube after it lifts (it is inactive) and goes back to the pool on despawn, so the lift callback never races a release. A color label or cover a tube no longer needs in `ConfigureObstacles` is released at once.
+- The cap is taken, placed and hidden on the first `SetLocked(true)` / `PlayCap` of a glass tube; `TubeCapVisual.Unplace` is gone (`OnDespawn` clears the placement, so an unplaced cap ignores `Show` / `Play`). The visuals' `Hide()` methods that only served the old always-present children are replaced by `IPoolable.OnDespawn`; `ColorLabelVisual.SetPulse` is applied when a tube takes its label.
+- `BoardView` serialized fields: `m_CoverPartPrefab`, `m_GiverPartPrefab`, `m_ColorLabelPartPrefab`, `m_CapPartPrefab`, `m_ReserveBadgePartPrefab` (wired in `Game.unity`). `TubePartPools` exposes `Active*` counts per part (tests).
+- Tests: `TubePartPoolsTests` (6) and PlayMode `TubePartsTests.Parts_FollowTubeNeeds_AndReturnToPoolOnRestart` (an in-code level with plain, covered, giver and bound tubes, then the extra tube, a lock and a restart). EditMode 1127, PlayMode 15.
+
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
 - **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (*v1.12:* `PopupRoot`; popups are created here on first show and drawn in stack order; a closed popup is inactive and the `Canvas` is disabled while nothing is on screen), `Canvas_Debug` (dev builds only, sort 20). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
@@ -669,7 +693,7 @@ Canvas_Hud (HudView, ScreenWatcher)
 Canvas_Popups (PopupRoot; v1.12: popups are created here on first show, see §8.20)
 Canvas_Debug (DebugLevelNav) [dev]
 ```
-**Prefabs:** PalView, TubeView, ShelfView (v1.4), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, SettingsPopup (v1.10).
+**Prefabs:** PalView, TubeView, TubeParts/ (CoverPart, GiverPart, ColorLabelPart, CapPart, ReserveBadgePart; v1.14), ShelfView (v1.4), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, SettingsPopup (v1.10).
 **Setup checklist:** both scenes in Build Settings (Boot = 0); Layers `Pal`, `SelectedPal`; the URP renderer has a Render Objects (outline) feature on `SelectedPal`; camera culling includes both.
 
 ## 12. Performance Budget
@@ -827,6 +851,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `TravelRoute`, `MotionSpec` | Presentation | (v1.9) Pure travel path math; motion timing struct |
 | `PalMotionDirector` | Presentation | DOTween sequences, fast-forward |
 | `TubeView`, `GiverVisual`, `CoverVisual` | Presentation | Tube visuals |
+| `TubePartPools`, `ReserveBadgeVisual` | Presentation | (v1.14) Pooled optional tube parts, taken per tube on demand (§8.21) |
 | `ITubeShape`, `TubeBody`, `StandardTubeShape`, `GiverArchShape`, `TubeShapes` | Presentation | (v1.9) Tube geometry Strategy; `TubeShapes.For(kind)` |
 | `ShelfView` | Presentation | Pooled decorative shelf sprite (v1.4) |
 | `ColorLabelVisual`, `TubeCapVisual`, `BackgroundView`, `RevealMaterialPool` | Presentation | v1.6: color label, lock cap, background, reveal wipe material clones |

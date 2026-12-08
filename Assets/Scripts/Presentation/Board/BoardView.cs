@@ -28,6 +28,11 @@ namespace GhostPalsSort.Presentation.Board
         [SerializeField] private SelectionFxView m_SelectionFx;
         [SerializeField] private ShelfView m_ShelfPrefab;
         [SerializeField] private Transform m_ShelvesRoot;
+        [SerializeField] private CoverVisual m_CoverPartPrefab;
+        [SerializeField] private GiverVisual m_GiverPartPrefab;
+        [SerializeField] private ColorLabelVisual m_ColorLabelPartPrefab;
+        [SerializeField] private TubeCapVisual m_CapPartPrefab;
+        [SerializeField] private ReserveBadgeVisual m_ReserveBadgePartPrefab;
 
         private readonly BoardSettleTracker m_Settle = new(BoardLayout.k_MaxTubes, BoardSpawner.k_PalPoolSize);
 
@@ -85,7 +90,8 @@ namespace GhostPalsSort.Presentation.Board
             m_LandFeedback = landFeedback;
             m_WinDonePublisher = winDonePublisher;
             m_Spawner = new BoardSpawner(
-                new BoardSpawnerSetup(m_PalPrefab, m_TubePrefab, m_ShelfPrefab, m_BoardRoot, m_ShelvesRoot, m_PalPoolRoot, m_TubePoolRoot),
+                new BoardSpawnerSetup(m_PalPrefab, m_TubePrefab, m_ShelfPrefab, m_BoardRoot, m_ShelvesRoot, m_PalPoolRoot, m_TubePoolRoot,
+                    m_CoverPartPrefab, m_GiverPartPrefab, m_ColorLabelPartPrefab, m_CapPartPrefab, m_ReserveBadgePartPrefab),
                 reader, layout, motion, catalog);
             m_Director = new PalMotionDirector(motion, this, m_Spawner.RevealPool, BoardSpawner.k_PalPoolSize);
             m_RevealNow = m_Director.Reveal;

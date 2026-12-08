@@ -14,9 +14,16 @@ namespace GhostPalsSort.Presentation.Board
         public readonly Transform ShelvesRoot;
         public readonly Transform PalPoolRoot;
         public readonly Transform TubePoolRoot;
+        public readonly CoverVisual CoverPrefab;
+        public readonly GiverVisual GiverPrefab;
+        public readonly ColorLabelVisual ColorLabelPrefab;
+        public readonly TubeCapVisual CapPrefab;
+        public readonly ReserveBadgeVisual ReserveBadgePrefab;
 
         public BoardSpawnerSetup(PalView palPrefab, TubeView tubePrefab, ShelfView shelfPrefab, Transform boardRoot,
-            Transform shelvesRoot, Transform palPoolRoot, Transform tubePoolRoot)
+            Transform shelvesRoot, Transform palPoolRoot, Transform tubePoolRoot, CoverVisual coverPrefab,
+            GiverVisual giverPrefab, ColorLabelVisual colorLabelPrefab, TubeCapVisual capPrefab,
+            ReserveBadgeVisual reserveBadgePrefab)
         {
             PalPrefab = palPrefab;
             TubePrefab = tubePrefab;
@@ -25,6 +32,11 @@ namespace GhostPalsSort.Presentation.Board
             ShelvesRoot = shelvesRoot;
             PalPoolRoot = palPoolRoot;
             TubePoolRoot = tubePoolRoot;
+            CoverPrefab = coverPrefab;
+            GiverPrefab = giverPrefab;
+            ColorLabelPrefab = colorLabelPrefab;
+            CapPrefab = capPrefab;
+            ReserveBadgePrefab = reserveBadgePrefab;
         }
     }
 }
