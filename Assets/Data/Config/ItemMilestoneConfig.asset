@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6694ac76d108746deba2be07c9597f46, type: 3}
-  m_Name: UnlockMilestones
+  m_Name: ItemMilestoneConfig
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.UnlockMilestoneConfig
   m_Milestones:
   - m_Id: MysteryPal
@@ -18,24 +18,26 @@ MonoBehaviour:
     m_Image: {fileID: 21300000, guid: c6c061dc628a6461ea4e75ba6fb7d8e9, type: 3}
     m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Mystery Pal
-    m_Description: Its color stays a secret until it reaches the top of its tube.
+    m_Description: Some Pals are hiding in disguise; clear the ones above them to
+      see their true colors!
   - m_Id: ColorTube
     m_LevelNumber: 8
     m_Image: {fileID: 21300000, guid: 6c7d4caab698b467e89357e843b933c7, type: 3}
     m_ImageTint: {r: 0.714, g: 0, b: 0, a: 1}
     m_DisplayName: Color Tube
-    m_Description: Only Pals of its label's color can complete this tube. Others
-      may rest in it.
+    m_Description: This tube only takes Pals of its color, so save it for the right
+      crew!
   - m_Id: CoveredTube
     m_LevelNumber: 11
     m_Image: {fileID: 21300000, guid: 81a27b52e64d44dcaaa3b60e55a4273b, type: 3}
     m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Covered Tube
-    m_Description: Complete the color on its label to lift the cloth and see what's
-      inside.
+    m_Description: This tube is under wraps; complete the color on its tag to lift
+      the cloth and see what's inside!
   - m_Id: PalGiver
     m_LevelNumber: 14
     m_Image: {fileID: 21300000, guid: 499fb79413d494b59888e35266a89af3, type: 3}
     m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Pal Giver
-    m_Description: Hands out Pals one by one. Tap it to take the ghost inside.
+    m_Description: Pals pop out of this stone arch one at a time; move them out to
+      make room for the next!
