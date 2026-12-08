@@ -23,7 +23,8 @@ namespace GhostPalsSort.Presentation.Fx
             m_Linger = Mathf.Max(0f, linger);
             if (prefab != null)
             {
-                m_Pool = new ComponentPool<PalTrailFx>(prefab, root, k_PrewarmCount, k_MaxCount);
+                m_Pool = new ComponentPool<PalTrailFx>(prefab, root, k_PrewarmCount);
+                m_Pool.Prewarm();
             }
         }
 
@@ -36,7 +37,7 @@ namespace GhostPalsSort.Presentation.Fx
                 return null;
             }
 
-            PalTrailFx trail = m_Pool.Get();
+            PalTrailFx trail = m_Pool.Rent();
             m_Active.Add(trail);
             trail.Follow(this, target);
             return trail;
@@ -66,7 +67,7 @@ namespace GhostPalsSort.Presentation.Fx
             m_Active.RemoveAt(last);
             if (trail != null)
             {
-                m_Pool.Release(trail);
+                m_Pool.Return(trail);
             }
         }
 

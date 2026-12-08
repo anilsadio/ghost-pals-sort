@@ -25,10 +25,11 @@ namespace GhostPalsSort.Presentation.Fx
 
             m_Sparkle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_Sparkle.gameObject.SetActive(false);
-            m_Pool = new ComponentPool<ParticleSystem>(m_Sparkle, transform, k_MaxGroup, k_MaxGroup);
+            m_Pool = new ComponentPool<ParticleSystem>(m_Sparkle, transform, k_MaxGroup);
+            m_Pool.Prewarm();
             for (int index = 0; index < k_MaxGroup; index++)
             {
-                m_Sparkles[index] = m_Pool.Get();
+                m_Sparkles[index] = m_Pool.Rent();
                 m_Sparkles[index].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
         }

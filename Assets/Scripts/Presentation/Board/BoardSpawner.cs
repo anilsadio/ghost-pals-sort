@@ -44,9 +44,12 @@ namespace GhostPalsSort.Presentation.Board
             m_Catalog = catalog;
             m_BoardRoot = setup.BoardRoot;
             m_ShelvesRoot = setup.ShelvesRoot;
-            m_PalPool = new ComponentPool<PalView>(setup.PalPrefab, setup.PalPoolRoot, k_PalPoolSize, k_PalPoolSize);
-            m_TubePool = new ComponentPool<TubeView>(setup.TubePrefab, setup.TubePoolRoot, BoardLayout.k_MaxTubes, BoardLayout.k_MaxTubes);
-            m_ShelfPool = new ComponentPool<ShelfView>(setup.ShelfPrefab, setup.ShelvesRoot, BoardLayout.k_MaxShelves, BoardLayout.k_MaxShelves);
+            m_PalPool = new ComponentPool<PalView>(setup.PalPrefab, setup.PalPoolRoot, k_PalPoolSize);
+            m_PalPool.Prewarm();
+            m_TubePool = new ComponentPool<TubeView>(setup.TubePrefab, setup.TubePoolRoot, BoardLayout.k_MaxTubes);
+            m_TubePool.Prewarm();
+            m_ShelfPool = new ComponentPool<ShelfView>(setup.ShelfPrefab, setup.ShelvesRoot, BoardLayout.k_MaxShelves);
+            m_ShelfPool.Prewarm();
             m_PartPools = new TubePartPools(setup.CoverPrefab, setup.GiverPrefab, setup.ColorLabelPrefab, setup.CapPrefab,
                 setup.ReserveBadgePrefab, setup.TubePoolRoot);
             m_MaterialSets = new PalMaterialSets(catalog);
@@ -77,7 +80,7 @@ namespace GhostPalsSort.Presentation.Board
                 throw new InvalidOperationException($"Tube id {tubeId} is out of sequence (views: {m_Tubes.Count})");
             }
 
-            TubeView tube = m_TubePool.Get();
+            TubeView tube = m_TubePool.Rent();
             tube.transform.SetParent(m_BoardRoot, false);
             tube.Setup(tubeId, m_Reader.GetKind(tubeId), m_Reader.GetCapacity(tubeId),
                 new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)), m_TubeSettings, m_PartPools);
@@ -125,7 +128,7 @@ namespace GhostPalsSort.Presentation.Board
         {
             Logic.Model.Pal data = m_Reader.GetPal(tubeId, slot);
             bool locked = m_Reader.IsLocked(tubeId);
-            PalView pal = m_PalPool.Get();
+            PalView pal = m_PalPool.Rent();
             Transform palTransform = pal.transform;
             palTransform.SetParent(tube.PalAnchor, false);
             palTransform.localPosition = localPosition;
@@ -145,7 +148,7 @@ namespace GhostPalsSort.Presentation.Board
             int shelfCount = Mathf.Min(m_Reader.ShelfCount, BoardLayout.k_MaxShelves);
             for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
             {
-                ShelfView shelf = m_ShelfPool.Get();
+                ShelfView shelf = m_ShelfPool.Rent();
                 shelf.transform.SetParent(m_ShelvesRoot, false);
                 shelf.Place(
                     new Vector2(m_Reader.GetShelfX(shelfIndex), m_Reader.GetShelfY(shelfIndex)),
@@ -165,20 +168,20 @@ namespace GhostPalsSort.Presentation.Board
                 List<PalView> pals = Mirror.GetPals(tubeId);
                 for (int slot = 0; slot < pals.Count; slot++)
                 {
-                    m_PalPool.Release(pals[slot]);
+                    m_PalPool.Return(pals[slot]);
                 }
             }
 
             Mirror.Clear();
             for (int tubeIndex = 0; tubeIndex < m_Tubes.Count; tubeIndex++)
             {
-                m_TubePool.Release(m_Tubes[tubeIndex]);
+                m_TubePool.Return(m_Tubes[tubeIndex]);
             }
 
             m_Tubes.Clear();
             for (int shelfIndex = 0; shelfIndex < m_Shelves.Count; shelfIndex++)
             {
-                m_ShelfPool.Release(m_Shelves[shelfIndex]);
+                m_ShelfPool.Return(m_Shelves[shelfIndex]);
             }
 
             m_Shelves.Clear();
