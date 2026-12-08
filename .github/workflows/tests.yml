@@ -13,6 +13,9 @@ concurrency:
 jobs:
   editmode:
     name: EditMode tests
+    # Skipped (not failed) until the Unity license secrets are set and the repository variable
+    # UNITY_CI_ENABLED is 'true' (Settings > Secrets and variables > Actions).
+    if: ${{ vars.UNITY_CI_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
