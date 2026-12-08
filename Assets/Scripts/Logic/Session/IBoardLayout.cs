@@ -19,5 +19,8 @@ namespace GhostPalsSort.Logic.Session
         int ShelfCount { get; }
         float GetShelfX(int index);
         float GetShelfY(int index);
+
+        /// <summary>Width factor over the natural shelf width; 1 is natural.</summary>
+        float GetShelfWidth(int index);
     }
 }

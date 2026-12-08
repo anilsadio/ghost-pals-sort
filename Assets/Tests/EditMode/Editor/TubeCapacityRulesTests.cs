@@ -22,7 +22,7 @@ namespace GhostPalsSort.Editor.Tests
         [Test]
         public void Max_Giver_IsValidatorMaximum()
         {
-            Assert.That(TubeCapacityRules.Max(TubeKind.Giver), Is.EqualTo(4));
+            Assert.That(TubeCapacityRules.Max(TubeKind.Giver), Is.EqualTo(6));
             Assert.That(TubeCapacityRules.Max(TubeKind.Giver), Is.EqualTo(LevelValidator.k_MaxGiverSlots));
         }
 
@@ -45,7 +45,7 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void ForNewTube_Target_UsesLevelTargetCapacity()
+        public void ForNewTube_Target_UsesExtraTubeCapacity()
         {
             Assert.That(TubeCapacityRules.ForNewTube(TubeKind.Target, 6), Is.EqualTo(6));
         }
@@ -57,7 +57,7 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void ForKindChange_ToTarget_FollowsLevelCapacity()
+        public void ForKindChange_ToTarget_UsesExtraTubeCapacity()
         {
             Assert.That(TubeCapacityRules.ForKindChange(TubeKind.Reserve, TubeKind.Target, 2, 7, 0), Is.EqualTo(7));
         }

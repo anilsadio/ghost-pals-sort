@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.20
+**Version:** 1.22
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -43,6 +43,12 @@
 > **v1.19 (2026-12-08):** Every color has its own Pal face from the artist (same body and animations, a different expression per color) and the artist's body colors: Red, Orange, Yellow, Green (light green), Teal (dark green), Blue, Purple, Pink, White, Black, plus a new 11th color **Brown** (available in the level editor; no shipped level uses it yet). Black, Purple and Brown have light eyes. A Mystery Pal shows a neutral face, so its expression never gives its color away; the real face appears when it is revealed.
 >
 > **v1.20 (2026-12-08):** Tall Pal Giver (5.7.3). A giver shows 1–4 ghosts stacked in its arch, a number the level designer picks. The arch grows one slot per visible ghost, like a tube, and is a little wider. When the last visible ghost leaves, up to that many step out at once. Existing levels keep one.
+>
+> **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
+>
+> **v1.23 (2026-12-08):** Shelves stretch. The level designer sets each shelf's width, from its natural width (the narrowest) up to 4 times that; the shelf's rounded ends keep their shape and only the middle stretches. In the level editor a new shelf appears at the top right of the board, in the empty HUD band, so it is easy to grab and drag.
+
+> **v1.22 (2026-12-08):** A color may fill several tubes (5.2, 5.5). A tube full of one color locks at once if the rest of that color can still be placed: the Pals of that color not yet locked, minus this tube, add up exactly to the capacities of other open target tubes where the color may lock (or nothing is left). With 6 yellows and targets 4 and 6, a full 4-tube does not lock (the other 2 fit no tube) and stays usable. With 10 yellows, the 4-tube locks when it fills (the other 6 fit the 6-tube), and the 6-tube locks when it fills. A color counts as done when its last Pal locks. Each color's total must be the sum of some target tubes' capacities, each tube used by one color only (10 = 4 + 6). A Pal Giver can show 1–6 ghosts (was 1–4).
 ---
 
 ## 1. Executive Summary
@@ -80,7 +86,7 @@ Level Play:
   Selected ──2nd tap non-valid tube with Pals──▶ Selected (selection switches)
   Selected ──2nd tap off-tube / same tube / locked tube──▶ Waiting (group drops back)
   After each move resolves:
-    - a target tube full of one color (and allowed to lock) → lock + completion animation
+    - a target tube full of one color (allowed to lock, and the rest of the color still placeable; v1.22) → lock + completion animation
     - all colors locked → Level Complete (after last completion animation)
     - no valid move exists → 2 s grace → Fail ("No moves left")
 Level Complete → Next → next level (wraps to level 1 after the last)
@@ -97,8 +103,8 @@ Fail → Restart → same level from its initial state
 | Group | Same-color, revealed Pals stacked at the top of a tube; always moved together |
 | Selection | The group lifted by the first tap |
 | Capacity | How many Pals a tube holds |
-| Target tube | Collects one color; locks when full of one (allowed) color |
-| Reserve tube | Short tube (1–3 slots, or target capacity when created by the Extra tube booster) for room to move; never locks; has an indicator |
+| Target tube | Collects one color; locks when full of one (allowed) color and the rest of that color still fits other open tubes exactly (v1.22) |
+| Reserve tube | Short tube (1–3 slots, or the level's Extra tube capacity when created by the Extra tube booster) for room to move; never locks; has an indicator |
 | Locked tube | A target tube completed with one color; its Pals can't move and it can't be a target |
 | Move | Moving a group from one tube to another, including partial placement |
 
@@ -132,14 +138,15 @@ Fail → Restart → same level from its initial state
 | Property | Target tube | Reserve tube |
 |---|---|---|
 | Purpose | Collect all Pals of one color | Room to move |
-| Capacity | 4–10; all targets in a level share the level's target capacity (validated by the editor) | 1–3 (level data); Extra tube booster creates one at target capacity |
-| Filled with one color | Locks and plays completion (if the color is allowed to lock here, see Color tube) | Nothing happens; stays usable |
+| Capacity | 4–11, set per tube *(v1.21; before: 4–10, shared by all targets)* | 1–3 (level data); Extra tube booster creates one at the level's Extra tube capacity |
+| Filled with one color | Locks and plays completion if the rest of its color can still be placed (v1.22; if the color is allowed to lock here, see Color tube) | Nothing happens; stays usable |
 | Look | Standard tube | Standard tube + reserve indicator (distinct base/badge, final look by Art) |
 
 - **Position:** Each tube's position is set freely in the level editor (dragged with the mouse). There is no fixed grid. **[Jam decision]**
 - **Capacity scaling:** The tube grows with capacity (height = capacity × slot height). *(v1.1: the tube is the `Tube.png` art, 9-sliced: gold base and rim keep their size, the glass column stretches.)* Large boards (tall tubes, many tubes) are scaled down as a whole by the board fit (5.9), so they never overflow the safe area.
-- **Pal count rule:** Each color has exactly `TargetCapacity` Pals in the level (counting tube contents, Mystery Pals and Pal Giver queues).
-- **Target count rule:** Number of target tubes ≥ number of colors (usually +1–2, rarely +3, can be equal). Any color can fill any normal target. Which targets stay empty depends on play.
+- **Pal count rule (v1.22):** Each color's total (counting tube contents, Mystery Pals and Pal Giver queues) is the sum of the capacities of one or more target tubes, and no tube is counted for two colors: with targets of 4, 6 and 6, the colors can be 4, 6 and 6, or 10 and 6. A Color tube's color fills only its own tube, so that color's total equals the tube's capacity. More target tubes than needed is fine.
+- **Target count rule:** Usually one or two more target tubes than the Pal count rule needs (rarely three). Any color can fill any normal target. Which targets stay empty depends on play. *(v1.22: "targets ≥ colors" is gone, because a color may take several tubes.)*
+- **Lock trap (v1.22, intended):** the lock check looks only at the tube's own color. With 10 yellows, 6 blues and targets 4, 6 and 10, filling the 4-tube with yellow locks it (the other 6 yellows fit the 6-tube), but now yellow and blue both need the 6-tube and the level can no longer be won. The lock clears undo, so the player restarts. Level design avoids such boards or uses them on purpose; the level editor shows a yellow warning on a tube that sets such a trap (it never blocks saving).
 - **Colors:** The game ships with 10 Pal colors/characters. A level uses up to 10.
 - **Glass in front (v1.1):** The tube's glass is drawn in front of the Pals inside it, so they read as sitting in the tube. The gold base covers the bottom of the lowest Pal. Lifted, hovering and traveling Pals are drawn in front of every tube, so a flight never goes behind another tube's glass.
 
@@ -151,7 +158,7 @@ Fail → Restart → same level from its initial state
 
 ### 5.5 Completion, locking, level end
 
-A target tube locks the moment it holds `capacity` Pals, all of one color, **and** that color is allowed to lock there (5.7.2). Order of events:
+A target tube locks the moment it holds `capacity` Pals, all of one color, that color is allowed to lock there (5.7.2), **and** the rest of that color can still be placed (v1.22): the Pals of that color not yet locked, minus this tube's, add up exactly to the capacities of some other open target tubes where it may lock, or none are left. A color is done when its last Pal locks. Order of events:
 
 1. The last Pal lands. The completion animation starts directly, without returning to idle.
 2. Completion animation plays. Default: falling asleep, Pals fall asleep one by one at short staggered intervals.
@@ -159,7 +166,7 @@ A target tube locks the moment it holds `capacity` Pals, all of one color, **and
    - *(v1.3)* A **cap** (`TubeCap.png`, gold lid with a purple gem) drops onto the tube's rim with a small bounce while the Pals fall asleep. A locked tube keeps its cap. *(v1.17: the cap falls stretched, squashes on landing and springs back; the tube and its Pals squash slightly with the impact.)*
 4. The tube can no longer be selected or be a target. Logically this is true from the moment of the move, not after the animation.
 
-A tube does **not** lock if it is a reserve tube, if it holds one color below capacity, or if it is a normal target filled with a color that owns a Color tube.
+A tube does **not** lock if it is a reserve tube, if it holds one color below capacity, if it is a normal target filled with a color that owns a Color tube, or if the rest of its color could not be placed any more (v1.22: with 6 yellows and targets 4 and 6, a full 4-tube of yellow stays open and usable, because the other 2 fit no tube; with 10 yellows it locks, because the other 6 fit the 6-tube).
 
 **Level complete:** When every color in the level is locked. Unused tubes don't need to be filled; reserves are empty automatically. The Level Complete screen opens after the last completion animation finishes.
 
@@ -188,7 +195,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 - Undo plays the reverse travel animation (same stagger/phase rules) and accepts fast repeated taps like normal moves.
 
 #### 5.6.2 Extra tube
-- Adds one empty **reserve** tube with capacity = the level's target capacity. It never locks.
+- Adds one empty **reserve** tube with capacity = the level's **Extra tube capacity** (4–11, set in the level editor; v1.21). It never locks.
 - Once per level. After use, the button is disabled for the rest of the level. Restart resets it.
 - Placement: each level defines an **Extra tube spot** (a position set in the level editor). The new tube appears there with a spawn animation.
 - The board then refits (5.9). If the board's bounds change, all tubes smoothly slide/scale to their new screen positions (≤ 0.4 s). Pals move with their tube. A selected (lifted) group moves with its tube.
@@ -217,7 +224,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 #### 5.7.3 Pal Giver
 *(v1.3: reworked. The giver is not a tube any more.)*
 - A **stone arch** (`PalGiver.png`) that the level designer places anywhere on the board, like a tube. It holds a fixed queue of Pals (order fixed in level data). Upcoming colors are unknown to the player.
-- **Visible ghosts (v1.20):** the level designer sets how many ghosts the arch shows, 1–4 (default 1). They stand stacked inside the arch, shown in their colors (a giver never shows Mystery Pals). The arch is as tall as that many slots: the stone base and top block keep their size and the pillars stretch, like a tube. Only the top ghost can be taken.
+- **Visible ghosts (v1.20):** the level designer sets how many ghosts the arch shows, 1–6 (default 1; v1.22: was 1–4). They stand stacked inside the arch, shown in their colors (a giver never shows Mystery Pals). The arch is as tall as that many slots: the stone base and top block keep their size and the pillars stretch, like a tube. Only the top ghost can be taken.
 - **Use:** tap the arch to select that ghost, then tap a valid target, as with a tube top. Its group is always that one ghost.
 - **Next ghosts:** when the last visible ghost leaves, up to that many Pals of the queue step out into the arch at once (counts as "giver released Pals", see Undo). Taking only some of them refills nothing.
 - **Nothing goes in:** the arch is never a target. Pals can't be put back into it.
@@ -324,12 +331,12 @@ There is no main menu or level select. The app boots straight into the saved lev
 Product will keep using it after the jam, so it must be easy to use.
 - Left column: the **Roster** (levels in play order; reorder with Up/Down, add, duplicate, remove) and **Not in roster** (test levels; add to roster or delete). *(2026-12-01)*
 - Scene-style canvas with a phone frame (iPhone 9:19.5) placed exactly as the game fits the board to the screen, HUD areas shaded. *(2026-12-01: frame follows the runtime fit)* Tubes are **dragged with the mouse** to any position. Snapping is optional (toggle).
-- Brush row: select, one brush per color (shown as a ghost with how many the level holds / target capacity) and an eraser. One click paints: an empty slot adds a ghost on top, a ghost is repainted; right-click removes a ghost. *(2026-12-01)*
+- Brush row: select, one brush per color (shown as a ghost with how many the level holds; v1.21: the validator reports colors that match no tube) and an eraser. One click paints: an empty slot adds a ghost on top, a ghost is repainted; right-click removes a ghost. *(2026-12-01)*
 - Selecting a ghost shows only its states (color, a **Mystery** tick box, remove); selecting a tube shows only the tube's states: type (Target / Reserve / Pal Giver), position, capacity, Color tube color (optional), Covered required color (optional), giver queue. *(2026-12-01)* *(v1.3: a Pal Giver is drawn as the arch and has no capacity or visible-slot setting, only its position and queue.)*
 - Draggable **Extra tube spot** marker.
 - **Shelves (v1.1):** an "Add shelf" button in the level header places a shelf under the selected tube (or at the view center). On the board, shelves are drawn with the shelf art and dragged like tubes (snap applies). Selecting a shelf shows its states (position, remove); Delete removes it.
-- Level settings: target capacity, color count (derived), id/name.
-- **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4 *(v1.3: a giver had exactly 1 visible slot; v1.20: 1–4 again, set in the giver inspector)*.
+- Level settings: Extra tube capacity (v1.21; was the shared target capacity), color count (derived), id/name. Each target tube's capacity is set on the tube (4–11); a new target starts at the Extra tube capacity.
+- **Validation** (live, blocks save only with explicit override): each color total is a sum of distinct target capacities (v1.22), a Color tube's color total = its capacity; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–6 *(v1.3: a giver had exactly 1 visible slot; v1.20: 1–4, set in the tube inspector; v1.22: 1–6)*.
 - **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
 - "Play this level" button: enters Play Mode on that level. *(v1.5: works for levels outside the roster too. Such a test level shows "Test" as its level label, has boosters unlocked, and never changes saved progress; Restart replays it, Next goes on to the first roster level.)*
 

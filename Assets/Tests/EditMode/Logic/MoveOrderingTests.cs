@@ -35,11 +35,25 @@ namespace GhostPalsSort.Logic.Tests
         [TestCase("T4:RR|T4:BRR|T4@R:", 1, 0)]
         [TestCase("T4:GGG|T4:BG", 1, 0)]
         [TestCase("R4:GGG|T4:BG", 1, 0)]
+        [TestCase("T4:YYY|T6:YY|T4:Y", 2, 0)]
+        [TestCase("T4:YYYY|T6:YYYYY|T4:Y", 2, 1)]
         public void Score_FillingMove_RanksAsLockExactlyWhenTheMoveLocks(string dsl, int src, int dst)
         {
             bool rankedAsLock = Score(TestBoards.Build(dsl), src, dst) == MoveOrdering.k_ScoreLock;
 
             Assert.That(rankedAsLock, Is.EqualTo(LocksWhenApplied(dsl, src, dst)));
+        }
+
+        [Test]
+        public void Score_FillingTubeOfIncompleteColor_IsNotLockScore()
+        {
+            Assert.That(Score(TestBoards.Build("T4:YYY|T6:YY|T4:Y"), 2, 0), Is.Not.EqualTo(MoveOrdering.k_ScoreLock));
+        }
+
+        [Test]
+        public void Score_MoveCompletingSplitColor_IsLockScore()
+        {
+            Assert.That(Score(TestBoards.Build("T4:YYYY|T6:YYYYY|T4:Y"), 2, 1), Is.EqualTo(MoveOrdering.k_ScoreLock));
         }
 
         [Test]

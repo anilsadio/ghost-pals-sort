@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Layout;
 using UnityEditor;
@@ -12,6 +13,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         public const string k_MoveTubeName = "Move Tube";
         public const string k_MoveShelfName = "Move Shelf";
+        public const string k_SetShelfWidthName = "Set Shelf Width";
         public const string k_MoveExtraSpotName = "Move Extra Tube Spot";
 
         private const float k_NewTubeGap = 0.3f;
@@ -123,7 +125,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             int newIndex = tubes.arraySize;
             tubes.arraySize = newIndex + 1;
-            int capacity = TubeCapacityRules.ForNewTube(kind, m_State.TargetCapacity);
+            int capacity = TubeCapacityRules.ForNewTube(kind, m_State.ExtraTubeCapacity);
             SerializedTube tube = m_State.GetTube(newIndex);
             tube.Kind = kind;
             tube.Capacity = capacity;
@@ -164,7 +166,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            int capacity = TubeCapacityRules.ForKindChange(previous, kind, tube.Capacity, m_State.TargetCapacity, tube.GiverQueue.arraySize);
+            int capacity = TubeCapacityRules.ForKindChange(previous, kind, tube.Capacity, m_State.ExtraTubeCapacity, tube.GiverQueue.arraySize);
             MoveEntriesForKindChange(tube, previous, kind, capacity);
             tube.Kind = kind;
             ApplyCapacity(tube, capacity);
@@ -179,21 +181,10 @@ namespace GhostPalsSort.Editor.LevelEditor
             Commit("Set Tube Capacity");
         }
 
-        // Target tubes always use the level's target capacity, so changing it resizes them too.
-        public void SetTargetCapacity(int capacity)
+        public void SetExtraTubeCapacity(int capacity)
         {
-            m_State.LevelSO.FindProperty(LevelSchema.k_TargetCapacity).intValue = capacity;
-            for (int tubeIndex = 0; tubeIndex < m_State.TubeCount; tubeIndex++)
-            {
-                SerializedTube tube = m_State.GetTube(tubeIndex);
-                if (tube.Kind == TubeKind.Target)
-                {
-                    ApplyCapacity(tube, capacity);
-                }
-            }
-
-            m_State.ClampSelection();
-            Commit("Set Target Capacity");
+            m_State.LevelSO.FindProperty(LevelSchema.k_ExtraTubeCapacity).intValue = capacity;
+            Commit("Set Extra Tube Capacity");
         }
 
         public void SetDifficulty(LevelDifficulty difficulty)
@@ -248,8 +239,43 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             shelves.arraySize = newIndex + 1;
             shelves.GetArrayElementAtIndex(newIndex).vector2Value = m_State.Snap(position);
+            SerializedProperty widths = FullShelfWidths(shelves.arraySize);
+            widths.GetArrayElementAtIndex(newIndex).floatValue = BoardLayoutConfig.k_MinShelfWidth;
             m_State.SelectShelf(newIndex);
             Commit("Add Shelf");
+        }
+
+        // Stretches a shelf (1 = natural width, clamped to 1-4).
+        public void SetShelfWidth(int shelfIndex, float widthFactor)
+        {
+            SerializedProperty shelves = m_State.LevelSO.FindProperty(LevelSchema.k_Shelves);
+            if (shelfIndex < 0 || shelfIndex >= shelves.arraySize)
+            {
+                return;
+            }
+
+            float clamped = BoardLayout.ClampShelfWidth(widthFactor);
+            if (Mathf.Approximately(m_State.GetShelfWidth(shelfIndex), clamped))
+            {
+                return;
+            }
+
+            SerializedProperty widths = FullShelfWidths(shelves.arraySize);
+            widths.GetArrayElementAtIndex(shelfIndex).floatValue = clamped;
+            Commit(k_SetShelfWidthName, false);
+        }
+
+        // The width list padded with natural widths to one entry per shelf (assets that predate it have none).
+        private SerializedProperty FullShelfWidths(int shelfCount)
+        {
+            SerializedProperty widths = m_State.LevelSO.FindProperty(LevelSchema.k_ShelfWidths);
+            while (widths.arraySize < shelfCount)
+            {
+                widths.arraySize++;
+                widths.GetArrayElementAtIndex(widths.arraySize - 1).floatValue = BoardLayoutConfig.k_MinShelfWidth;
+            }
+
+            return widths;
         }
 
         public void RemoveShelf(int shelfIndex)
@@ -260,7 +286,9 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
+            SerializedProperty widths = FullShelfWidths(shelves.arraySize);
             shelves.DeleteArrayElementAtIndex(shelfIndex);
+            widths.DeleteArrayElementAtIndex(shelfIndex);
             m_State.ClearSelection();
             Commit("Remove Shelf");
         }

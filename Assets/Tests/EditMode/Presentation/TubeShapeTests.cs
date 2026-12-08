@@ -103,9 +103,22 @@ namespace GhostPalsSort.Presentation.Tests
             Assert.That(three - one, Is.EqualTo(2f * s_Metrics.SlotHeight).Within(k_Eps));
         }
 
+        [Test]
+        public void Giver_SixSlots_ArchAndBoundsGrowWithTheSlots()
+        {
+            float four = GiverArchShape.Instance.RimTopLocalY(4, s_Metrics);
+            float six = GiverArchShape.Instance.RimTopLocalY(6, s_Metrics);
+            Rect fourBounds = GiverArchShape.Instance.BoundsRect(Vector2.zero, 4, s_Metrics);
+            Rect sixBounds = GiverArchShape.Instance.BoundsRect(Vector2.zero, 6, s_Metrics);
+
+            Assert.That(six - four, Is.EqualTo(2f * s_Metrics.SlotHeight).Within(k_Eps));
+            Assert.That(sixBounds.height - fourBounds.height, Is.EqualTo(2f * s_Metrics.SlotHeight).Within(k_Eps));
+        }
+
         [TestCase(1)]
         [TestCase(3)]
         [TestCase(4)]
+        [TestCase(6)]
         public void Giver_BoundsRect_EqualsGiverBoundsForTheCapacity(int capacity)
         {
             Rect bounds = GiverArchShape.Instance.BoundsRect(new Vector2(2f, 1f), capacity, s_Metrics);

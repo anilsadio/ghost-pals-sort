@@ -67,7 +67,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 DrawId();
                 GUILayout.Space(k_Gap);
-                DrawTargetCapacity();
+                DrawExtraTubeCapacity();
                 GUILayout.Space(k_Gap);
                 DrawDifficulty();
                 GUILayout.Space(k_Gap);
@@ -90,14 +90,14 @@ namespace GhostPalsSort.Editor.LevelEditor
             }
         }
 
-        private void DrawTargetCapacity()
+        private void DrawExtraTubeCapacity()
         {
-            GUILayout.Label(new GUIContent("Target capacity", "Ghosts per color and size of every normal tube."), GUILayout.Width(k_CapacityLabelWidth));
-            int capacity = m_State.TargetCapacity;
+            GUILayout.Label(new GUIContent("Extra tube capacity", "Size of the reserve tube the Extra tube booster adds. Each tube has its own capacity."), GUILayout.Width(k_CapacityLabelWidth));
+            int capacity = m_State.ExtraTubeCapacity;
             int picked = EditorGUILayout.IntSlider(capacity, LevelValidator.k_MinTargetCapacity, LevelValidator.k_MaxTargetCapacity, GUILayout.Width(k_CapacitySliderWidth));
             if (picked != capacity)
             {
-                m_Commands.SetTargetCapacity(picked);
+                m_Commands.SetExtraTubeCapacity(picked);
             }
         }
 

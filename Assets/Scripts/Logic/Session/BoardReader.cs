@@ -57,6 +57,12 @@ namespace GhostPalsSort.Logic.Session
             return m_Level.Shelves[index].Y;
         }
 
+        public float GetShelfWidth(int index)
+        {
+            RequireBoard();
+            return m_Level.Shelves[index].Width;
+        }
+
         public int GetCount(int tubeId)
         {
             return Tube(tubeId).Count;

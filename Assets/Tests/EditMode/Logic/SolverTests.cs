@@ -21,6 +21,9 @@ namespace GhostPalsSort.Logic.Tests
         private const string k_Mystery = "T2:?RB|T2:BR|T2:";
         private const string k_Unsolvable = "T2:RB|T2:BR";
 
+        // Yellow (10) fills a 6-tube and a 4-tube; blue fills a 4-tube; one 4-tube is spare.
+        private const string k_SplitColor = "cap=4 T4:YYBB|T6:YYYYYB|T4:YYYB|T4:";
+
         // Red can never fill a capacity-4 tube (only 3 Pals), so the whole state space is searched.
         private const string k_LargeUnsolvable = "T4:RBRB|T4:BRB|T4:|T4:|T4:";
 
@@ -65,6 +68,7 @@ namespace GhostPalsSort.Logic.Tests
         [TestCase(k_Giver)]
         [TestCase(k_Covered)]
         [TestCase(k_Mystery)]
+        [TestCase(k_SplitColor)]
         public void Solve_SolvableFixture_ReportsSolvable(string dsl)
         {
             SolverResult result = Solve(dsl);
@@ -79,11 +83,18 @@ namespace GhostPalsSort.Logic.Tests
         [TestCase(k_Giver)]
         [TestCase(k_Covered)]
         [TestCase(k_Mystery)]
+        [TestCase(k_SplitColor)]
         public void Solve_SolvableFixture_MovesReplayToFinishedSession(string dsl)
         {
             SolverResult result = Solve(dsl);
 
             Assert.That(Replay(dsl, result.Moves), Is.True);
+        }
+
+        [Test]
+        public void Validate_SplitColorFixture_IsValid()
+        {
+            Assert.That(Validation.LevelValidator.Validate(LevelDataFactory.Parse(k_SplitColor)).IsValid, Is.True);
         }
 
         [Test]

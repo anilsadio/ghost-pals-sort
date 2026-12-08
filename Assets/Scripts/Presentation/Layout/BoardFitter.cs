@@ -22,6 +22,7 @@ namespace GhostPalsSort.Presentation.Layout
         private readonly int[] m_Capacities = new int[BoardLayout.k_MaxTubes];
         private readonly ITubeShape[] m_Shapes = new ITubeShape[BoardLayout.k_MaxTubes];
         private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
+        private readonly float[] m_ShelfWidths = new float[BoardLayout.k_MaxShelves];
 
         private IBoardLayout m_Board;
         private BoardLayoutConfig m_Layout;
@@ -127,6 +128,7 @@ namespace GhostPalsSort.Presentation.Layout
             for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
             {
                 m_ShelfPositions[shelfIndex] = new Vector2(m_Board.GetShelfX(shelfIndex), m_Board.GetShelfY(shelfIndex));
+                m_ShelfWidths[shelfIndex] = m_Board.GetShelfWidth(shelfIndex);
             }
 
             Rect bounds = BoardLayout.BoardBounds(
@@ -135,7 +137,8 @@ namespace GhostPalsSort.Presentation.Layout
                 new ReadOnlySpan<ITubeShape>(m_Shapes, 0, count),
                 m_Layout.ToMetrics(),
                 new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
-                m_Layout.ShelfWidthRatio);
+                m_Layout.ShelfWidthRatio,
+                new ReadOnlySpan<float>(m_ShelfWidths, 0, shelfCount));
 
             return BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
                 m_Layout.HudTopBandToWidth, m_Layout.HudBottomBandToWidth, m_Layout.MinBoardScale);

@@ -53,11 +53,11 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void AddTube_Target_UsesLevelTargetCapacity()
+        public void AddTube_Target_StartsAtExtraTubeCapacity()
         {
             SerializedTube tube = AddTubeOfKind(TubeKind.Target);
 
-            Assert.That(tube.Capacity, Is.EqualTo(m_State.TargetCapacity));
+            Assert.That(tube.Capacity, Is.EqualTo(m_State.ExtraTubeCapacity));
         }
 
         [Test]
@@ -166,15 +166,26 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void SetTargetCapacity_ResizesTargetTubesOnly()
+        public void SetExtraTubeCapacity_SetsOnlyTheField()
         {
             AddTubeOfKind(TubeKind.Target);
-            AddTubeOfKind(TubeKind.Reserve);
+            int before = m_State.GetTube(0).Capacity;
 
-            m_Commands.SetTargetCapacity(7);
+            m_Commands.SetExtraTubeCapacity(7);
 
-            Assert.That(m_State.GetTube(0).Capacity, Is.EqualTo(7));
-            Assert.That(m_State.GetTube(1).Capacity, Is.EqualTo(1));
+            Assert.That(m_State.ExtraTubeCapacity, Is.EqualTo(7));
+            Assert.That(m_State.GetTube(0).Capacity, Is.EqualTo(before));
+        }
+
+        [Test]
+        public void SetCapacity_Target_ResizesThatTubeInOneUndoGroup()
+        {
+            AddTubeOfKind(TubeKind.Target);
+
+            m_Commands.SetCapacity(0, 9);
+
+            Assert.That(m_State.GetTube(0).Capacity, Is.EqualTo(9));
+            Assert.That(Undo.GetCurrentGroupName(), Is.EqualTo("Set Tube Capacity"));
         }
 
         [Test]
@@ -242,6 +253,110 @@ namespace GhostPalsSort.Editor.Tests
 
             Assert.That(m_State.SelectedShelf, Is.EqualTo(0));
             Assert.That(m_State.GetShelf(0).vector2Value, Is.EqualTo(new Vector2(1f, 2f)));
+        }
+
+        private int ShelfWidthCount()
+        {
+            return m_State.LevelSO.FindProperty(LevelSchema.k_ShelfWidths).arraySize;
+        }
+
+        [Test]
+        public void AddShelf_AddsNaturalWidthInStep()
+        {
+            m_Commands.AddShelf(new Vector2(1f, 2f));
+            m_Commands.AddShelf(new Vector2(3f, 2f));
+
+            Assert.That(m_State.ShelfCount, Is.EqualTo(2));
+            Assert.That(ShelfWidthCount(), Is.EqualTo(2));
+            Assert.That(m_State.GetShelfWidth(1), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void SetShelfWidth_StoresAndClamps()
+        {
+            m_Commands.AddShelf(Vector2.zero);
+
+            m_Commands.SetShelfWidth(0, 2.5f);
+            Assert.That(m_State.GetShelfWidth(0), Is.EqualTo(2.5f));
+
+            m_Commands.SetShelfWidth(0, 9f);
+            Assert.That(m_State.GetShelfWidth(0), Is.EqualTo(4f));
+        }
+
+        [Test]
+        public void RemoveShelf_RemovesItsWidthOnly()
+        {
+            m_Commands.AddShelf(new Vector2(0f, 0f));
+            m_Commands.AddShelf(new Vector2(1f, 0f));
+            m_Commands.SetShelfWidth(0, 2f);
+            m_Commands.SetShelfWidth(1, 3f);
+
+            m_Commands.RemoveShelf(0);
+
+            Assert.That(m_State.ShelfCount, Is.EqualTo(1));
+            Assert.That(ShelfWidthCount(), Is.EqualTo(1));
+            Assert.That(m_State.GetShelfWidth(0), Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void SetShelfWidth_OnAssetWithoutWidths_PadsTheList()
+        {
+            m_Commands.AddShelf(new Vector2(0f, 0f));
+            m_Commands.AddShelf(new Vector2(1f, 0f));
+            m_State.LevelSO.FindProperty(LevelSchema.k_ShelfWidths).arraySize = 0;
+            m_State.LevelSO.ApplyModifiedProperties();
+
+            m_Commands.SetShelfWidth(1, 2f);
+
+            Assert.That(ShelfWidthCount(), Is.EqualTo(2));
+            Assert.That(m_State.GetShelfWidth(0), Is.EqualTo(1f));
+            Assert.That(m_State.GetShelfWidth(1), Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void TopRightShelfPosition_ShelfLiesInsideBandTopRight()
+        {
+            var band = new Rect(-2.1f, 5.3f, 4.2f, 1.1f);
+            var shelfAtOrigin = new Rect(-0.8f, -0.4f, 1.6f, 0.4f);
+
+            Vector2 position = LevelCanvasDrawer.TopRightShelfPosition(band, shelfAtOrigin, LevelEditorState.k_SnapStep);
+
+            var shelf = new Rect(position.x + shelfAtOrigin.x, position.y + shelfAtOrigin.y, shelfAtOrigin.width, shelfAtOrigin.height);
+            Assert.That(shelf.xMax, Is.LessThanOrEqualTo(band.xMax));
+            Assert.That(shelf.xMax, Is.GreaterThan(band.xMax - LevelEditorState.k_SnapStep - 1e-4f));
+            Assert.That(shelf.yMax, Is.LessThanOrEqualTo(band.yMax));
+            Assert.That(shelf.yMin, Is.GreaterThanOrEqualTo(band.yMin));
+        }
+
+        [Test]
+        public void UndoAddRemoveAndSetShelfWidth_RestoresBothLists()
+        {
+            Undo.IncrementCurrentGroup();
+            m_Commands.AddShelf(new Vector2(0f, 0f));
+            Undo.IncrementCurrentGroup();
+            m_Commands.SetShelfWidth(0, 3f);
+            Undo.IncrementCurrentGroup();
+            m_Commands.AddShelf(new Vector2(1f, 0f));
+            Undo.IncrementCurrentGroup();
+            m_Commands.RemoveShelf(0);
+            Assert.That((m_State.ShelfCount, ShelfWidthCount()), Is.EqualTo((1, 1)));
+
+            Undo.PerformUndo();
+            m_State.LevelSO.Update();
+            Assert.That((m_State.ShelfCount, ShelfWidthCount()), Is.EqualTo((2, 2)));
+            Assert.That(m_State.GetShelfWidth(0), Is.EqualTo(3f));
+
+            Undo.PerformUndo();
+            m_State.LevelSO.Update();
+            Assert.That((m_State.ShelfCount, ShelfWidthCount()), Is.EqualTo((1, 1)));
+
+            Undo.PerformUndo();
+            m_State.LevelSO.Update();
+            Assert.That(m_State.GetShelfWidth(0), Is.EqualTo(1f));
+
+            Undo.PerformUndo();
+            m_State.LevelSO.Update();
+            Assert.That((m_State.ShelfCount, ShelfWidthCount()), Is.EqualTo((0, 0)));
         }
 
         [Test]

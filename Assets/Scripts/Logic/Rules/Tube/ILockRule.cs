@@ -16,5 +16,11 @@ namespace GhostPalsSort.Logic.Rules.Tube
         /// Used to rank moves without applying them.
         /// </summary>
         bool WouldLockWith(TubeModel tube, PalColor color, int count, BoardModel board);
+
+        /// <summary>
+        /// True when the tube may ever lock on <paramref name="color"/>, whatever it holds now. The caller passes
+        /// whether the color owns a Color tube (BoardModel.HasBoundTubeFor), so a loop over tubes asks it once.
+        /// </summary>
+        bool Accepts(TubeModel tube, PalColor color, bool colorHasBoundTube);
     }
 }

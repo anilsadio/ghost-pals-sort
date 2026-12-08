@@ -207,6 +207,27 @@ namespace GhostPalsSort.Presentation.Tests
             Assert.That(bounds.yMax, Is.EqualTo(4f).Within(k_Eps));
         }
 
+        [Test]
+        public void ShelfBounds_WiderFactor_GrowsWidthKeepsHeightAndCenter()
+        {
+            Rect natural = BoardLayout.ShelfBounds(new Vector2(3f, 4f), s_Metrics, 2f);
+            Rect wide = BoardLayout.ShelfBounds(new Vector2(3f, 4f), s_Metrics, 2f, 3f);
+
+            Assert.That(wide.width, Is.EqualTo(natural.width * 3f).Within(1e-4f));
+            Assert.That(wide.height, Is.EqualTo(natural.height).Within(1e-4f));
+            Assert.That(wide.center.x, Is.EqualTo(3f).Within(1e-4f));
+            Assert.That(wide.yMax, Is.EqualTo(4f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ShelfBounds_FactorIsClampedToOneAndFour()
+        {
+            Rect natural = BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f);
+
+            Assert.That(BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f, 0.2f).width, Is.EqualTo(natural.width).Within(1e-4f));
+            Assert.That(BoardLayout.ShelfBounds(Vector2.zero, s_Metrics, 2f, 10f).width, Is.EqualTo(natural.width * 4f).Within(1e-4f));
+        }
+
         // BoardBounds with shelves
 
         [Test]

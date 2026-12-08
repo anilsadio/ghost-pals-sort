@@ -203,7 +203,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             LevelData level = LevelDataFactory.Parse("cap=5 T4:R|T4:G");
 
-            Assert.That(level.TargetCapacity, Is.EqualTo(5));
+            Assert.That(level.ExtraTubeCapacity, Is.EqualTo(5));
         }
 
         [Test]
@@ -211,7 +211,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             LevelData level = LevelDataFactory.Parse("T3:R|T4:G|T4:B|R2:");
 
-            Assert.That(level.TargetCapacity, Is.EqualTo(4));
+            Assert.That(level.ExtraTubeCapacity, Is.EqualTo(4));
         }
 
         [Test]
@@ -235,7 +235,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             LevelData level = LevelDataFactory.Parse("cap=4 extra=5,0 T4:R|T4:G");
 
-            Assert.That((level.TargetCapacity, level.ExtraTubeSpotX), Is.EqualTo((4, 5f)));
+            Assert.That((level.ExtraTubeCapacity, level.ExtraTubeSpotX), Is.EqualTo((4, 5f)));
         }
 
         [Test]
@@ -305,7 +305,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             LevelData level = LevelDataFactory.Parse("cap=4 R2:R");
 
-            Assert.That(level.TargetCapacity, Is.EqualTo(4));
+            Assert.That(level.ExtraTubeCapacity, Is.EqualTo(4));
         }
 
         [Test]

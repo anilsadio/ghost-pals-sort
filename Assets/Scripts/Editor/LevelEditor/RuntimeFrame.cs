@@ -28,6 +28,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         private int[] m_Capacities = new int[16];
         private ITubeShape[] m_Shapes = new ITubeShape[16];
         private Vector2[] m_ShelfPositions = new Vector2[8];
+        private float[] m_ShelfWidths = new float[8];
 
         // The tubes, shelves and (when asked for) the extra tube, with the board's hover headroom.
         public Rect Bounds { get; private set; }
@@ -64,7 +65,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             if (withExtraTube)
             {
                 m_Positions[count - 1] = state.ExtraSpotProperty.vector2Value;
-                m_Capacities[count - 1] = state.TargetCapacity;
+                m_Capacities[count - 1] = state.ExtraTubeCapacity;
                 m_Shapes[count - 1] = StandardTubeShape.Instance;
             }
 
@@ -73,11 +74,13 @@ namespace GhostPalsSort.Editor.LevelEditor
             if (m_ShelfPositions.Length < shelfCount)
             {
                 m_ShelfPositions = new Vector2[shelfCount * 2];
+                m_ShelfWidths = new float[shelfCount * 2];
             }
 
             for (int shelfIndex = 0; shelfIndex < shelfCount; shelfIndex++)
             {
                 m_ShelfPositions[shelfIndex] = shelves.GetArrayElementAtIndex(shelfIndex).vector2Value;
+                m_ShelfWidths[shelfIndex] = state.GetShelfWidth(shelfIndex);
             }
 
             LayoutMetrics metrics = state.LayoutMetrics;
@@ -87,7 +90,8 @@ namespace GhostPalsSort.Editor.LevelEditor
                 new ReadOnlySpan<ITubeShape>(m_Shapes, 0, count),
                 metrics,
                 new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
-                state.ShelfWidthRatio);
+                state.ShelfWidthRatio,
+                new ReadOnlySpan<float>(m_ShelfWidths, 0, shelfCount));
 
             float halfWidth = k_CameraHalfHeight * k_ScreenAspect;
             var screenWorld = Rect.MinMaxRect(-halfWidth, -k_CameraHalfHeight, halfWidth, k_CameraHalfHeight);

@@ -22,7 +22,7 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void UseExtraTube_Once_AddsReserveWithTargetCapacity()
+        public void UseExtraTube_Once_AddsReserveWithExtraTubeCapacity()
         {
             Start("cap=5 T4:RG|T4:");
 

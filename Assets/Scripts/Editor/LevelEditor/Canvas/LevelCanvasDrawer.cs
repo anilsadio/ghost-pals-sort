@@ -52,15 +52,31 @@ namespace GhostPalsSort.Editor.LevelEditor
             m_FitPending = true;
         }
 
-        // Where "+ Shelf" puts a new one: under the selected tube, else at the middle of the view.
+        // Where "+ Shelf" puts a new one: the top-right of the HUD top band, which no tube covers. Without tubes there
+        // is no runtime frame, so it falls back to the middle of the view.
         public Vector2 NewShelfPosition()
         {
-            if (m_State.HasSelectedTube)
+            if (m_Frame.Compute(m_State, false))
             {
-                return m_State.GetTube(m_State.SelectedTube).Position;
+                return TopRightShelfPosition(m_Frame.HudTop, m_State.ShelfBounds(Vector2.zero), LevelEditorState.k_SnapStep);
             }
 
             return CurrentTransform(m_LastView).ToBoard(m_LastView.center);
+        }
+
+        // The top-center position that puts a natural-width shelf against the band's top-right corner, snapped inward
+        // (down and left) so the shelf stays inside the band. shelfBoundsAtOrigin is the shelf's rect at (0, 0).
+        internal static Vector2 TopRightShelfPosition(Rect band, Rect shelfBoundsAtOrigin, float snapStep)
+        {
+            float x = band.xMax - shelfBoundsAtOrigin.xMax;
+            float y = band.yMax;
+            if (snapStep > 0f)
+            {
+                x = Mathf.Floor(x / snapStep) * snapStep;
+                y = Mathf.Floor(y / snapStep) * snapStep;
+            }
+
+            return new Vector2(x, y);
         }
 
         public void Draw(Rect rect)
@@ -109,10 +125,10 @@ namespace GhostPalsSort.Editor.LevelEditor
         // A level without tubes still shows its extra spot and shelves.
         private Rect BoundsWithoutTubes()
         {
-            Rect bounds = StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.TargetCapacity, m_State.LayoutMetrics);
+            Rect bounds = StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.ExtraTubeCapacity, m_State.LayoutMetrics);
             for (int shelfIndex = 0; shelfIndex < m_State.ShelfCount; shelfIndex++)
             {
-                bounds = Union(bounds, m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value));
+                bounds = Union(bounds, m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value, m_State.GetShelfWidth(shelfIndex)));
             }
 
             return bounds;

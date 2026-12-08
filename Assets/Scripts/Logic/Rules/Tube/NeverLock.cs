@@ -19,5 +19,10 @@ namespace GhostPalsSort.Logic.Rules.Tube
         {
             return false;
         }
+
+        public bool Accepts(TubeModel tube, PalColor color, bool colorHasBoundTube)
+        {
+            return false;
+        }
     }
 }

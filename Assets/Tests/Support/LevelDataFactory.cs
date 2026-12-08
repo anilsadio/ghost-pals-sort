@@ -113,7 +113,7 @@ namespace GhostPalsSort.Tests.Support
 
             if (bestCount == 0)
             {
-                throw new FormatException("Level has no Target tube and no cap= option, so TargetCapacity is undefined.");
+                throw new FormatException("Level has no Target tube and no cap= option, so ExtraTubeCapacity is undefined.");
             }
 
             return best;

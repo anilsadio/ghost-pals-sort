@@ -42,6 +42,39 @@ namespace GhostPalsSort.Config.Tests
             return LevelDataConverter.Convert(m_Definition);
         }
 
+        private void SetWidths(params float[] widths)
+        {
+            SerializedProperty property = m_Serialized.FindProperty("m_ShelfWidths");
+            property.arraySize = widths.Length;
+            for (int widthIndex = 0; widthIndex < widths.Length; widthIndex++)
+            {
+                property.GetArrayElementAtIndex(widthIndex).floatValue = widths[widthIndex];
+            }
+        }
+
+        [Test]
+        public void Convert_NoWidths_DefaultsToNaturalWidth()
+        {
+            AddShelf(new Vector2(1f, 2f));
+
+            Assert.That(Convert().Shelves[0].Width, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void Convert_ReadsWidths_MissingEntryIsOne_ClampsToRange()
+        {
+            AddShelf(Vector2.zero);
+            AddShelf(Vector2.zero);
+            AddShelf(Vector2.zero);
+            SetWidths(2.5f, 9f);
+
+            LevelData level = Convert();
+
+            Assert.That(level.Shelves[0].Width, Is.EqualTo(2.5f));
+            Assert.That(level.Shelves[1].Width, Is.EqualTo(4f));
+            Assert.That(level.Shelves[2].Width, Is.EqualTo(1f));
+        }
+
         [Test]
         public void Convert_NoShelves_ProducesZeroShelves()
         {

@@ -30,7 +30,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         public int ShelfCount => m_State.ShelfCount;
 
         public Rect ExtraArea => m_Transform.ToCanvas(
-            StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.TargetCapacity, m_State.LayoutMetrics));
+            StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.ExtraTubeCapacity, m_State.LayoutMetrics));
 
         public Vector2 ExtraMarker => m_Transform.ToCanvas(m_State.ExtraSpotProperty.vector2Value);
 
@@ -72,7 +72,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         public Rect ShelfRect(int shelfIndex)
         {
-            return m_Transform.ToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value));
+            return m_Transform.ToCanvas(m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value, m_State.GetShelfWidth(shelfIndex)));
         }
 
         // Where a giver's Pal stands: slot 0 on the arch's bottom plate (sized from the one-slot arch), each further

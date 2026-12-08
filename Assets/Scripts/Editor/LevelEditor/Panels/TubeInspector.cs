@@ -112,12 +112,6 @@ namespace GhostPalsSort.Editor.LevelEditor
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label(kind == TubeKind.Giver ? k_GiverCapacityLabel : k_CapacityLabel, GUILayout.Width(LevelEditorStyles.k_LabelWidth));
-                if (kind == TubeKind.Target)
-                {
-                    GUILayout.Label(capacity + "  (the level's target capacity)", EditorStyles.miniLabel);
-                    return;
-                }
-
                 int picked = EditorGUILayout.IntSlider(capacity, TubeCapacityRules.Min(kind), TubeCapacityRules.Max(kind), GUILayout.Width(k_SliderWidth));
                 if (picked != capacity)
                 {

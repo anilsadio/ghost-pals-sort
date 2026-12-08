@@ -25,11 +25,11 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Build_TargetCapacity_IsCarriedOver()
+        public void Build_ExtraTubeCapacity_IsCarriedOver()
         {
             BoardModel board = TestBoards.Build("cap=5 T4:R");
 
-            Assert.That(board.TargetCapacity, Is.EqualTo(5));
+            Assert.That(board.ExtraTubeCapacity, Is.EqualTo(5));
         }
 
         [Test]
@@ -193,7 +193,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:R|T4:G");
             var extra = new TubeModel(
-                board.TubeCount, new TubeData(TubeKind.Target, board.TargetCapacity, 0f, 0f), TubeRuleComposer.ComposeExtraTube());
+                board.TubeCount, new TubeData(TubeKind.Target, board.ExtraTubeCapacity, 0f, 0f), TubeRuleComposer.ComposeExtraTube());
 
             Assert.DoesNotThrow(() => board.AddTube(extra));
         }
@@ -288,11 +288,19 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void CreateExtraTube_Always_UsesTargetCapacity()
+        public void CreateExtraTube_Always_UsesExtraTubeCapacity()
         {
             BoardModel board = TestBoards.Build("cap=5 T4:R|T4:G");
 
             Assert.That(LevelBuilder.CreateExtraTube(board).Capacity, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void CreateExtraTube_MixedTargetCapacities_IgnoresTargets()
+        {
+            BoardModel board = TestBoards.Build("cap=7 T4:R|T6:G");
+
+            Assert.That(LevelBuilder.CreateExtraTube(board).Capacity, Is.EqualTo(7));
         }
 
         [Test]
@@ -336,7 +344,7 @@ namespace GhostPalsSort.Logic.Tests
         private static TubeModel CreateExtra(BoardModel board)
         {
             return new TubeModel(
-                board.TubeCount, new TubeData(TubeKind.Target, board.TargetCapacity, 0f, 0f), TubeRuleComposer.ComposeExtraTube());
+                board.TubeCount, new TubeData(TubeKind.Target, board.ExtraTubeCapacity, 0f, 0f), TubeRuleComposer.ComposeExtraTube());
         }
     }
 }

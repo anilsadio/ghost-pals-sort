@@ -1,4 +1,5 @@
 using System;
+using GhostPalsSort.Config;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Layout
@@ -17,7 +18,8 @@ namespace GhostPalsSort.Presentation.Layout
         // Hard cap on shelves per level: BoardSpawner pool size and BoardFitter buffer.
         public const int k_MaxShelves = 16;
 
-        // Shelf.png is 366x154 px; a shelf keeps that aspect whatever its width.
+        // The established shelf look is 366:154 (Shelf.png itself is 1067x393 px, so it is drawn a little squashed);
+        // the aspect fixes the height from the natural width, and stretching a shelf widens it only.
         public const float k_ShelfAspect = 154f / 366f;
 
         // PalGiver.png is 1052x1530 px; one slot of arch keeps that aspect whatever its width, more slots stretch the pillars.
@@ -77,17 +79,25 @@ namespace GhostPalsSort.Presentation.Layout
             return metrics.TubeWidth * shelfWidthRatio;
         }
 
-        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio)
+        // Height is the natural shelf's; widthFactor (1 = natural, clamped to 1-4) stretches the width only.
+        public static Rect ShelfBounds(Vector2 position, LayoutMetrics metrics, float shelfWidthRatio, float widthFactor = 1f)
         {
-            float width = ShelfWidth(metrics, shelfWidthRatio);
-            float height = width * k_ShelfAspect;
+            float naturalWidth = ShelfWidth(metrics, shelfWidthRatio);
+            float height = naturalWidth * k_ShelfAspect;
+            float width = naturalWidth * ClampShelfWidth(widthFactor);
             return new Rect(position.x - width * 0.5f, position.y - height, width, height);
+        }
+
+        public static float ClampShelfWidth(float widthFactor)
+        {
+            return Mathf.Clamp(widthFactor, BoardLayoutConfig.k_MinShelfWidth, BoardLayoutConfig.k_MaxShelfWidth);
         }
 
         // Union of every tube's shape rect (plus hover headroom above it) and every shelf rect. Tubes are counted up
         // to the shortest of the three tube spans; no tubes gives Rect.zero (shelves alone are not a board).
         public static Rect BoardBounds(ReadOnlySpan<Vector2> positions, ReadOnlySpan<int> capacities,
-            ReadOnlySpan<ITubeShape> shapes, LayoutMetrics metrics, ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio)
+            ReadOnlySpan<ITubeShape> shapes, LayoutMetrics metrics, ReadOnlySpan<Vector2> shelfPositions, float shelfWidthRatio,
+            ReadOnlySpan<float> shelfWidths = default)
         {
             int count = Mathf.Min(positions.Length, Mathf.Min(capacities.Length, shapes.Length));
             if (count == 0)
@@ -105,7 +115,8 @@ namespace GhostPalsSort.Presentation.Layout
 
             for (int shelfIndex = 0; shelfIndex < shelfPositions.Length; shelfIndex++)
             {
-                Encapsulate(ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio), ref min, ref max);
+                float widthFactor = shelfIndex < shelfWidths.Length ? shelfWidths[shelfIndex] : 1f;
+                Encapsulate(ShelfBounds(shelfPositions[shelfIndex], metrics, shelfWidthRatio, widthFactor), ref min, ref max);
             }
 
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
