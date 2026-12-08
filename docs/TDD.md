@@ -15,7 +15,7 @@
 > **v1.5 (2026-12-04):**
 > - `MoveExecutor.RevealSameColorBelow` reveals the hidden same-color run under a revealed top (moves, cover-open top reveal and `LevelBuilder.RevealTops`), one `PalRevealedMessage` per Pal.
 > - `GameSession.Start(level, index, boostersUnlocked)` + `BoosterState.Reset(unlocked)` lock Undo/Extra; `BoosterStateChangedMessage.Unlocked` hides the HUD buttons. `LevelFlowController` asks `LevelSequence.AreBoostersUnlocked(index)` (`m_BoosterUnlockLevel` = 5, 1-based).
-> - Motion: `Lift` goes to `TubeView.GetLiftLocalPosition(slot, GameFeelConfig.SelectLift)` and stays grounded (behind the glass). `Travel(pal, source, target, slot, order)` uses `PalMotion.SetRoute(cruise, exitRim, enterRim)`: rise to `max(rims) + TravelClearance`, cross, drop, by arc length; airborne z only above the rims. `BoardMirror.ReverseTopKeepingIds` makes the group's top Pal land first in the lowest free slot. `TravelDuration` 0.42.
+> - Motion: `Lift` goes to `TubeView.GetLiftLocalPosition(slot, MotionConfig.SelectLift)` and stays grounded (behind the glass). `Travel(pal, source, target, slot, order)` uses `PalMotion.SetRoute(cruise, exitRim, enterRim)`: rise to `max(rims) + TravelClearance`, cross, drop, by arc length; airborne z only above the rims. `BoardMirror.ReverseTopKeepingIds` makes the group's top Pal land first in the lowest free slot. `TravelDuration` 0.42.
 > - View angle: `PalView/Visual` is rotated −15° on X (the ghost is seen slightly from above). The camera stays orthographic at identity: a tilted ortho camera would shift Pals on screen whenever their z changes (glass front/back) and break the plane-based fit and hit tests.
 >
 > **v1.6 (2026-12-07):** Second art drop + giver arch (GDD v1.3).
@@ -88,7 +88,7 @@ Project-specific additions:
 
 | System | Layer | One-liner |
 |---|---|---|
-| BoardModel / TubeModel | Logic | Tubes, Pal stacks, obstacle state |
+| BoardModel / TubeModel / GiverFeed | Logic | Tubes, Pal stacks, obstacle state; a giver's queue lives in its `GiverFeed` |
 | LevelBuilder + TubeRuleComposer | Logic | `LevelData` → fresh `BoardModel` with PalIds and composed tube rules |
 | Tube rules (Access / Lock / Supply) | Logic | Stateless strategies that define per-tube behavior |
 | MoveRules | Logic | Top group, valid target, partial-placement math; asks tube rules, never checks the kind |
@@ -101,12 +101,12 @@ Project-specific additions:
 | MoveFinder | Logic | "Any valid move?" check |
 | GameSession | Logic | Facade: Tap / Undo / UseExtraTube / Start; emits events |
 | BoardReader | Logic | *(v1.9)* Stable masked read view (`IBoardReader` = `IBoardLayout` + `IBoardState`) over the current board |
-| LevelFlowStateMachine | Logic | *(v1.9)* Level lifecycle states with a guarded transition table (wired into the App flow in a later step) |
+| LevelFlowStateMachine | Logic | *(v1.9)* Level lifecycle states with a guarded transition table; drives `LevelFlowController` |
 | FailTimer | Logic | 2 s grace countdown, cancellable |
 | LevelProgression | Logic | Current index, advance with wrap |
 | Solver | Logic | Solvability search for the editor and tests (*v1.9:* move ranking in `MoveOrdering`) |
 | LevelValidator | Logic | Static level rules (counts, uniqueness, ranges) |
-| Config SOs + LevelDataConverter | Config | Designer data → pure `LevelData` |
+| Config SOs + LevelDataConverter | Config | Tuning (`MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig`) and levels → pure `LevelData`; `OnValidate` warnings in the editor |
 | LevelFlowController | App | Boot level, win/fail popups, next/restart |
 | FailTimerSystem | App | Ticks FailTimer, publishes `LevelFailedMessage` |
 | MessagePipeGameEventSink | App | `IGameEventSink` → MessagePipe publishers |
@@ -146,15 +146,15 @@ Project-specific additions:
 | `GhostPalsSort.Config` | Logic | SOs, converter |
 | `GhostPalsSort.Presentation` | Logic, Config, VContainer, MessagePipe, UniTask, DOTween.Modules*, Unity.InputSystem, Unity.TextMeshPro, UnityEngine.UI | Views only |
 | `GhostPalsSort.App` | Logic, Config, Presentation, VContainer, MessagePipe, MessagePipe.VContainer, UniTask | Composition root, flow, services (v1.9: no DOTween reference) |
-| `GhostPalsSort.Editor` | Logic, Config, App (editor-only, for the play-level override) | Editor platform only |
-| `GhostPalsSort.Logic.Tests` | Logic, nunit | EditMode |
-| `GhostPalsSort.Config.Tests` | Config, Logic | EditMode (converter, validator over real level assets) |
-| `GhostPalsSort.Presentation.Tests` | Presentation, Logic | EditMode (layout/fit math, mirror bookkeeping) |
+| `GhostPalsSort.Editor` | Logic, Config, Presentation (shared `BoardLayout` fit), App (play-level override) | Editor platform only |
+| `GhostPalsSort.Logic.Tests` | Logic, Tests.Support, nunit | EditMode (internals via `InternalsVisibleTo`) |
+| `GhostPalsSort.Config.Tests` | Config, Logic | EditMode (converter, validator and solver over real level assets) |
+| `GhostPalsSort.Presentation.Tests` | Presentation, Config, Logic, Tests.Support | EditMode (layout/fit math, shapes, settle tracker, travel route, Pal look) |
 | `GhostPalsSort.Tests.Support` | Logic, nunit | (v1.9) Editor platform; shared fakes: save, audio, haptics, recording sink, `LevelDataFactory` |
-| `GhostPalsSort.App.Tests` | App, Config, Logic, Tests.Support, MessagePipe, VContainer, UniTask | (v1.9) EditMode: flow, progress, catalog, fail timer, reactor, sink, haptics decorator, input blocker |
-| `GhostPalsSort.Editor.Tests` | Editor, App, Config, Logic | (v1.9) EditMode: editor tools, `EditorPrefsLevelStartOverride` |
+| `GhostPalsSort.App.Tests` | App, Config, Logic, Tests.Support, MessagePipe, VContainer | (v1.9) EditMode: flow, progress, catalog, fail timer, reactor, sink, haptics decorator, input blocker |
+| `GhostPalsSort.Editor.Tests` | Editor, Presentation, App, Config, Logic | (v1.9) EditMode: editor tools, `EditorPrefsLevelStartOverride` |
 | `GhostPalsSort.Tests.Tooling` | TestRunner (editor) | (v1.9) PlayMode run menu + `Temp/test-results.txt` writer |
-| `GhostPalsSort.PlayMode.Tests` | Logic, Config, Presentation, App, VContainer, TMP | PlayMode smoke (v1.9: unused MessagePipe/UniTask/`UnityEditor.TestRunner` references dropped) |
+| `GhostPalsSort.PlayMode.Tests` | Logic, Config, Presentation, App, VContainer, TMP, Unity.InputSystem | PlayMode smoke: board-idle waits, a tap through `InputView`, save assertion (v1.9: unused MessagePipe/UniTask/`UnityEditor.TestRunner` references dropped) |
 
 \* DOTween ships without an asmdef. Create one via *Tools → Demigiant → DOTween Utility Panel → Create ASMDEF* (Setup step 13.1-1).
 
@@ -168,7 +168,7 @@ Assets/
   Art/Atlases/UIAtlas.spriteatlasv2
   Audio/Sfx/
   Data/
-    Config/               GameFeelConfig, BoardLayoutConfig, PalCatalog, AudioConfig, HapticsConfig
+    Config/               MotionConfig, FlowConfig, InputConfig, BoardLayoutConfig, PalCatalog, AudioConfig, HapticsConfig
     Levels/               Level_001.asset … ; LevelSequence.asset
   Input/                  GameControls.inputactions (+ generated GameControls.cs)
   Plugins/iOS/            GhostPalsHaptics.mm
@@ -176,13 +176,13 @@ Assets/
   Scenes/                 Boot.unity, Game.unity
   Scripts/
     Logic/                Model/, Rules/ (Rules/Tube/ = access/lock/supply strategies), Session/, Undo/, Flow/, Solving/ *(v1.9: folder renamed to match the namespace)*, Validation/, Events/
-    Config/
+    Config/               Levels/ (LevelDefinition, TubeDefinition, LevelSequence, LevelDataConverter)
     App/                  Scopes/, Flow/, Services/, Messages/
     Presentation/         Board/, Pal/, Tube/, Input/, Ui/, Fx/, Layout/
-    Editor/               LevelEditor/, Tools/
+    Editor/               LevelEditor/, Tools/, Build/
   Tests/
-    EditMode/Logic/  EditMode/Config/  EditMode/Presentation/
-    PlayMode/
+    EditMode/Logic/  EditMode/Config/  EditMode/Presentation/  EditMode/App/  EditMode/Editor/
+    PlayMode/  Support/ (shared fakes)  Tooling/Editor/ (PlayMode run menu)
 ```
 Message structs live in `Scripts/Logic/Events/`, so both Presentation and App can use them without Presentation → App.
 
@@ -222,18 +222,20 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 ### 7.3 Configuration System (ScriptableObjects)
 | SO | Holds |
 |---|---|
-| `GameFeelConfig` | StaggerDelay, LiftHeight, LiftDuration, TravelDuration, LandSquash, ReturnDuration, FastForwardMultiplier, IdleSpeedMin/Max, FailGraceSeconds (2.0), CompletionStagger, LockedSinkDepth, RevealDuration, RefitDuration (≤0.4), PopupDelay, TouchMargin. Selection switch is always simultaneous (no setting) |
-| `BoardLayoutConfig` | SlotHeight, TubeWidth, TubeBaseHeight, TubeRimHeight, PalScale, HudTopMarginFraction, HudBottomMarginFraction (fractions of safe-area height), MinBoardScale |
-| `PalCatalog` | Per `PalColor` a `ColorVisual`: mesh, material, dimmed material, color-tube material, cover material, symbol sprite, display tint; plus the Mystery material and mesh |
-| `AudioConfig` | `SfxId` → clip(s), volume (default 1), pitch jitter |
+| `MotionConfig` | Lift (`SelectLift`, `TravelClearance`), durations (lift, travel, return, land squash, sink, sleep lead-in, reveal, reveal wipe, cover lift, cap drop, label glow), stagger and completion stagger, `FastForwardMultiplier`, `LockedSinkDepth`, `StepOutStartScale`, `FloatRange` `IdleSpeed` and `IdleRest`, `IdleCycleSeconds`, label glow scale. Selection switch is always simultaneous (no setting) |
+| `FlowConfig` | `FailGraceSeconds` (2.0), `PopupDelay`, `RefitDuration` (≤0.4) |
+| `InputConfig` | `TouchMargin` |
+| `BoardLayoutConfig` | SlotHeight, TubeWidth, TubeBaseHeight, TubeRimHeight, PalScale, HUD margin fractions (of safe-area height), MinBoardScale, SidePadding, depth (ShelfZ, TubeFrontZ, AirborneZ), giver/cap/cover art, Pal layers, `RevealPoolSize` (pooling) |
+| `PalCatalog` | Per `PalColor` a `ColorVisual`: material, dimmed material, display tint; plus the eyes and Mystery (hidden) materials. `OnValidate` warns on duplicate colors and missing materials |
+| `AudioConfig` | Source pool size; `SfxId` → clip(s), volume (default 1), pitch jitter. `OnValidate` warns on a duplicate `SfxId` |
 | `HapticsConfig` | HapticsEnabled, per-event level (Land, Lock, Win, Fail) |
-| `LevelDefinition` | Target capacity, tubes (kind, capacity, position, bound color, cover color, contents with mystery flags, giver slots + queue), extra tube spot |
-| `LevelSequence` | Ordered `LevelDefinition` list |
+| `LevelDefinition` | Id, target capacity, tubes (`TubeDefinition`: kind, capacity, position, bound color, cover color, contents with mystery flags, giver slots + queue), extra tube spot, shelves. `OnValidate` (editor, saved assets only) logs `LevelValidator` issues as a warning and never changes data |
+| `LevelSequence` | Ordered `LevelDefinition` list; `Get` bounds-checked; booster unlock level |
 
-`LevelDataConverter` maps `LevelDefinition` to an immutable `LevelData` record (positions as floats). Logic never sees SOs.
+`LevelDataConverter` maps `LevelDefinition` to an immutable `LevelData` record (positions as floats). Logic never sees SOs. `FloatRange` (`[Serializable]` struct, `Clamped(floor)` called from `OnValidate`) keeps min ≤ max for idle speed and rest.
 
 ### 7.4 DI (VContainer)
-- **Root:** Config SO instances, `ISaveService`, `IAudioService`, `IHapticsService` *(v1.9: `ConfiguredHapticsService` wrapping `IosHapticsService` / `NullHapticsService`)*, `TweenBootstrap` and `BootLoader` (entry points).
+- **Root:** Config SO instances (`MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig`, `LevelSequence`; each consumer injects only the config it needs: `FailTimerSystem` / `BoardFitter` / `LevelCompletePopup` → `FlowConfig`, `InputView` → `InputConfig`, `BoardView` / `BoardSpawner` / `PalMotionDirector` / the view settings → `MotionConfig`), `ISaveService`, `IAudioService`, `IHapticsService` *(v1.9: `ConfiguredHapticsService` wrapping `IosHapticsService` / `NullHapticsService`)*, `TweenBootstrap` and `BootLoader` (entry points).
 - **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelSequenceCatalog` (`ILevelCatalog`), `LevelProgressService`, `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, else `NoLevelStartOverride`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `PopupInputBlocker`, `FailTimerSystem` and `SfxHapticsReactor` (entry points; all subscribe in `Initialize()`), MessagePipe brokers, and scene components (`BoardView`, `InputView`, `HudView`, `PopupsView`, `BoardFitter`).
 - Constructor injection for plain C#; `[Inject] Construct(...)` for MonoBehaviours.
 
@@ -256,7 +258,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 ### 8.1 Board Model & Level Build
 - **Model:** `BoardModel` (internal) holds `TubeModel[]` (grows by one for the Extra tube; capacity pre-sized to `tubes + 1`), `ColorCount`, `LockedColorCount`, `IsSolved`, `HasBoundTubeFor(color)`. *(v1.9: `ExtraTubeUsed` moved to `BoosterState`; state changes go through `AddLockedColor()`, and on `TubeModel` through `Uncover()`, `Close()`, `MarkLocked()`, `RevealAt(slot)`.)*
 - `TubeModel` is **data + three rule references**:
-  - Data: Id, Kind (Target/Reserve/Giver; used for visuals and level validation only), Capacity, BoundColor (or None), CoverColor (or None), IsCovered, IsLocked, IsClosed, `Pal[]` stack + count. A giver also has a `Pal[]` queue + head index and VisibleSlots.
+  - Data: Id, Kind (Target/Reserve/Giver; used for visuals and level validation only), Capacity, BoundColor (or None), CoverColor (or None), IsCovered, IsLocked, IsClosed, `Pal[]` stack + count. A giver also carries a `GiverFeed` (queue, head index, closed flag; null for other tubes); its capacity is its slot count. Positions and shelves are not on the model: `BoardReader` reads them from the `LevelData` it is attached to (the extra tube sits at the level's extra spot).
   - Behavior: `Access` (`IAccessRule`), `Lock` (`ILockRule`), `Supply` (`ISupplyRule`). See §8.2.
 - `Pal` (struct): PalId, Color, IsHidden. **There is no Pal class hierarchy.** Every Pal follows the same rules, and color is the only difference. Mystery is the `IsHidden` flag. Per-color visuals come from `PalCatalog` (color → mesh, materials, symbol), so a new character is a catalog entry, not code. A future Pal-level obstacle (e.g. frozen) would be a `PalModifier` flag read by the rules, not a subclass.
 - **LevelBuilder:** assigns PalIds, copies stacks, composes each tube's rules through `TubeRuleComposer`, fills giver visible slots from the queue head, and reveals top Mystery Pals (GDD 5.7.1).
@@ -369,7 +371,7 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 
 ### 8.10 Board Presentation
 - **BoardView** keeps a mirror `List<PalView>[]` per tube. On every message it updates the mirror immediately (same rules as logic: top `count` views move), then asks `PalMotionDirector` to animate.
-- **Slot positions:** `TubeView.GetSlotLocalPosition(i)` and a hover anchor above the rim (`LiftHeight`, staggered per index).
+- **Slot positions:** `TubeView.GetSlotLocalPosition(i)` and a lift anchor above the rim (`SelectLift`, staggered per index).
 - **Sequencing per move:**
   - Lifted: Pals from the top down, each delayed by `index × StaggerDelay` → hover state (random phase).
   - Moved: the moved Pals travel in lift order (arc via `DOPath`/two-segment jump, `TravelDuration`, stagger). On land: squash, then idle (random phase) or completion if this move locked the tube. Returned Pals drop back to their source slots.
@@ -389,7 +391,7 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 
 ### 8.11 PalView
 - Components: `Animator` (shared controller; states Idle, Hover, Land, Sleep, SleepIdle, Reveal), `SkinnedMeshRenderer` (mesh/material swapped from `PalCatalog` on spawn), `MysteryVisual` child.
-- `PlayState(hash)` → `animator.Play(hash, 0, Random.value)`; `animator.speed = Random.Range(IdleSpeedRange)`. Called on spawn, land, return and lock (GDD asynchrony rule).
+- `PlayState(hash)` → `animator.Play(hash, 0, Random.value)`; `animator.speed = MotionConfig.IdleSpeed.Random()`. Called on spawn, land, return and lock (GDD asynchrony rule).
 - *(v1.9)* `PalView` is a thin facade: the material look (hidden / revealing / revealed, dimmed) is delegated to `PalLook` (State pattern, §8.18.2); tuning arrives once per level as `PalViewSettings` (catalog, material sets, idle ranges, `IdleCycleSeconds`, base scale, airborne z, `PalLayer` / `SelectedPalLayer` from `BoardLayoutConfig`). `PalId` has an internal setter; the color property is `PalColor`.
 - Selection: sets the layer to `SelectedPal` (outline drawn by a URP Render Objects feature) and hover state; reverts on drop or land.
 - Animator: `cullingMode = CullUpdateTransforms`; Optimize Game Objects on the FBX.
@@ -398,8 +400,8 @@ Debug prev/next (in `UNITY_EDITOR || DEVELOPMENT_BUILD`) call `Load(i±1)`.
 - Clips: only `Armature|Idle..` → **Idle**, `Armature|Lift..` → **Hover**, `Armature|Land..` → **Land** are imported (clip list in the FBX importer, renamed, loop on Idle/Hover, Land non-looping). The other 13 takes are not imported. **Sleep, SleepIdle, Reveal** stay on the placeholder clips in `Assets/Art/Pals/Placeholder`, re-bound so their curves target the transform the Animator now sits on (they must not move bones). `PalAnimatorHashes` and the state names are unchanged.
 - Prefab (v1.4, as built): `PalView` root (no Animator) → `Visual` (fit: scale 0.168, offset −model center × scale, so the ghost is ~0.5 units tall and centered on the pivot) → `Ghost` (FBX instance with the `Animator`, Avatar from the FBX, `CullUpdateTransforms`) → `Armature` + skinned `Circle.004`. `PalView.m_Animator` points at `Ghost`'s Animator. The placeholder clips animate the Animator root (path `""`), relative to `Visual`'s fit.
 - **Mystery material (v1.6):** `Pal_Hidden` (shader `GhostPalsSort/ToonCube`, copied from bus-lane-sort with its `.hlsl` includes and editor GUI) replaces `Pal_Mystery` in `PalCatalog` (new field `m_HiddenMaterial`; `m_MysteryMaterial` stays serialized as fallback). Car textures off (`_UseColorTex`, `_UseNormalMap`, `_UseGlass` 0, no AO/glass mask), `_UseBaseColor` 1 with a light grey, question pattern on (`_QUESTION_ON`, `_QUESTION_CONTINUOUS`, `_QUESTION_WIPE`) with `T_QuestionMarkMap_001` and `T_ColorLut_001` copied in, outline pass on with a dark purple outline (as in `HiddenPal.png`), `_BoxCenter/_BoxExtents` set to the ghost mesh bounds so the wipe spans the body. Both slots (body and eyes) use it while hidden.
-- **Reveal wipe (v1.6):** `RevealMaterialPool` (Presentation, plain class owned by `BoardView`, warmed at build: `RevealPoolSize` = 8 clones of `Pal_Hidden` made once) hands out a clone; `PalView.PlayRevealWipe(color, duration)` sets the clone's `_BaseColor` to the catalog's tint for that color and tweens `_QuestionIntensity` 1→0 with `DOFloat`, then swaps to the normal `Pal_<Color>` set and returns the clone. Pool empty → instant swap (current behavior). Clones are reused, never created during play; no MaterialPropertyBlock. A Pal killed mid-wipe (fast-forward, despawn) completes the swap and returns its clone.
-- **Idle rest (v1.7):** controller states `Idle` (FBX Idle clip) → `IdleRest` → `Idle`, both transitions exit time 1, duration 0, no conditions. `IdleRest` plays `Assets/Art/Pals/Placeholder/IdleRest.anim`, a 1 s clip holding every bone at the Idle clip's first frame (generated by an editor tool from the Idle clip, so a new Idle export only needs a regenerate), with Speed Multiplier = float parameter `RestSpeed`. `PalView.PlayState(Idle)`: `animator.SetFloat(RestSpeedHash, IdleRestTiming.RestSpeed(min, max, Random.value))`; with probability `IdleRestTiming.RestShare(min, max, IdleCycleSeconds)` it plays `IdleRest` at a random normalized time, otherwise `Idle` at a random phase (asynchrony rule). `IdleRestTiming` is a pure static helper in Presentation (EditMode-tested). `GameFeelConfig`: `IdleRestMin` 3, `IdleRestMax` 5 (0 = old continuous loop: `RestSpeed` large). No `Update`, no allocation.
+- **Reveal wipe (v1.6):** `RevealMaterialPool` (Presentation, plain class owned by `BoardView`, warmed at build: `BoardLayoutConfig.RevealPoolSize` = 8 clones of `Pal_Hidden` made once) hands out a clone; `PalView.PlayRevealWipe(color, duration)` sets the clone's `_BaseColor` to the catalog's tint for that color and tweens `_QuestionIntensity` 1→0 with `DOFloat`, then swaps to the normal `Pal_<Color>` set and returns the clone. Pool empty → instant swap (current behavior). Clones are reused, never created during play; no MaterialPropertyBlock. A Pal killed mid-wipe (fast-forward, despawn) completes the swap and returns its clone.
+- **Idle rest (v1.7):** controller states `Idle` (FBX Idle clip) → `IdleRest` → `Idle`, both transitions exit time 1, duration 0, no conditions. `IdleRest` plays `Assets/Art/Pals/Placeholder/IdleRest.anim`, a 1 s clip holding every bone at the Idle clip's first frame (generated by an editor tool from the Idle clip, so a new Idle export only needs a regenerate), with Speed Multiplier = float parameter `RestSpeed`. `PalView.PlayState(Idle)`: `animator.SetFloat(RestSpeedHash, IdleRestTiming.RestSpeed(min, max, Random.value))`; with probability `IdleRestTiming.RestShare(min, max, IdleCycleSeconds)` it plays `IdleRest` at a random normalized time, otherwise `Idle` at a random phase (asynchrony rule). `IdleRestTiming` is a pure static helper in Presentation (EditMode-tested). `MotionConfig.IdleRest` 3..5 (0 = old continuous loop: `RestSpeed` large). No `Update`, no allocation.
 - `Editor/Tools/GhostMeshPostprocessor` flips the body submesh (index 0) of `Ghost.fbx` on import: the FBX body is wound inward, so back-face culling hid it. Remove it when Art re-exports with outward normals.
 - Tube sprite import: PPU 251/0.9 (tube = 0.9 units wide), borders bottom 137 px / top 45 px, so `TubeBaseHeight` = 0.491 and `TubeRimHeight` = 0.161 in `BoardLayoutConfig`. *(v1.6: the 796×2257 `Tube.png` is re-imported with PPU 796/0.9 and borders re-measured; `BaseHeight`/`RimHeight` are recomputed from them. Trim transparent margins first.)* Sprite packer mode = Sprite Atlas V2 (`BoardAtlas.spriteatlasv2`).
 
@@ -459,7 +461,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all existing tests green; new classes get EditMode tests.
 
 #### 8.18.1 Bug fixes
-- `GameFeelConfig.FailGraceSeconds`: `[Min(0f)]` stays; `FailTimer` accepts 0 (elapses on the first tick) instead of throwing.
+- `FlowConfig.FailGraceSeconds`: `[Min(0f)]` stays; `FailTimer` accepts 0 (elapses on the first tick) instead of throwing.
 - Restart after a win replays the won level: the save still gets the next index when the win presentation ends (as before), but the in-memory current level only advances on Next (§8.18.4).
 - `DebugLevelNav` always compiles; in non-development players it deactivates its root in `Awake` (no Missing Script in release).
 - Land haptic reads `HapticsConfig.Land` (`PalLandFeedback`, §8.18.2).
@@ -475,11 +477,11 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
   - `IPalMotionListener` is implemented explicitly (not public methods on the MonoBehaviour). Subscriptions use `DisposableBag` like `HudView`.
 - `BoardFitter` subscribes to `LevelStartedMessage` / `ExtraTubeAddedMessage` / `ScreenChangedMessage` itself; `BoardView` no longer references it. `FitResultTarget(out, out)` → `FitResult ComputeFit()`; the refit callback is cached.
 - `InputView` depends on `ITubeHitTarget { int HitTest(Vector2 boardLocal, float margin) }` (implemented by `BoardView` via the spawner) instead of `BoardView`.
-- **Tube shape Strategy:** `ITubeShape` with `StandardTubeShape` and `GiverArchShape` (stateless singletons): `SlotLocalPosition(slot, metrics)`, `SpawnLocalPosition(slot, metrics)` (giver: behind the arch at `GiverSpawnZ`), `RimTopLocalY(capacity, metrics)`, `BoundsRect(position, capacity, metrics)`, `Body` (`TubeBody.Glass`: body, cap, color label; `TubeBody.Arch`: arch + counter). The lift anchor stays in `TubeView` (rim + `LiftHeight`, same for both shapes). `TubeShapes.For(TubeKind)` picks one (the only kind-to-shape switch in Presentation). The tube cap is `BoardLayout.k_MaxTubes` (20), shared by `BoardSpawner`, `BoardFitter` and `PalLandFeedback`. `TubeView`, `BoardLayout.BoardBounds` (one overload taking shapes), `BoardFitter`, `TubeHitTester` and the editor's frame use it; `ConfigureObstacles` drops its `isGiver` flag.
+- **Tube shape Strategy:** `ITubeShape` with `StandardTubeShape` and `GiverArchShape` (stateless singletons): `SlotLocalPosition(slot, metrics)`, `SpawnLocalPosition(slot, metrics)` (giver: behind the arch at `GiverSpawnZ`), `RimTopLocalY(capacity, metrics)`, `BoundsRect(position, capacity, metrics)`, `Body` (`TubeBody.Glass`: body, cap, color label; `TubeBody.Arch`: arch + counter). The lift anchor stays in `TubeView` (rim + `SelectLift`, same for both shapes). `TubeShapes.For(TubeKind)` picks one (the only kind-to-shape switch in Presentation). The tube cap is `BoardLayout.k_MaxTubes` (20), shared by `BoardSpawner`, `BoardFitter` and `PalLandFeedback`. `TubeView`, `BoardLayout.BoardBounds` (one overload taking shapes), `BoardFitter`, `TubeHitTester` and the editor's frame use it; `ConfigureObstacles` drops its `isGiver` flag.
 - **Pal reveal State pattern:** `IPalLookState { void Enter(PalLook look); void Exit(PalLook look); void FastForward(PalLook look, float multiplier); }` with flyweight singletons `PalHiddenState` (hidden material set), `PalRevealingState` (borrows a `RevealMaterialPool` clone, tweens `_QuestionIntensity` 1→0, on complete → Revealed; on Exit finishes the swap and returns the clone), `PalRevealedState` (normal or dimmed color set). `PalLook` (plain class owned by `PalView`) holds the per-Pal context (renderer, catalog, material sets, color, dimmed flag, wipe tween, clone) and `TransitionTo(state)`. `PalView` keeps a thin facade: `Apply(color, hidden)` → Hidden/Revealed, `PlayRevealWipe(...)` → Revealing (pool empty → Revealed), returning whether the wipe started so `PalMotionDirector.Reveal` picks its duration (a running wipe is finished inside `PalLook` before a new clone is borrowed), `SetDimmed` → Revealed with dimmed (a running wipe completes first). `IsHidden` reads the state. The animator part stays in `PalView.PlayState` (layer names and idle cycle length from config, `PalViewSettings` struct applied once per level instead of the 7-argument `Configure`).
 - `PalMotion`: route math in a pure `TravelRoute` struct (tested); `PalMotionDirector.Play(motion, route, in MotionSpec)` (delay, duration, ease, lead-in + callback); listener passed to `PalMotion` directly (no `Notify*` pass-throughs); each command interrupts a Pal's running motion once (`Interrupt`). Board z encoding is named on `TravelRoute`: `StartsAirborne` (z < 0), `StartsBehind` (z > 0, giver), `ControlsDepth`.
 - Legacy art removed (prefab children/components removed through Unity first): `ColorSymbolVisual`, TubeView `m_BodyBase/m_BodyMiddle/m_Rim` + `SetLocalY`, hover/lift-height path, CoverVisual mesh-cloth/symbol fit path, GiverVisual door/checkmark/`Place`, PalView `m_MeshFilter`/`m_Renderer`/`m_MysteryVisual` and single-material fallback; `PalCatalog` `Mesh`, `MysteryMesh`, `MysteryMaterial`, `ColorTubeMaterial`, `Symbol`, `CoverMaterial` fields. Small dead members (`ActiveCount`, `IsShown`, `HasArch`/`ArchHeight`, `ShelfView : IPoolable`, unused parameters, version tags in comments) go too.
-- Tuning: motion constants and prefab-serialized durations (cover lift, cap drop, label glow) move into config (§8.18.6); magic numbers become named constants. As built: `GameFeelConfig` gains `LandSquashDuration` 0.07, `SleepLeadIn` 0.3, `SinkDuration` 0.25, `StepOutStartScale` 0.6, `IdleCycleSeconds` 0.96, `CoverLiftDuration` 0.4, `CapDropDuration` 0.45, `LabelGlowScale` 1.1, `LabelGlowPulseDuration` 0.5; `BoardLayoutConfig` gains `CoverLiftDistance` 1.2, `GiverStepOutDepth` 0.1, `PalLayer` "Pal", `SelectedPalLayer` "SelectedPal" (asset values = the old hard-coded/prefab values, so the look is unchanged). The old prefab keys stay orphaned in `TubeView.prefab` until it is next saved.
+- Tuning: motion constants and prefab-serialized durations (cover lift, cap drop, label glow) move into config (§8.18.6); magic numbers become named constants. As built: `MotionConfig` gained `LandSquashDuration` 0.07, `SleepLeadIn` 0.3, `SinkDuration` 0.25, `StepOutStartScale` 0.6, `IdleCycleSeconds` 0.96, `CoverLiftDuration` 0.4, `CapDropDuration` 0.45, `LabelGlowScale` 1.1, `LabelGlowPulseDuration` 0.5; `BoardLayoutConfig` gains `CoverLiftDistance` 1.2, `GiverStepOutDepth` 0.1, `PalLayer` "Pal", `SelectedPalLayer` "SelectedPal" (asset values = the old hard-coded/prefab values, so the look is unchanged). The old prefab keys stay orphaned in `TubeView.prefab` until it is next saved.
 
 #### 8.18.3 Logic
 - `BoardReader : IBoardReader` (Session): stable instance holding the current `BoardModel`, masks hidden Pals / covered contents. `GameSession.Board` returns it; `BoardModel` no longer implements `IBoardReader` (removes the forwarding code and the Model→Session namespace cycle).
@@ -493,7 +495,7 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 - Shared helpers: `PalColors` (`k_TableSize`, `IsPlayable(color)`, playable-color loop), one `k_NoTube`, capacity limits as public constants on `LevelValidator` (editor uses them).
 - `SelectionMachine` dead branch removed; `IsSelecting` derived.
 - `ILevelFlow { Next(); Restart(); }` and `ILevelDebugNavigation { Load(int index); }` (registered only in `UNITY_EDITOR || DEVELOPMENT_BUILD`). `ILevelCatalog { int Count; LevelData Get(int); bool AreBoostersUnlocked(int); }`. `InputGate.BlockedChanged` removed.
-- (Wave 5) `TubeModel` takes `TubeData` (no 10-argument constructor); giver data in a `GiverFeed` object only givers carry; `VisibleSlots` dropped (a giver's capacity is its slot count); X/Y and shelves read from `LevelData` by the reader. `TubeData.Contents/GiverQueue` default to empty lists; `SolverResult` a `sealed record`.
+- (Wave 5, done) `TubeModel(id, TubeData, TubeRules)` (no 10-argument constructor); giver data in a `GiverFeed` that only giver tubes carry (`Feed` is null otherwise; `TubeModel.IsClosed` / `GiverRemaining` delegate); `VisibleSlots` dropped (validator guarantees a giver's capacity equals its slot count, so `GiverQueue` and the builder use `Capacity`); tube X/Y, shelves and the extra spot are not on `TubeModel` / `BoardModel`: `BoardReader.Attach(board, level)` reads them from `LevelData`. `TubeData(Kind, Capacity, X, Y)` with init properties; `Contents` / `GiverQueue` default to empty lists (no null checks); `SolverResult` is a `sealed record`.
 
 #### 8.18.4 App: level flow
 - `LevelFlowStateMachine` (Logic/Flow, pure, Wave-template `GameState` style): states Loading, Playing, FailGrace, FailPopup, WinPresenting, WinPopup; `bool TryEnter(LevelFlowState next)` checks a transition table (e.g. WinPresenting → WinPopup only; Playing ↔ FailGrace; any → Loading); `State`, `IsLevelOver`.
@@ -511,13 +513,13 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 - (v1.9, done) `SelectionPanel` only chooses among `TubeInspector`, `PalInspector`, `GiverInspector`, `ShelfInspector`, `ExtraSpotInspector`; `LevelHeaderPanel` holds the level row. `LevelEditorState` exposes properties, not public fields. `ValidationPanel` and `PlayLevelOverride` depend on `IRosterQuery`, not `RosterPanel`. `LevelEditorStyles` + `EditorDraw` hold colors and sizes; `GhostGlyph.Draw(..., mystery)`; playable colors from `PalColors`. Shelf width ratio read from the `BoardLayoutConfig` asset.
 
 #### 8.18.6 Config (wave 5)
-- *(Not done yet; the v1.9 presentation fields above live in `GameFeelConfig` / `BoardLayoutConfig` until this split.)* `GameFeelConfig` splits into `MotionConfig` (lift, travel, stagger, fast-forward, idle speed/rest, reveal wipe, cover lift, cap drop, label glow), `FlowConfig` (fail grace, popup delay, refit duration) and `InputConfig` (touch margin); `RevealPoolSize` moves to `BoardLayoutConfig`'s pool section. The new assets are created through Unity with values copied from `GameFeel.asset` (no data loss), then the old asset is deleted. Each consumer takes only the config it needs.
-- `FloatRange` (min ≤ max enforced in `OnValidate`) for idle speed/rest. `OnValidate` on `PalCatalog` (duplicate colors, missing materials), `AudioConfig` (duplicate `SfxId`), `LevelDefinition` (runs `LevelValidator`, warns). `TubeDefinition` becomes a `[Serializable] sealed class` (same field names, data kept). Tooltips on every tuning field; headers grouped by purpose. Dead fields `ArcHeight` removed.
+- (Done) `GameFeelConfig` split into `MotionConfig` (lift, travel, stagger, fast-forward, landing, completion, reveal, idle speed/rest, cover lift, cap drop, label glow), `FlowConfig` (fail grace, popup delay, refit duration) and `InputConfig` (touch margin). `RevealPoolSize` went to `BoardLayoutConfig` (pooling section: it sizes a pool the spawner builds from the layout config, and the motion director never reads it). The unread `LiftHeight` was dropped. The assets were created through Unity with every value read from the old asset (the old `TravelDuration` 0.42 included) and compared field by field before `GameFeelConfig` and its asset were removed. `RootLifetimeScope` holds the three new references (the missing-field check names them) and each consumer takes only the config it needs.
+- (Done) `FloatRange` (min ≤ max enforced in the owning SO's `OnValidate`) for idle speed/rest. `OnValidate` on `PalCatalog` (duplicate colors, missing materials), `AudioConfig` (duplicate `SfxId`), `LevelDefinition` (runs `LevelValidator`, warns once per asset; editor only, saved assets only, never modifies data). `TubeDefinition` is a `[Serializable] sealed class` (same field names; no level asset changed, and the Config tests still convert, validate and solve every level). Tooltips on every tuning field; headers grouped by purpose. Dead fields `ArcHeight` removed.
 
 #### 8.18.7 Tests
 - New asmdefs: `GhostPalsSort.Tests.Support` (shared fakes: save, audio, haptics, recording sink, level factory) and `GhostPalsSort.App.Tests` (EditMode).
 - New tests: `LevelFlowStateMachine` transitions; `LevelFlowController` with fakes (start from save / override / pin, win commits once, Restart after win replays, pinned win doesn't save, Next from pin → index 0, empty catalog error); `LevelProgressService`; `FailTimerSystem` via `Tick(dt)`; `SfxHapticsReactor` mapping; `MessagePipeGameEventSink`; `ConfiguredHapticsService`; `BoardSettleTracker`; `TravelRoute`; `ITubeShape` geometry; Pal look state transitions (pure part); `BoardReader` masking; `NullGameEventSink`/`MysteryReveal`; `StateHasher`; `BoardModel` clone isolation; seeded random move→undo round trip; solver ordering agrees with lock rules; editor `TubeCapacityRules`, `LevelTally`, `CanvasTransform`, SetKind keeps queue.
-- PlayMode: wait on a board-idle condition instead of fixed seconds; one test taps through `InputView`/`InputGate`; Next-after-win asserts the save. `UnityEditor.TestRunner` / unused references removed from the PlayMode asmdef.
+- PlayMode (done): tests wait on `BoardView.IsIdle` (no running Pal motion, nothing between tubes; times out with a failure) instead of fixed seconds; one test taps through `InputView` with a virtual mouse; Next-after-win asserts the saved level index. `UnityEditor.TestRunner` / unused references removed from the PlayMode asmdef.
 
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
@@ -530,8 +532,8 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 - **Save:** PlayerPrefs `gps.level_index` (int). Nothing else persists.
 - **Runtime flow:** `LevelDefinition (SO)` → `LevelDataConverter` → `LevelData (record)` → `LevelBuilder` → `BoardModel` → events → views.
 - **Shelves (v1.4):** `LevelDefinition` gains `[SerializeField] private List<Vector2> m_Shelves = new();` (new field: existing level assets load it empty; no rename, no migration). `LevelDataConverter` maps it to `ShelfData`; (v1.9: the sample-level writer is gone; level assets are authored in the level editor.)
-- **Giver (v1.6):** no new fields. `m_GiverVisibleSlots` and `m_Capacity` stay; for givers both are 1 after migration.
-- **Serialization:** SO fields `[SerializeField] private`; nested `[Serializable]` structs for tubes and Pal entries (depth < 7). Enums with explicit values, append-only.
+- **Giver (v1.6):** no new fields. `m_GiverVisibleSlots` and `m_Capacity` stay in the assets; for givers both are 1 after migration. The validator keeps them equal; the runtime model uses `Capacity` only.
+- **Serialization:** SO fields `[SerializeField] private`; nested `[Serializable]` types for tubes (`TubeDefinition`, a sealed class since v1.9) and Pal entries (struct; depth < 7). Config assets: `MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig` in `Assets/Data/Config/`. Enums with explicit values, append-only.
 - **Migration:** None needed for v1. If the save key format changes, add a new key and fall back to 0.
 
 ## 11. Scene Architecture
@@ -577,7 +579,7 @@ Canvas_Debug (DebugLevelNav) [dev]
 - **Text:** World TMP counters share one font material; UI TMP shares one.
 
 ### 13.1 Setup Steps (in order)
-Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
+Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 
 1. ✅ **DOTween 1.2.825:** copied with metas from another local project into `Assets/Plugins/Demigiant/DOTween` (includes `Modules/DOTween.Modules.asmdef`), plus `Assets/Resources/DOTweenSettings.asset`. `BootLoader` still calls `DOTween.Init` with the TDD's recycling/capacity values. `UNITASK_DOTWEEN_SUPPORT` is not defined; add it only if UniTask awaiting of tweens is needed.
 2. ✅ **TMP Essentials** imported (`Assets/TextMesh Pro`).
@@ -591,6 +593,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 9. **UIAtlas:** *Create → 2D → Sprite Atlas* → `Assets/Art/Atlases/UIAtlas` → pack folder `Assets/Art/UI`, Max 2048, Tight Packing off for UI (9-slice), Allow Rotation off.
 
 ## 14. Testing Strategy
+- **Suites (EditMode 1081 tests):** Logic.Tests 721, Presentation.Tests 133, Config.Tests 73, App.Tests 77, Editor.Tests 77; PlayMode.Tests 12. Shared fakes and `LevelDataFactory` live in `GhostPalsSort.Tests.Support`.
 - **EditMode Logic (bulk):** `LevelDataFactory` builds levels from compact strings (e.g. `"T4:RRGB|T4:GGBR|T4:|R2:"`, `?` prefix = mystery, `G<slots>:queue=<pals>` giver, `C(r)` covered, `@r` bound color). One behavior per test, Arrange-Act-Assert.
   - Tube rules: each Access/Lock/Supply implementation in isolation; one composer test per table row in §8.2.
   - Rules: top group, valid target matrix, partial placement counts, the top Pals move.
@@ -606,9 +609,9 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
   - Events: `RecordingEventSink` asserts causal order.
 - **EditMode Config:** every `LevelDefinition` in `LevelSequence` converts, validates and is solvable (solver budget per level), which makes level QA a test.
 - **EditMode Presentation:** `BoardLayout` fit math; mirror bookkeeping helper. v1.4: `ShelfBounds` size/anchor, `BoardBounds` with shelves (a shelf outside the tubes widens the bounds; no shelves = old result). *(v1.9: `BoardBounds` tests go through the shapes overload; new `TubeShapeTests` (slot/spawn/rim/bounds per shape, `TubeShapes.For`), `BoardSettleTrackerTests`, `TravelRouteTests` (straight and over-rims table), `PalLookTests` (Hidden/Revealing/Revealed transitions, pool empty, dimmed, clear mid-wipe, with a recording fake state), `PalLandFeedbackTests` (throttle per tube, configured haptic).)*
-- **EditMode Logic/Config (v1.4):** `LevelData` default `Shelves` is empty; `LevelBuilder` → `IBoardReader` exposes shelves in order; `BoardModel.Clone` keeps them; `LevelDataConverter` maps `m_Shelves`; a level asset without the field converts with zero shelves; validator and solver results don't change when shelves are added.
+- **EditMode Logic/Config (v1.4):** `LevelData` default `Shelves` is empty; `LevelBuilder` → `IBoardReader` exposes shelves in order; `BoardReader` reads them from the attached `LevelData`; `LevelDataConverter` maps `m_Shelves`; a level asset without the field converts with zero shelves; validator and solver results don't change when shelves are added.
 - **v1.6:** `LevelValidator` rejects giver slots ≠ 1 and capacity ≠ 1; a 1-slot giver gives "take one, next steps out, close when empty" (existing `GiverQueue` tests with slots 1); `LevelGiverMigration` order (visible top first, then queue) as a pure helper test; `BoardLayout.GiverBounds` size/anchor and `BoardBounds` with a giver; every level in `LevelSequence` still validates and solves after migration; `RevealMaterialPool` hands out up to `RevealPoolSize`, then reports empty, and takes clones back.
-- **PlayMode smoke:** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert `LevelWonMessage` + popup visible; rapid-tap test (all solution taps in one frame), then assert the final view mirror matches the model after the tweens finish.
+- **PlayMode smoke (12 tests):** load Boot → Game, take level 1's solver solution, feed taps through `IGameSession`, assert the Level Complete popup; Next after a win asserts the saved level index (1); a stuck level shows the No Moves popup and Restart hides it; rapid-tap and undo-spam tests wait on `BoardView.IsIdle` (a condition with a timeout, not fixed seconds), then assert the view mirror matches the model; one test taps two tubes through `InputView` with a virtual mouse (`InputSystem` background behavior set to ignore focus for the test) and asserts the model moved a group.
 - **Mocking:** hand-written fakes for `IGameEventSink`, `ISaveService`, `IAudioService`, `IHapticsService`. No mocking framework. *(v1.9)* Shared fakes live in `GhostPalsSort.Tests.Support`; App tests drive systems through a hand-written synchronous `MessageChannel<T>` (publisher + subscriber) instead of a MessagePipe container, and test the fail timer through `Tick(float)`.
 - **Running PlayMode tests:** the editor's play-mode start scene is Boot (`PlayModeStartSceneSetter`), which would replace the test runner's init scene. Run PlayMode tests via *GhostPalsSort → Run PlayMode Tests* (`Assets/Tests/Tooling/Editor/TestResultsFileWriter.cs`): it clears the start scene for the run, restores it afterwards and writes a summary to `Temp/test-results.txt`.
 - **Selection outline:** URP Render Objects feature "SelectedOutline" on `URP_Renderer` draws the `SelectedPal` layer with `Outline.mat` (`GhostPalsSort/Outline`, inverted hull). Selection sparkle: `SelectionFxView` + one scene ParticleSystem.
@@ -643,7 +646,7 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 |---|---|---|
 | `PalColor`, `TubeKind` | Logic | Append-only enums |
 | `Pal` | Logic | PalId, color, hidden flag (struct) |
-| `TubeModel` | Logic | Tube state, stack, giver queue |
+| `TubeModel`, `GiverFeed` | Logic | Tube state and stack; a giver's queue, head and closed flag |
 | `BoardModel` | Logic | All tubes + counters |
 | `LevelData`, `TubeData`, `PalData`, `ShelfData` | Logic | Immutable level records (`ShelfData` v1.4) |
 | `LevelBuilder` | Logic | LevelData → BoardModel |
@@ -671,11 +674,12 @@ Agents do these through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `IInputGate` / `InputGate` | Logic | Block flags (popup, refit, win) |
 | `ILevelFlow` | Logic | Next/Restart for popups *(v1.9: `Load` moved to `ILevelDebugNavigation`)* |
 | `ISaveService`, `IAudioService`, `IHapticsService`, `SfxId` | Logic | Service contracts |
-| `Solver`, `SolverResult` | Logic | Solvability search |
+| `Solver`, `SolverResult` (record) | Logic | Solvability search |
 | `LevelValidator`, `ValidationReport` | Logic | Static checks |
 | `*Message` structs | Logic | MessagePipe payloads |
-| `LevelDefinition`, `LevelSequence` | Config | Level SOs |
-| `GameFeelConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig` | Config | Tuning SOs |
+| `LevelDefinition`, `TubeDefinition`, `PalEntry`, `LevelSequence` | Config | Level SOs; `TubeDefinition` is a serializable class |
+| `MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig` | Config | Tuning SOs (`OnValidate` warnings on catalog, audio, levels) |
+| `FloatRange` | Config | Serializable min..max pair |
 | `LevelDataConverter` | Config | SO → LevelData |
 | `RootLifetimeScope`, `GameLifetimeScope` | App | DI roots |
 | `BootLoader` | App | Loads Game scene (v1.9: DOTween init moved out) |
