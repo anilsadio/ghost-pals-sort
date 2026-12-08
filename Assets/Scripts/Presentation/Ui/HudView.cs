@@ -2,6 +2,7 @@ using System;
 using DG.Tweening;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Session;
+using GhostPalsSort.Presentation.Ui.Popups;
 using MessagePipe;
 using TMPro;
 using UnityEngine;
@@ -12,32 +13,43 @@ namespace GhostPalsSort.Presentation.Ui
 {
     public sealed class HudView : MonoBehaviour
     {
-        [SerializeField] private TMP_Text m_LevelLabel;
+        private const int k_MaxShownCount = 99;
+
+        [SerializeField] private LevelBadgeView m_LevelBadge;
         [SerializeField] private Button m_RestartButton;
         [SerializeField] private Button m_UndoButton;
+        [SerializeField] private TMP_Text m_UndoCountLabel;
         [SerializeField] private Button m_ExtraButton;
+        [SerializeField] private TMP_Text m_ExtraCountLabel;
+        [SerializeField] private Button m_SettingsButton;
         [SerializeField, Min(0f)] private float m_PunchStrength = 0.15f;
         [SerializeField, Min(0f)] private float m_PunchDuration = 0.2f;
 
         private IGameSession m_Session;
         private ILevelFlow m_LevelFlow;
+        private IPopupService m_Popups;
         private IDisposable m_Subscriptions;
         private Transform m_RestartTransform;
         private Transform m_UndoTransform;
         private Transform m_ExtraTransform;
+        private Transform m_SettingsTransform;
 
         [Inject]
         public void Construct(
             IGameSession session,
             ILevelFlow levelFlow,
+            IPopupService popups,
             ISubscriber<LevelStartedMessage> levelStarted,
+            ISubscriber<LevelWonMessage> levelWon,
             ISubscriber<BoosterStateChangedMessage> boosterState)
         {
             m_Session = session;
             m_LevelFlow = levelFlow;
+            m_Popups = popups;
 
             var bag = DisposableBag.CreateBuilder();
             levelStarted.Subscribe(OnLevelStarted).AddTo(bag);
+            levelWon.Subscribe(OnLevelWon).AddTo(bag);
             boosterState.Subscribe(OnBoosterStateChanged).AddTo(bag);
             m_Subscriptions = bag.Build();
         }
@@ -47,6 +59,7 @@ namespace GhostPalsSort.Presentation.Ui
             m_RestartTransform = m_RestartButton.transform;
             m_UndoTransform = m_UndoButton.transform;
             m_ExtraTransform = m_ExtraButton.transform;
+            m_SettingsTransform = m_SettingsButton.transform;
         }
 
         private void OnEnable()
@@ -54,6 +67,7 @@ namespace GhostPalsSort.Presentation.Ui
             m_RestartButton.onClick.AddListener(OnRestartClicked);
             m_UndoButton.onClick.AddListener(OnUndoClicked);
             m_ExtraButton.onClick.AddListener(OnExtraClicked);
+            m_SettingsButton.onClick.AddListener(OnSettingsClicked);
         }
 
         private void OnDisable()
@@ -61,6 +75,7 @@ namespace GhostPalsSort.Presentation.Ui
             m_RestartButton.onClick.RemoveListener(OnRestartClicked);
             m_UndoButton.onClick.RemoveListener(OnUndoClicked);
             m_ExtraButton.onClick.RemoveListener(OnExtraClicked);
+            m_SettingsButton.onClick.RemoveListener(OnSettingsClicked);
         }
 
         private void OnDestroy()
@@ -69,11 +84,19 @@ namespace GhostPalsSort.Presentation.Ui
             DOTween.Kill(m_RestartTransform);
             DOTween.Kill(m_UndoTransform);
             DOTween.Kill(m_ExtraTransform);
+            DOTween.Kill(m_SettingsTransform);
         }
 
         private void OnLevelStarted(LevelStartedMessage message)
         {
-            m_LevelLabel.SetText("Level {0}", message.LevelIndex + 1);
+            m_LevelBadge.Show(message.LevelIndex, message.Difficulty);
+            m_SettingsButton.interactable = true;
+        }
+
+        // Settings stays shut from the win until the next level so it cannot cover the win presentation or popup.
+        private void OnLevelWon(LevelWonMessage message)
+        {
+            m_SettingsButton.interactable = false;
         }
 
         private void OnBoosterStateChanged(BoosterStateChangedMessage message)
@@ -82,6 +105,27 @@ namespace GhostPalsSort.Presentation.Ui
             m_ExtraButton.gameObject.SetActive(message.Unlocked);
             m_UndoButton.interactable = message.CanUndo;
             m_ExtraButton.interactable = message.CanExtraTube;
+            ShowCount(m_UndoCountLabel, message.UndoCount, message.CanUndo);
+            ShowCount(m_ExtraCountLabel, message.ExtraTubesLeft, message.CanExtraTube);
+        }
+
+        // The count sits on the badge circle baked into the active sprite; the passive sprite has no circle.
+        private static void ShowCount(TMP_Text label, int count, bool visible)
+        {
+            label.gameObject.SetActive(visible);
+            if (!visible)
+            {
+                return;
+            }
+
+            if (count > k_MaxShownCount)
+            {
+                label.SetText("99+");
+            }
+            else
+            {
+                label.SetText("{0}", count);
+            }
         }
 
         private void OnRestartClicked()
@@ -100,6 +144,12 @@ namespace GhostPalsSort.Presentation.Ui
         {
             Punch(m_ExtraTransform);
             m_Session.UseExtraTube();
+        }
+
+        private void OnSettingsClicked()
+        {
+            Punch(m_SettingsTransform);
+            m_Popups.Show<SettingsPopup>();
         }
 
         private void Punch(Transform target)

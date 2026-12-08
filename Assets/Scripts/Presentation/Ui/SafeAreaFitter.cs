@@ -1,4 +1,9 @@
+using System;
+using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Presentation.Layout;
+using MessagePipe;
 using UnityEngine;
+using VContainer;
 
 namespace GhostPalsSort.Presentation.Ui
 {
@@ -6,8 +11,14 @@ namespace GhostPalsSort.Presentation.Ui
     public sealed class SafeAreaFitter : MonoBehaviour
     {
         private RectTransform m_Rect;
-        private Rect m_AppliedSafeArea;
-        private Vector2Int m_AppliedResolution;
+        private Canvas m_Canvas;
+        private IDisposable m_Subscription;
+
+        [Inject]
+        public void Construct(ISubscriber<ScreenChangedMessage> screenChanged)
+        {
+            m_Subscription = screenChanged.Subscribe(OnScreenChanged);
+        }
 
         private void Awake()
         {
@@ -19,36 +30,66 @@ namespace GhostPalsSort.Presentation.Ui
             Apply();
         }
 
-        private void Update()
+        private void OnDestroy()
         {
-            if (Screen.safeArea != m_AppliedSafeArea
-                || Screen.width != m_AppliedResolution.x
-                || Screen.height != m_AppliedResolution.y)
-            {
-                Apply();
-            }
+            m_Subscription?.Dispose();
         }
 
-        private void Apply()
+        private void OnScreenChanged(ScreenChangedMessage message)
         {
-            m_AppliedSafeArea = Screen.safeArea;
-            m_AppliedResolution = new Vector2Int(Screen.width, Screen.height);
-            if (m_AppliedResolution.x <= 0 || m_AppliedResolution.y <= 0)
+            // A fitter that was never active (e.g. the disabled debug canvas) gets no OnDestroy when its scene unloads,
+            // so it drops its own subscription the first time a message reaches the destroyed object.
+            if (this == null)
+            {
+                m_Subscription?.Dispose();
+                m_Subscription = null;
+                return;
+            }
+
+            // An inactive fitter may never have run Awake; OnEnable re-applies.
+            if (!isActiveAndEnabled)
             {
                 return;
             }
 
-            Vector2 min = m_AppliedSafeArea.position;
-            Vector2 max = min + m_AppliedSafeArea.size;
-            min.x /= m_AppliedResolution.x;
-            min.y /= m_AppliedResolution.y;
-            max.x /= m_AppliedResolution.x;
-            max.y /= m_AppliedResolution.y;
+            Apply();
+        }
 
-            m_Rect.anchorMin = min;
-            m_Rect.anchorMax = max;
+        private void Apply()
+        {
+            Vector2 pixelSize = PixelSize();
+            if (pixelSize.x <= 0f || pixelSize.y <= 0f)
+            {
+                return;
+            }
+
+            Rect safe = SafeAreaMath.Normalize(Screen.safeArea, pixelSize);
+            m_Rect.anchorMin = safe.min;
+            m_Rect.anchorMax = safe.max;
             m_Rect.offsetMin = Vector2.zero;
             m_Rect.offsetMax = Vector2.zero;
+        }
+
+        // The root canvas renders to the same target the safe area is measured in; Screen is the fallback before the
+        // canvas has a size.
+        private Vector2 PixelSize()
+        {
+            if (m_Canvas == null)
+            {
+                Canvas canvas = GetComponentInParent<Canvas>(true);
+                m_Canvas = canvas == null ? null : canvas.rootCanvas;
+            }
+
+            if (m_Canvas != null)
+            {
+                Rect pixelRect = m_Canvas.pixelRect;
+                if (pixelRect.width > 0f && pixelRect.height > 0f)
+                {
+                    return pixelRect.size;
+                }
+            }
+
+            return new Vector2(Screen.width, Screen.height);
         }
     }
 }

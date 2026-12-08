@@ -5,6 +5,9 @@
         "GhostPalsSort.Logic",
         "GhostPalsSort.Config",
         "GhostPalsSort.Presentation",
+        "GhostPalsSort.Tests.Support",
+        "GhostPalsSort.Tests.Fixtures",
+        "VContainer",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

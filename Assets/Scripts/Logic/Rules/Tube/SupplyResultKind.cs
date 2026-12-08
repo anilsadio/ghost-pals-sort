@@ -1,6 +1,6 @@
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public enum SupplyResultKind
+    internal enum SupplyResultKind
     {
         None = 0,
         Refilled = 1,

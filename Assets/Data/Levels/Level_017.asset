@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelDefinition
   m_Id: level_017
   m_TargetCapacity: 5
+  m_Difficulty: 2
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: -3, y: 3.5750003}
+    m_Position: {x: -3.125, y: 4.45}
     m_BoundColor: 3
     m_CoverColor: 0
     m_Contents:
@@ -35,7 +36,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: -1.5, y: 3.5750003}
+    m_Position: {x: -1.875, y: 4.45}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -53,7 +54,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: 0, y: 3.5750003}
+    m_Position: {x: -0.625, y: 4.45}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -71,7 +72,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: 1.5, y: 3.5750003}
+    m_Position: {x: 0.625, y: 4.45}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -87,7 +88,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: 3, y: 3.5750003}
+    m_Position: {x: 1.875, y: 4.45}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -103,7 +104,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: -2.25, y: -1.375}
+    m_Position: {x: 3.125, y: 4.45}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
@@ -117,7 +118,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: -0.75, y: -1.375}
+    m_Position: {x: -3.125, y: 0}
     m_BoundColor: 0
     m_CoverColor: 4
     m_Contents:
@@ -135,7 +136,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: 0.75, y: -1.375}
+    m_Position: {x: -1.875, y: 0}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -143,7 +144,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 5
-    m_Position: {x: 2.25, y: -1.375}
+    m_Position: {x: -0.625, y: 0}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -151,26 +152,27 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 1
     m_Capacity: 3
-    m_Position: {x: -1.5, y: -6.3250003}
+    m_Position: {x: 0.625, y: 0}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 2
-    m_Capacity: 2
-    m_Position: {x: 0, y: -6.3250003}
+    m_Capacity: 1
+    m_Position: {x: 1.875, y: 0}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
-    m_GiverVisibleSlots: 2
+    m_GiverVisibleSlots: 1
     m_GiverQueue:
-    - m_Color: 6
-      m_IsMystery: 0
     - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 6
       m_IsMystery: 0
     - m_Color: 1
       m_IsMystery: 0
     - m_Color: 8
       m_IsMystery: 0
-  m_ExtraTubeSpot: {x: 1.5, y: -6.3250003}
+  m_ExtraTubeSpot: {x: 3.125, y: 0}
+  m_Shelves: []

@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public sealed class StaticStack : ISupplyRule
+    internal sealed class StaticStack : ISupplyRule
     {
         public static readonly StaticStack Instance = new StaticStack();
 
@@ -20,9 +20,14 @@ namespace GhostPalsSort.Logic.Rules.Tube
             return true;
         }
 
+        public bool ReactsToEmptying(TubeModel tube)
+        {
+            return false;
+        }
+
         public SupplyResult OnTopTaken(TubeModel tube)
         {
-            return SupplyResult.NoChange;
+            return SupplyResult.None;
         }
     }
 }

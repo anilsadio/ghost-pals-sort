@@ -8,38 +8,42 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Pal
 {
+    // Turns board commands into Pal sequences and owns the running ones (for fast-forward and kill-all).
+    // Every command first interrupts the Pal's current motion, which reports anything it still owed the board.
     public sealed class PalMotionDirector
     {
-        private const float k_SquashDuration = 0.07f;
-        private const float k_SleepLeadIn = 0.3f;
-        private const float k_SinkDuration = 0.25f;
+        // A squashed Pal bulges sideways by half its vertical squash.
+        private const float k_SquashSpread = 0.5f;
 
-        private readonly GameFeelConfig m_Feel;
+        private readonly MotionConfig m_Motion;
         private readonly IPalMotionListener m_Listener;
+        private readonly RevealMaterialPool m_RevealPool;
         private readonly List<PalMotion> m_Active;
 
-        public PalMotionDirector(GameFeelConfig feel, PalCatalog catalog, IPalMotionListener listener, int capacity)
+        public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, RevealMaterialPool revealPool, int capacity)
         {
-            m_Feel = feel ?? throw new ArgumentNullException(nameof(feel));
-            Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            m_Motion = motion ?? throw new ArgumentNullException(nameof(motion));
             m_Listener = listener ?? throw new ArgumentNullException(nameof(listener));
+            m_RevealPool = revealPool ?? throw new ArgumentNullException(nameof(revealPool));
             m_Active = new List<PalMotion>(capacity);
         }
 
-        public PalCatalog Catalog { get; }
-
-        public int ActiveCount => m_Active.Count;
+        // No Pal motion is running.
+        public bool IsIdle => m_Active.Count == 0;
 
         public void FastForwardAll()
         {
-            float multiplier = m_Feel.FastForwardMultiplier;
+            float multiplier = m_Motion.FastForwardMultiplier;
             for (int motionIndex = 0; motionIndex < m_Active.Count; motionIndex++)
             {
-                Sequence sequence = m_Active[motionIndex].Sequence;
+                PalMotion motion = m_Active[motionIndex];
+                Sequence sequence = motion.Sequence;
                 if (sequence != null)
                 {
                     sequence.timeScale = multiplier;
                 }
+
+                motion.View.FastForwardWipe(multiplier);
             }
         }
 
@@ -59,16 +63,12 @@ namespace GhostPalsSort.Presentation.Pal
             for (int orderIndex = 0; orderIndex < liftCount; orderIndex++)
             {
                 int slot = pals.Count - 1 - orderIndex;
-                PalView pal = pals[slot];
-                pal.SetAirborne(false);
-                PalMotion motion = GetMotion(pal);
-                Sequence sequence = Begin(
+                PalMotion motion = Interrupt(pals[slot]);
+                motion.View.SetAirborne(false);
+                Sequence sequence = Play(
                     motion,
-                    orderIndex * m_Feel.StaggerDelay,
-                    tube.GetLiftLocalPosition(slot, m_Feel.SelectLift),
-                    0f,
-                    m_Feel.LiftDuration,
-                    Ease.OutQuad);
+                    TravelRoute.Straight(motion.View.transform.localPosition, tube.GetLiftLocalPosition(slot, m_Motion.SelectLift)),
+                    new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.LiftDuration, Ease.OutQuad));
                 sequence.AppendCallback(motion.LiftArrivedCallback);
             }
         }
@@ -79,47 +79,51 @@ namespace GhostPalsSort.Presentation.Pal
             for (int orderIndex = 0; orderIndex < returnCount; orderIndex++)
             {
                 int slot = pals.Count - 1 - orderIndex;
-                pals[slot].SetAirborne(false);
-                PalMotion motion = GetMotion(pals[slot]);
-                Sequence sequence = Begin(
+                PalMotion motion = Interrupt(pals[slot]);
+                motion.View.SetAirborne(false);
+                Sequence sequence = Play(
                     motion,
-                    orderIndex * m_Feel.StaggerDelay,
-                    tube.GetSlotLocalPosition(slot),
-                    0f,
-                    m_Feel.ReturnDuration,
-                    Ease.InQuad);
-                motion.SourceTube = tube.TubeId;
-                motion.TargetTube = tube.TubeId;
+                    TravelRoute.Straight(motion.View.transform.localPosition, tube.GetSlotLocalPosition(slot)),
+                    new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.ReturnDuration, Ease.InQuad));
                 AppendLanding(sequence, motion);
-                motion.ExpectSettled();
+                motion.ExpectSettled(tube.TubeId, tube.TubeId);
             }
         }
 
-        // Up out of the source, across above both rims, then straight down into the target (v1.2).
+        // A giver Pal grows from behind the arch to its slot.
+        public void StepOut(PalView pal, TubeView tube, int slot, int orderIndex)
+        {
+            PalMotion motion = Interrupt(pal);
+            Vector3 baseScale = pal.BaseScale;
+            pal.transform.localScale = baseScale * m_Motion.StepOutStartScale;
+            Sequence sequence = Play(
+                motion,
+                TravelRoute.Straight(pal.transform.localPosition, tube.GetSlotLocalPosition(slot)),
+                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.OutQuad));
+            sequence.Join(pal.transform.DOScale(baseScale, m_Motion.TravelDuration).SetEase(Ease.OutQuad));
+            AppendLanding(sequence, motion);
+            motion.ExpectSettled(tube.TubeId, tube.TubeId);
+        }
+
+        // Up out of the source, across above both rims, then straight down into the target.
         public void Travel(PalView pal, TubeView source, TubeView target, int slot, int orderIndex)
         {
-            PalMotion motion = GetMotion(pal);
-            motion.Cancel();
+            PalMotion motion = Interrupt(pal);
             pal.transform.SetParent(target.PalAnchor, true);
             Vector3 sourceRimWorld = source.PalAnchor.TransformPoint(new Vector3(0f, source.RimTopLocalY, 0f));
             float exitRim = target.PalAnchor.InverseTransformPoint(sourceRimWorld).y;
             float enterRim = target.RimTopLocalY;
             Vector3 start = pal.transform.localPosition;
-            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Feel.TravelClearance);
-            Sequence sequence = Begin(
+            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Motion.TravelClearance);
+            Sequence sequence = Play(
                 motion,
-                orderIndex * m_Feel.StaggerDelay,
-                target.GetSlotLocalPosition(slot),
-                0f,
-                m_Feel.TravelDuration,
-                Ease.InOutSine);
-            motion.SetRoute(cruise, exitRim, enterRim);
-            motion.SourceTube = source.TubeId;
-            motion.TargetTube = target.TubeId;
+                TravelRoute.OverRims(start, target.GetSlotLocalPosition(slot), cruise, exitRim, enterRim),
+                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.InOutSine));
             AppendLanding(sequence, motion);
-            motion.ExpectSettled();
+            motion.ExpectSettled(source.TubeId, target.TubeId);
         }
 
+        // Each Pal plays Sleep, sinks and dims; the last one reports the tube completed.
         public void Complete(IReadOnlyList<PalView> pals, int tubeId)
         {
             int count = pals.Count;
@@ -129,45 +133,43 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
+            var sunk = new Vector3(0f, -m_Motion.LockedSinkDepth, 0f);
             for (int orderIndex = 0; orderIndex < count; orderIndex++)
             {
-                pals[orderIndex].SetAirborne(false);
-                PalMotion motion = GetMotion(pals[orderIndex]);
-                Vector3 sunk = new Vector3(0f, -m_Feel.LockedSinkDepth, 0f);
-                Sequence sequence = Begin(
+                PalMotion motion = Interrupt(pals[orderIndex]);
+                motion.View.SetAirborne(false);
+                Vector3 start = motion.View.transform.localPosition;
+                Sequence sequence = Play(
                     motion,
-                    orderIndex * m_Feel.CompletionStagger,
-                    motion.View.transform.localPosition + sunk,
-                    0f,
-                    k_SinkDuration,
-                    Ease.OutQuad,
-                    k_SleepLeadIn,
-                    motion.SleepStartCallback);
+                    TravelRoute.Straight(start, start + sunk),
+                    new MotionSpec(orderIndex * m_Motion.CompletionStagger, m_Motion.SinkDuration, Ease.OutQuad,
+                        m_Motion.SleepLeadIn, motion.SleepStartCallback));
                 sequence.AppendCallback(motion.SleepDoneCallback);
-                motion.TargetTube = tubeId;
                 if (orderIndex == count - 1)
                 {
-                    motion.ExpectCompleted();
+                    motion.ExpectCompleted(tubeId);
                 }
             }
         }
 
+        // A moving Pal only changes color; a resting one plays Reveal with the question-mark wipe.
         public void Reveal(PalView pal, PalColor color)
         {
             PalMotion motion = GetMotion(pal);
             if (motion.Sequence != null)
             {
-                pal.Apply(color, false, Catalog);
+                pal.Apply(color, false);
                 return;
             }
 
             Vector3 position = pal.transform.localPosition;
             Sequence sequence = DOTween.Sequence();
-            motion.Begin(sequence, position, position, 0f);
-            pal.Apply(color, false, Catalog);
-            pal.PlayState(PalVisualState.Reveal);
+            motion.Begin(sequence, TravelRoute.Straight(position, position));
             m_Active.Add(motion);
-            sequence.AppendInterval(m_Feel.RevealDuration);
+            bool wiping = pal.PlayRevealWipe(color, m_Motion.RevealWipeDuration, m_RevealPool);
+            float duration = wiping ?Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
+            pal.PlayState(PalVisualState.Reveal);
+            sequence.AppendInterval(duration);
             sequence.AppendCallback(motion.RevealDoneCallback);
         }
 
@@ -184,71 +186,56 @@ namespace GhostPalsSort.Presentation.Pal
             m_Active.RemoveAt(last);
         }
 
-        internal void NotifyLanded(int tubeId)
-        {
-            m_Listener.OnPalLanded(tubeId);
-        }
-
-        internal void NotifySettled(int sourceTube, int targetTube)
-        {
-            m_Listener.OnPalSettled(sourceTube, targetTube);
-        }
-
-        internal void NotifyCompleted(int tubeId)
-        {
-            m_Listener.OnTubeCompleted(tubeId);
-        }
-
         private PalMotion GetMotion(PalView pal)
         {
             if (pal.Motion == null)
             {
-                pal.Motion = new PalMotion(pal, this);
+                pal.Motion = new PalMotion(pal, this, m_Listener);
             }
 
             return pal.Motion;
         }
 
-        private Sequence Begin(
-            PalMotion motion,
-            float delay,
-            Vector3 end,
-            float arc,
-            float duration,
-            Ease ease,
-            float leadIn = 0f,
-            TweenCallback leadInCallback = null)
+        private PalMotion Interrupt(PalView pal)
         {
+            PalMotion motion = GetMotion(pal);
             motion.Cancel();
+            return motion;
+        }
+
+        private Sequence Play(PalMotion motion, TravelRoute route, in MotionSpec spec)
+        {
             Sequence sequence = DOTween.Sequence();
-            motion.Begin(sequence, motion.View.transform.localPosition, end, arc);
+            motion.Begin(sequence, route);
             m_Active.Add(motion);
-            if (delay > 0f)
+            if (spec.Delay > 0f)
             {
-                sequence.AppendInterval(delay);
+                sequence.AppendInterval(spec.Delay);
             }
 
-            if (leadInCallback != null)
+            if (spec.LeadInCallback != null)
             {
-                sequence.AppendCallback(leadInCallback);
-                sequence.AppendInterval(leadIn);
+                sequence.AppendCallback(spec.LeadInCallback);
+                sequence.AppendInterval(spec.LeadIn);
             }
 
-            sequence.Append(DOTween.To(motion.ProgressGetter, motion.ProgressSetter, 1f, duration).SetEase(ease));
+            sequence.Append(DOTween.To(motion.ProgressGetter, motion.ProgressSetter, 1f, spec.Duration).SetEase(spec.Ease));
             return sequence;
         }
 
         private void AppendLanding(Sequence sequence, PalMotion motion)
         {
             sequence.AppendCallback(motion.LandedCallback);
-            float squash = m_Feel.LandSquash;
+            float squash = m_Motion.LandSquash;
             if (squash > 0f)
             {
                 Transform target = motion.View.transform;
                 Vector3 baseScale = motion.View.BaseScale;
-                var squashed = new Vector3(baseScale.x * (1f + squash * 0.5f), baseScale.y * (1f - squash), baseScale.z * (1f + squash * 0.5f));
-                sequence.Append(target.DOScale(squashed, k_SquashDuration).SetEase(Ease.OutQuad));
-                sequence.Append(target.DOScale(baseScale, k_SquashDuration).SetEase(Ease.InQuad));
+                float spread = 1f + squash * k_SquashSpread;
+                var squashed = new Vector3(baseScale.x * spread, baseScale.y * (1f - squash), baseScale.z * spread);
+                float half = m_Motion.LandSquashDuration;
+                sequence.Append(target.DOScale(squashed, half).SetEase(Ease.OutQuad));
+                sequence.Append(target.DOScale(baseScale, half).SetEase(Ease.InQuad));
             }
 
             sequence.AppendCallback(motion.SettledCallback);

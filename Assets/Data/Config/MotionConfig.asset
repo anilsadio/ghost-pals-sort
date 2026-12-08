@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 192623e66b4fb427aa26aaecbc981c37, type: 3}
+  m_Name: MotionConfig
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.MotionConfig
+  m_SelectLift: 0.3
+  m_TravelClearance: 0.25
+  m_LiftDuration: 0.15
+  m_TravelDuration: 0.42
+  m_ReturnDuration: 0.18
+  m_StaggerDelay: 0.05
+  m_FastForwardMultiplier: 3
+  m_LandSquash: 0.15
+  m_LandSquashDuration: 0.07
+  m_StepOutStartScale: 0.6
+  m_CompletionStagger: 0.08
+  m_LockedSinkDepth: 0.15
+  m_SinkDuration: 0.25
+  m_SleepLeadIn: 0.3
+  m_RevealDuration: 0.3
+  m_RevealWipeDuration: 0.45
+  m_IdleSpeed:
+    Min: 0.85
+    Max: 1.15
+  m_IdleRest:
+    Min: 3
+    Max: 5
+  m_IdleCycleSeconds: 0.96
+  m_CoverLiftDuration: 0.4
+  m_CapDropDuration: 0.45
+  m_LabelGlowScale: 1.1
+  m_LabelGlowPulseDuration: 0.5

@@ -6,13 +6,12 @@ namespace GhostPalsSort.Logic.Validation
 {
     public static class LevelValidator
     {
-        private const int k_MinTargetCapacity = 4;
-        private const int k_MaxTargetCapacity = 10;
-        private const int k_MinReserveCapacity = 1;
-        private const int k_MaxReserveCapacity = 3;
+        public const int k_MinTargetCapacity = 4;
+        public const int k_MaxTargetCapacity = 10;
+        public const int k_MinReserveCapacity = 1;
+        public const int k_MaxReserveCapacity = 3;
         private const int k_MinGiverSlots = 1;
-        private const int k_MaxGiverSlots = 4;
-        private const int k_ColorSlots = 256;
+        private const int k_MaxGiverSlots = 1;
 
         public static ValidationReport Validate(LevelData level)
         {
@@ -22,7 +21,7 @@ namespace GhostPalsSort.Logic.Validation
             }
 
             var report = new ValidationReport();
-            var colorTotals = new int[k_ColorSlots];
+            var colorTotals = new int[PalColors.k_TableSize];
             int targetCount = 0;
 
             for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
@@ -41,7 +40,7 @@ namespace GhostPalsSort.Logic.Validation
             CheckBoundAndCover(report, level, colorTotals);
             if (float.IsNaN(level.ExtraTubeSpotX) || float.IsNaN(level.ExtraTubeSpotY))
             {
-                report.Add(ValidationIssueKind.ExtraTubeSpotMissing, -1, "Extra tube spot is not set");
+                report.Add(ValidationIssueKind.ExtraTubeSpotMissing, TubeIds.k_NoTube, "Extra tube spot is not set");
             }
 
             return report;
@@ -57,7 +56,7 @@ namespace GhostPalsSort.Logic.Validation
             for (int index = 0; index < pals.Count; index++)
             {
                 PalColor color = pals[index].Color;
-                if (color == PalColor.None || color == PalColor.Hidden)
+                if (!PalColors.IsPlayable(color))
                 {
                     report.Add(ValidationIssueKind.InvalidPalColor, tubeIndex, $"Tube {tubeIndex} has a Pal with color {color}");
                     continue;
@@ -110,20 +109,21 @@ namespace GhostPalsSort.Logic.Validation
         {
             if (tube.GiverVisibleSlots < k_MinGiverSlots || tube.GiverVisibleSlots > k_MaxGiverSlots)
             {
-                report.Add(ValidationIssueKind.GiverSlotsOutOfRange, tubeIndex, $"Giver tube {tubeIndex} has {tube.GiverVisibleSlots} visible slots, expected {k_MinGiverSlots}-{k_MaxGiverSlots}");
+                report.Add(ValidationIssueKind.GiverSlotsOutOfRange, tubeIndex, $"Giver tube {tubeIndex} has {tube.GiverVisibleSlots} visible slots, expected exactly {k_MaxGiverSlots} (a giver is one slot)");
             }
 
             if (tube.Capacity != tube.GiverVisibleSlots)
             {
-                report.Add(ValidationIssueKind.GiverCapacityMismatch, tubeIndex, $"Giver tube {tubeIndex} capacity {tube.Capacity} differs from visible slots {tube.GiverVisibleSlots}");
+                report.Add(ValidationIssueKind.GiverCapacityMismatch, tubeIndex, $"Giver tube {tubeIndex} capacity {tube.Capacity} differs from visible slots {tube.GiverVisibleSlots} (a giver has capacity 1)");
             }
         }
 
         private static void CheckColors(ValidationReport report, LevelData level, int[] colorTotals, int targetCount)
         {
             int colorCount = 0;
-            for (int color = 1; color < (int)PalColor.Hidden; color++)
+            for (int index = 0; index < PalColors.Playable.Count; index++)
             {
+                int color = (int)PalColors.Playable[index];
                 if (colorTotals[color] == 0)
                 {
                     continue;
@@ -132,19 +132,19 @@ namespace GhostPalsSort.Logic.Validation
                 colorCount++;
                 if (colorTotals[color] != level.TargetCapacity)
                 {
-                    report.Add(ValidationIssueKind.ColorTotalMismatch, -1, $"Color {(PalColor)color} has {colorTotals[color]} Pals, expected {level.TargetCapacity}");
+                    report.Add(ValidationIssueKind.ColorTotalMismatch, TubeIds.k_NoTube, $"Color {(PalColor)color} has {colorTotals[color]} Pals, expected {level.TargetCapacity}");
                 }
             }
 
             if (targetCount < colorCount)
             {
-                report.Add(ValidationIssueKind.NotEnoughTargets, -1, $"Level has {targetCount} target tubes for {colorCount} colors");
+                report.Add(ValidationIssueKind.NotEnoughTargets, TubeIds.k_NoTube, $"Level has {targetCount} target tubes for {colorCount} colors");
             }
         }
 
         private static void CheckBoundAndCover(ValidationReport report, LevelData level, int[] colorTotals)
         {
-            var boundSeen = new bool[k_ColorSlots];
+            var boundSeen = new bool[PalColors.k_TableSize];
             for (int tubeIndex = 0; tubeIndex < level.Tubes.Count; tubeIndex++)
             {
                 TubeData tube = level.Tubes[tubeIndex];

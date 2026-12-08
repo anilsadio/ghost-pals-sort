@@ -8,6 +8,7 @@ namespace GhostPalsSort.Logic.Session
         None = 0,
         Popup = 1,
         Refit = 2,
-        WinPresenting = 4
+        WinPresenting = 4,
+        Settings = 8
     }
 }

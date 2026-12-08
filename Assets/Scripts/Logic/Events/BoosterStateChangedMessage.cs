@@ -2,15 +2,18 @@ namespace GhostPalsSort.Logic.Events
 {
     public readonly struct BoosterStateChangedMessage
     {
-        public readonly bool CanUndo;
-        public readonly bool CanExtraTube;
         public readonly bool Unlocked;
+        public readonly int UndoCount;
+        public readonly int ExtraTubesLeft;
 
-        public BoosterStateChangedMessage(bool canUndo, bool canExtraTube, bool unlocked = true)
+        public BoosterStateChangedMessage(bool unlocked, int undoCount, int extraTubesLeft)
         {
-            CanUndo = canUndo;
-            CanExtraTube = canExtraTube;
             Unlocked = unlocked;
+            UndoCount = undoCount;
+            ExtraTubesLeft = extraTubesLeft;
         }
+
+        public bool CanUndo => UndoCount > 0;
+        public bool CanExtraTube => ExtraTubesLeft > 0;
     }
 }

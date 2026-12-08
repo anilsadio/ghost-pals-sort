@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Logic.Solving;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
 namespace GhostPalsSort.Logic.Tests
@@ -32,7 +32,7 @@ namespace GhostPalsSort.Logic.Tests
         private static bool Replay(string dsl, IReadOnlyList<SolverMove> moves)
         {
             var session = new GameSession(new RecordingEventSink());
-            session.Start(LevelDataFactory.Parse(dsl), 0);
+            session.Start(LevelDataFactory.Parse(dsl), 0, true);
             for (int moveIndex = 0; moveIndex < moves.Count; moveIndex++)
             {
                 session.Tap(moves[moveIndex].From);

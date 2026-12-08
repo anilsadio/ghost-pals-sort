@@ -1,6 +1,6 @@
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Session;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
 namespace GhostPalsSort.Logic.Tests
@@ -26,7 +26,7 @@ namespace GhostPalsSort.Logic.Tests
 
         private void Start(string dsl)
         {
-            m_Session.Start(LevelDataFactory.Parse(dsl), 0);
+            m_Session.Start(LevelDataFactory.Parse(dsl), 0, true);
         }
 
         private void Taps(params int[] tubes)
@@ -82,7 +82,7 @@ namespace GhostPalsSort.Logic.Tests
 
             m_Session.Undo();
 
-            Assert.That((m_Session.GetCount(0), m_Session.GetCount(1)), Is.EqualTo((2, 1)));
+            Assert.That((m_Session.Board.GetCount(0), m_Session.Board.GetCount(1)), Is.EqualTo((2, 1)));
         }
 
         // Cover

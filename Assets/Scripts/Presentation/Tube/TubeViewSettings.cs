@@ -1,0 +1,41 @@
+using GhostPalsSort.Config;
+using GhostPalsSort.Presentation.Layout;
+
+namespace GhostPalsSort.Presentation.Tube
+{
+    // Everything a TubeView needs from config, read once per level so tubes never touch the config assets.
+    public readonly struct TubeViewSettings
+    {
+        public readonly LayoutMetrics Metrics;
+        public readonly float FrontZ;
+        public readonly float LabelFrontZ;
+        public readonly float GiverBackZ;
+        public readonly float ClothTopOverhang;
+        public readonly float CapWidthRatio;
+        public readonly float CapDropHeight;
+        public readonly float CapDropDuration;
+        public readonly float CoverLiftDistance;
+        public readonly float CoverLiftDuration;
+        public readonly float LabelGlowScale;
+        public readonly float LabelGlowPulseDuration;
+
+        public TubeViewSettings(BoardLayoutConfig layout, MotionConfig motion)
+        {
+            Metrics = layout.ToMetrics();
+            FrontZ = layout.TubeFrontZ;
+            LabelFrontZ = layout.LabelFrontZ;
+            GiverBackZ = layout.GiverBackZ;
+            ClothTopOverhang = layout.ClothTopOverhang;
+            CapWidthRatio = layout.CapWidthRatio;
+            CapDropHeight = layout.CapDropHeight;
+            CoverLiftDistance = layout.CoverLiftDistance;
+            CapDropDuration = motion.CapDropDuration;
+            CoverLiftDuration = motion.CoverLiftDuration;
+            LabelGlowScale = motion.LabelGlowScale;
+            LabelGlowPulseDuration = motion.LabelGlowPulseDuration;
+        }
+
+        // Labels, the cap and the cloth are drawn in front of the glass.
+        public float PartsZ => -(FrontZ + LabelFrontZ);
+    }
+}

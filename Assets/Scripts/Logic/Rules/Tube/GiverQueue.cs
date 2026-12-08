@@ -3,7 +3,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public sealed class GiverQueue : ISupplyRule
+    internal sealed class GiverQueue : ISupplyRule
     {
         public static readonly GiverQueue Instance = new GiverQueue();
 
@@ -13,7 +13,7 @@ namespace GhostPalsSort.Logic.Rules.Tube
 
         public int FreeSlots(TubeModel tube)
         {
-            return tube.IsClosed ? 0 : tube.VisibleSlots - tube.Count;
+            return tube.IsClosed ? 0 : tube.Capacity - tube.Count;
         }
 
         public bool CanBeEmptyTarget(TubeModel tube)
@@ -21,23 +21,28 @@ namespace GhostPalsSort.Logic.Rules.Tube
             return false;
         }
 
+        public bool ReactsToEmptying(TubeModel tube)
+        {
+            return true;
+        }
+
         public SupplyResult OnTopTaken(TubeModel tube)
         {
             if (tube.Count > 0)
             {
-                return SupplyResult.NoChange;
+                return SupplyResult.None;
             }
 
             if (tube.GiverRemaining <= 0)
             {
-                tube.IsClosed = true;
+                tube.Close();
                 return new SupplyResult(SupplyResultKind.Closed, 0);
             }
 
-            int count = Math.Min(tube.VisibleSlots, tube.GiverRemaining);
+            int count = Math.Min(tube.Capacity, tube.GiverRemaining);
             for (int index = 0; index < count; index++)
             {
-                tube.Push(tube.DequeueGiverPal().WithRevealed());
+                tube.Push(tube.Feed.Dequeue().WithRevealed());
             }
 
             return new SupplyResult(SupplyResultKind.Refilled, count);

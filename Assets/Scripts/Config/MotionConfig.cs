@@ -1,0 +1,97 @@
+using UnityEngine;
+
+namespace GhostPalsSort.Config
+{
+    // Timing and distances of everything that moves: Pals, covers, caps, labels.
+    [CreateAssetMenu(menuName = "GhostPalsSort/MotionConfig", fileName = "MotionConfig")]
+    public sealed class MotionConfig : ScriptableObject
+    {
+        [Header("Lift and travel")]
+        [Tooltip("How far a selected Pal rises from its slot (it stays inside the tube).")]
+        [SerializeField, Min(0f)] private float m_SelectLift = 0.3f;
+        [Tooltip("Height above the higher rim that a traveling Pal clears before it drops into the target.")]
+        [SerializeField, Min(0f)] private float m_TravelClearance = 0.25f;
+        [Tooltip("Seconds a Pal takes to rise when selected.")]
+        [SerializeField, Min(0f)] private float m_LiftDuration = 0.15f;
+        [Tooltip("Seconds a Pal takes to travel from one tube to another.")]
+        [SerializeField, Min(0f)] private float m_TravelDuration = 0.42f;
+        [Tooltip("Seconds a lifted Pal takes to drop back into its slot.")]
+        [SerializeField, Min(0f)] private float m_ReturnDuration = 0.18f;
+        [Tooltip("Seconds between the Pals of one moved group.")]
+        [SerializeField, Min(0f)] private float m_StaggerDelay = 0.05f;
+        [Tooltip("Time scale applied to running Pal tweens when a new command arrives.")]
+        [SerializeField, Min(1f)] private float m_FastForwardMultiplier = 3f;
+
+        [Header("Landing")]
+        [Tooltip("How much a landing Pal squashes (fraction of its height).")]
+        [SerializeField, Min(0f)] private float m_LandSquash = 0.15f;
+        [Tooltip("Seconds of each half of the landing squash (squash, then back to base scale).")]
+        [SerializeField, Min(0f)] private float m_LandSquashDuration = 0.07f;
+        [Tooltip("Scale (fraction of base) a giver Pal starts at when it steps out of the arch.")]
+        [SerializeField, Range(0.05f, 1f)] private float m_StepOutStartScale = 0.6f;
+
+        [Header("Completion")]
+        [Tooltip("Seconds between the Pals of a tube that just locked.")]
+        [SerializeField, Min(0f)] private float m_CompletionStagger = 0.08f;
+        [Tooltip("How far a locked Pal sinks into its tube.")]
+        [SerializeField, Min(0f)] private float m_LockedSinkDepth = 0.15f;
+        [Tooltip("Seconds a locking Pal takes to sink by LockedSinkDepth.")]
+        [SerializeField, Min(0f)] private float m_SinkDuration = 0.25f;
+        [Tooltip("Seconds a locking Pal plays Sleep before it sinks.")]
+        [SerializeField, Min(0f)] private float m_SleepLeadIn = 0.3f;
+
+        [Header("Mystery reveal")]
+        [Tooltip("Seconds the revealed Pal's pose change takes.")]
+        [SerializeField, Min(0f)] private float m_RevealDuration = 0.3f;
+        [Tooltip("Seconds the Mystery question marks take to wipe away.")]
+        [SerializeField, Min(0f)] private float m_RevealWipeDuration = 0.45f;
+
+        [Header("Idle")]
+        [Tooltip("Animator speed range picked per Pal and per state change, so no two Pals stay in sync.")]
+        [SerializeField] private FloatRange m_IdleSpeed = new FloatRange(0.85f, 1.15f);
+        [Tooltip("Seconds an idle Pal holds its rest pose; the range is picked per Pal.")]
+        [SerializeField] private FloatRange m_IdleRest = new FloatRange(3f, 5f);
+        [Tooltip("Length in seconds of one Idle clip cycle at speed 1 (used to share time between Idle and IdleRest).")]
+        [SerializeField, Min(0.01f)] private float m_IdleCycleSeconds = 0.96f;
+
+        [Header("Tube parts")]
+        [Tooltip("Seconds the cover cloth takes to rise and fade.")]
+        [SerializeField, Min(0f)] private float m_CoverLiftDuration = 0.4f;
+        [Tooltip("Seconds the lock cap takes to drop onto the rim.")]
+        [SerializeField, Min(0f)] private float m_CapDropDuration = 0.45f;
+        [Tooltip("Peak scale of the color label glow pulse (multiple of its home scale).")]
+        [SerializeField, Min(1f)] private float m_LabelGlowScale = 1.1f;
+        [Tooltip("Seconds of one half of the color label glow pulse.")]
+        [SerializeField, Min(0.01f)] private float m_LabelGlowPulseDuration = 0.5f;
+
+        public float SelectLift => m_SelectLift;
+        public float TravelClearance => m_TravelClearance;
+        public float LiftDuration => m_LiftDuration;
+        public float TravelDuration => m_TravelDuration;
+        public float ReturnDuration => m_ReturnDuration;
+        public float StaggerDelay => m_StaggerDelay;
+        public float FastForwardMultiplier => m_FastForwardMultiplier;
+        public float LandSquash => m_LandSquash;
+        public float LandSquashDuration => m_LandSquashDuration;
+        public float StepOutStartScale => m_StepOutStartScale;
+        public float CompletionStagger => m_CompletionStagger;
+        public float LockedSinkDepth => m_LockedSinkDepth;
+        public float SinkDuration => m_SinkDuration;
+        public float SleepLeadIn => m_SleepLeadIn;
+        public float RevealDuration => m_RevealDuration;
+        public float RevealWipeDuration => m_RevealWipeDuration;
+        public FloatRange IdleSpeed => m_IdleSpeed;
+        public FloatRange IdleRest => m_IdleRest;
+        public float IdleCycleSeconds => m_IdleCycleSeconds;
+        public float CoverLiftDuration => m_CoverLiftDuration;
+        public float CapDropDuration => m_CapDropDuration;
+        public float LabelGlowScale => m_LabelGlowScale;
+        public float LabelGlowPulseDuration => m_LabelGlowPulseDuration;
+
+        private void OnValidate()
+        {
+            m_IdleSpeed = m_IdleSpeed.Clamped(0.01f);
+            m_IdleRest = m_IdleRest.Clamped(0f);
+        }
+    }
+}

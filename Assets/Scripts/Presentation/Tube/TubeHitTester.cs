@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GhostPalsSort.Logic.Model;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Tube
@@ -7,7 +8,7 @@ namespace GhostPalsSort.Presentation.Tube
     {
         public static int Hit(Vector2 boardLocalPoint, IReadOnlyList<TubeView> tubes, float margin)
         {
-            int bestId = -1;
+            int bestId = TubeIds.k_NoTube;
             float bestDistance = float.MaxValue;
             for (int tubeIndex = 0; tubeIndex < tubes.Count; tubeIndex++)
             {

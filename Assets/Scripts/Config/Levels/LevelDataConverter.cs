@@ -29,6 +29,7 @@ namespace GhostPalsSort.Config.Levels
                 definition.ExtraTubeSpot.x,
                 definition.ExtraTubeSpot.y)
             {
+                Difficulty = definition.Difficulty,
                 Shelves = ConvertShelves(definition.Shelves)
             };
         }
@@ -48,16 +49,14 @@ namespace GhostPalsSort.Config.Levels
 
         private static TubeData ConvertTube(TubeDefinition tube)
         {
-            return new TubeData(
-                tube.Kind,
-                tube.Capacity,
-                tube.Position.x,
-                tube.Position.y,
-                tube.BoundColor,
-                tube.CoverColor,
-                ConvertPals(tube.Contents),
-                tube.GiverVisibleSlots,
-                ConvertPals(tube.GiverQueue));
+            return new TubeData(tube.Kind, tube.Capacity, tube.Position.x, tube.Position.y)
+            {
+                BoundColor = tube.BoundColor,
+                CoverColor = tube.CoverColor,
+                Contents = ConvertPals(tube.Contents),
+                GiverVisibleSlots = tube.GiverVisibleSlots,
+                GiverQueue = ConvertPals(tube.GiverQueue)
+            };
         }
 
         private static List<PalData> ConvertPals(IReadOnlyList<PalEntry> entries)

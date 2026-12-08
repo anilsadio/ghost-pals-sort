@@ -3,48 +3,28 @@ using GhostPalsSort.Logic.Rules.Tube;
 
 namespace GhostPalsSort.Logic.Model
 {
-    public sealed class TubeModel
+    internal sealed class TubeModel
     {
         private readonly Pal[] m_Stack;
-        private readonly Pal[] m_Queue;
 
-        public TubeModel(
-            int id,
-            TubeKind kind,
-            int capacity,
-            float x,
-            float y,
-            PalColor boundColor,
-            PalColor coverColor,
-            int giverVisibleSlots,
-            int queueLength,
-            TubeRules rules)
+        public TubeModel(int id, TubeData data, TubeRules rules)
         {
-            if (capacity <= 0)
+            if (data.Capacity <= 0)
             {
-                throw new ArgumentException("Capacity must be positive", nameof(capacity));
-            }
-
-            if (queueLength < 0)
-            {
-                throw new ArgumentException("Queue length must not be negative", nameof(queueLength));
+                throw new ArgumentException("Capacity must be positive", nameof(data));
             }
 
             Id = id;
-            Kind = kind;
-            Capacity = capacity;
-            X = x;
-            Y = y;
-            BoundColor = boundColor;
-            CoverColor = coverColor;
-            IsCovered = coverColor != PalColor.None;
-            VisibleSlots = giverVisibleSlots;
-            QueueLength = queueLength;
+            Kind = data.Kind;
+            Capacity = data.Capacity;
+            BoundColor = data.BoundColor;
+            CoverColor = data.CoverColor;
+            IsCovered = data.CoverColor != PalColor.None;
             Access = rules.Access;
             Lock = rules.Lock;
             Supply = rules.Supply;
-            m_Stack = new Pal[capacity];
-            m_Queue = new Pal[queueLength];
+            Feed = data.Kind == TubeKind.Giver ? new GiverFeed(data.GiverQueue.Count) : null;
+            m_Stack = new Pal[data.Capacity];
         }
 
         private TubeModel(TubeModel source)
@@ -52,40 +32,34 @@ namespace GhostPalsSort.Logic.Model
             Id = source.Id;
             Kind = source.Kind;
             Capacity = source.Capacity;
-            X = source.X;
-            Y = source.Y;
             BoundColor = source.BoundColor;
             CoverColor = source.CoverColor;
-            VisibleSlots = source.VisibleSlots;
-            QueueLength = source.QueueLength;
             Access = source.Access;
             Lock = source.Lock;
             Supply = source.Supply;
+            Feed = source.Feed?.Clone();
             m_Stack = new Pal[source.Capacity];
-            m_Queue = source.m_Queue;
             CopyStateFrom(source);
         }
 
         public int Id { get; }
         public TubeKind Kind { get; }
         public int Capacity { get; }
-        public float X { get; }
-        public float Y { get; }
         public PalColor BoundColor { get; }
         public PalColor CoverColor { get; }
-        public int VisibleSlots { get; }
-        public int QueueLength { get; }
         public IAccessRule Access { get; }
         public ILockRule Lock { get; }
         public ISupplyRule Supply { get; }
 
-        public int Count { get; private set; }
-        public int QueueHead { get; private set; }
-        public bool IsCovered { get; internal set; }
-        public bool IsLocked { get; internal set; }
-        public bool IsClosed { get; internal set; }
+        // Null unless this tube is a giver.
+        public GiverFeed Feed { get; }
 
-        public int GiverRemaining => QueueLength - QueueHead;
+        public int Count { get; private set; }
+        public bool IsCovered { get; private set; }
+        public bool IsLocked { get; private set; }
+
+        public bool IsClosed => Feed != null && Feed.IsClosed;
+        public int GiverRemaining => Feed == null ? 0 : Feed.Remaining;
         public bool IsEmpty => Count == 0;
         public Pal Top => m_Stack[Count - 1];
 
@@ -98,10 +72,12 @@ namespace GhostPalsSort.Logic.Model
         {
             Array.Copy(source.m_Stack, m_Stack, source.Count);
             Count = source.Count;
-            QueueHead = source.QueueHead;
             IsCovered = source.IsCovered;
             IsLocked = source.IsLocked;
-            IsClosed = source.IsClosed;
+            if (Feed != null)
+            {
+                Feed.CopyStateFrom(source.Feed);
+            }
         }
 
         public Pal PeekAt(int slot)
@@ -114,14 +90,18 @@ namespace GhostPalsSort.Logic.Model
             return m_Stack[slot];
         }
 
-        public Pal QueueAt(int index)
+        // True colors, hidden Pals included: lock rules judge the real contents.
+        public bool HoldsOnly(PalColor color)
         {
-            if (index < 0 || index >= QueueLength)
+            for (int slot = 0; slot < Count; slot++)
             {
-                throw new ArgumentOutOfRangeException(nameof(index));
+                if (m_Stack[slot].Color != color)
+                {
+                    return false;
+                }
             }
 
-            return m_Queue[index];
+            return true;
         }
 
         internal void Push(Pal pal)
@@ -146,46 +126,31 @@ namespace GhostPalsSort.Logic.Model
             return m_Stack[Count];
         }
 
-        internal void SetAt(int slot, Pal pal)
+        internal Pal RevealAt(int slot)
         {
-            if (slot < 0 || slot >= Count)
-            {
-                throw new ArgumentOutOfRangeException(nameof(slot));
-            }
-
-            m_Stack[slot] = pal;
+            Pal revealed = PeekAt(slot).WithRevealed();
+            m_Stack[slot] = revealed;
+            return revealed;
         }
 
-        internal void SetQueueAt(int index, Pal pal)
+        internal void Uncover()
         {
-            if (index < 0 || index >= QueueLength)
-            {
-                throw new ArgumentOutOfRangeException(nameof(index));
-            }
-
-            m_Queue[index] = pal;
+            IsCovered = false;
         }
 
-        internal Pal DequeueGiverPal()
+        internal void Close()
         {
-            if (QueueHead >= QueueLength)
+            if (Feed == null)
             {
-                throw new InvalidOperationException("Giver queue is empty");
+                throw new InvalidOperationException("Only a giver tube closes");
             }
 
-            Pal pal = m_Queue[QueueHead];
-            QueueHead++;
-            return pal;
+            Feed.Close();
         }
 
-        internal void RewindGiverQueue()
+        internal void MarkLocked()
         {
-            if (QueueHead == 0)
-            {
-                throw new InvalidOperationException("Giver queue is at its start");
-            }
-
-            QueueHead--;
+            IsLocked = true;
         }
     }
 }

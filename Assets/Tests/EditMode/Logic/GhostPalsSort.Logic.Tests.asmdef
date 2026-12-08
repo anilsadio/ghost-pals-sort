@@ -3,6 +3,7 @@
     "rootNamespace": "GhostPalsSort.Logic.Tests",
     "references": [
         "GhostPalsSort.Logic",
+        "GhostPalsSort.Tests.Support",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

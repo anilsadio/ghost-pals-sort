@@ -1,6 +1,6 @@
 namespace GhostPalsSort.Logic.Undo
 {
-    public readonly struct MoveRecord
+    internal readonly struct MoveRecord
     {
         public readonly int From;
         public readonly int To;

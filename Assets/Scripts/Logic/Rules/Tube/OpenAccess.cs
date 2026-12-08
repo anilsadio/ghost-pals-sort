@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public sealed class OpenAccess : IAccessRule
+    internal sealed class OpenAccess : IAccessRule
     {
         public static readonly OpenAccess Instance = new OpenAccess();
 

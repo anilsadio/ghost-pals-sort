@@ -1,7 +1,7 @@
 using System;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Rules;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
 namespace GhostPalsSort.Logic.Tests
@@ -74,7 +74,8 @@ namespace GhostPalsSort.Logic.Tests
         {
             BoardModel board = TestBoards.Build("T4:RG");
             TubeModel tube = board.GetTube(0);
-            tube.SetAt(1, new Pal(tube.Top.PalId, tube.Top.Color, true));
+            Pal top = tube.Pop();
+            tube.Push(new Pal(top.PalId, top.Color, true));
 
             Assert.That(MoveRules.GetTopGroup(tube).IsValid, Is.False);
         }
@@ -91,7 +92,7 @@ namespace GhostPalsSort.Logic.Tests
         public void GetTopGroup_LockedTube_ReturnsNone()
         {
             BoardModel board = TestBoards.Build("T4:GGGG");
-            board.GetTube(0).IsLocked = true;
+            board.GetTube(0).MarkLocked();
 
             Assert.That(MoveRules.GetTopGroup(board.GetTube(0)).IsValid, Is.False);
         }
@@ -154,7 +155,7 @@ namespace GhostPalsSort.Logic.Tests
         public void IsValidTarget_LockedEmptyDestination_ReturnsFalse()
         {
             BoardModel board = TestBoards.Build("T4:RG|T4:");
-            board.GetTube(1).IsLocked = true;
+            board.GetTube(1).MarkLocked();
 
             Assert.That(MoveRules.IsValidTarget(board.GetTube(0), board.GetTube(1), PalColor.Green), Is.False);
         }
@@ -163,7 +164,7 @@ namespace GhostPalsSort.Logic.Tests
         public void IsValidTarget_LockedMatchingDestination_ReturnsFalse()
         {
             BoardModel board = TestBoards.Build("T4:RG|T4:BG");
-            board.GetTube(1).IsLocked = true;
+            board.GetTube(1).MarkLocked();
 
             Assert.That(MoveRules.IsValidTarget(board.GetTube(0), board.GetTube(1), PalColor.Green), Is.False);
         }
@@ -270,7 +271,7 @@ namespace GhostPalsSort.Logic.Tests
         public void CanLock_AlreadyLocked_ReturnsFalse()
         {
             BoardModel board = TestBoards.Build("T4:RRRR");
-            board.GetTube(0).IsLocked = true;
+            board.GetTube(0).MarkLocked();
 
             Assert.That(MoveRules.CanLock(board.GetTube(0), board), Is.False);
         }

@@ -1,22 +1,24 @@
-using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
+using GhostPalsSort.Presentation.Ui;
 using UnityEngine.SceneManagement;
 using VContainer.Unity;
 
 namespace GhostPalsSort.App.Flow
 {
-    public sealed class BootLoader : IAsyncStartable, IDisposable
+    public sealed class BootLoader : IAsyncStartable
     {
         private const string k_GameSceneName = "Game";
-        private const int k_TweenersCapacity = 400;
-        private const int k_SequencesCapacity = 100;
+
+        private readonly LoadingScreenView m_LoadingScreen;
+
+        public BootLoader(LoadingScreenView loadingScreen)
+        {
+            m_LoadingScreen = loadingScreen;
+        }
 
         public async UniTask StartAsync(CancellationToken cancellation)
         {
-            DOTween.Init(true, false, LogBehaviour.ErrorsOnly).SetCapacity(k_TweenersCapacity, k_SequencesCapacity);
-
             Scene gameScene = SceneManager.GetSceneByName(k_GameSceneName);
             if (!gameScene.isLoaded)
             {
@@ -25,11 +27,10 @@ namespace GhostPalsSort.App.Flow
             }
 
             SceneManager.SetActiveScene(gameScene);
-        }
 
-        public void Dispose()
-        {
-            DOTween.KillAll();
+            // The Game scope starts its first level on the frame after the scene loads; hide once it is on screen.
+            await UniTask.NextFrame(cancellation);
+            m_LoadingScreen.Hide();
         }
     }
 }

@@ -18,9 +18,12 @@ namespace GhostPalsSort.Logic.Flow
         public int Current { get; private set; }
         public int Count { get; }
 
+        /// <summary>The level after <see cref="Current"/>, wrapping to the first at the end.</summary>
+        public int Next => Current + 1 >= Count ? 0 : Current + 1;
+
         public void Advance()
         {
-            Current = Current + 1 >= Count ? 0 : Current + 1;
+            Current = Next;
         }
 
         public void Set(int index)

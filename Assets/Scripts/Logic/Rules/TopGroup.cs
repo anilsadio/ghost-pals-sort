@@ -2,9 +2,9 @@ using GhostPalsSort.Logic.Model;
 
 namespace GhostPalsSort.Logic.Rules
 {
-    public readonly struct TopGroup
+    internal readonly struct TopGroup
     {
-        public static readonly TopGroup None = new TopGroup(-1, PalColor.None, 0);
+        public static readonly TopGroup None = new TopGroup(TubeIds.k_NoTube, PalColor.None, 0);
 
         public readonly int TubeId;
         public readonly PalColor Color;

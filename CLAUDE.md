@@ -6,54 +6,64 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 
 | System | Responsibility | Key interfaces | Assembly |
 |---|---|---|---|
-| BoardModel / TubeModel | Tubes, Pal stacks, obstacle state | `IBoardReader` | Logic |
+| BoardModel / TubeModel / GiverFeed | Tubes, Pal stacks, obstacle state; only a giver carries a `GiverFeed` (queue, head, closed) | `IBoardReader` (positions and shelves read from `LevelData`) | Logic |
 | Tube rules | Per-tube behavior: Access (Open/Covered), Lock (AnyColor/BoundColor/Never), Supply (StaticStack/GiverQueue) | `IAccessRule`, `ILockRule`, `ISupplyRule` | Logic |
 | LevelBuilder + TubeRuleComposer | `LevelData` → `BoardModel` with PalIds + composed rules | — | Logic |
 | MoveRules / MoveFinder | Top group, valid target, move count, lock check, any-move check | static | Logic |
-| MoveExecutor | Apply move + reveal / lock / cover open / giver refill | `IGameEventSink` | Logic |
+| MoveExecutor / MysteryReveal | Apply / revert a move + reveal / lock / cover open / giver refill | `IGameEventSink` (`NullGameEventSink` when unobserved) | Logic |
 | SelectionMachine | Two-tap Waiting/Selected state | — | Logic |
 | UndoHistory | Move records; cleared on irreversible moves | — | Logic |
-| GameSession | Facade: Start, Tap, Undo, UseExtraTube; the only board mutator | `IGameSession`, `IBoardReader` | Logic |
+| GameSession | Facade: Start, Tap, Undo, UseExtraTube; the only board mutator | `IGameSession` | Logic |
+| BoardReader | Stable masked read view of the current board (`GameSession.Board`) | `IBoardReader` (`IBoardLayout` + `IBoardState`) | Logic |
 | FailTimer / LevelProgression / InputGate | 2 s no-move grace; level index wrap; input block reasons | `IInputGate` | Logic |
-| Solver / LevelValidator | Solvability search; static level checks (editor + tests) | — | Logic |
-| Config SOs + LevelDataConverter | Tuning, catalog, levels → pure `LevelData` | — | Config |
-| LevelFlowController | Load level, win/fail popups, next/restart, save index | `ILevelFlow` | App |
+| LevelFlowStateMachine | Level lifecycle (Loading/Playing/FailGrace/FailPopup/WinPresenting/WinPopup), guarded transitions | — (flow contracts: `ILevelFlow`, `ILevelDebugNavigation`, `ILevelCatalog`) | Logic |
+| Solver / MoveOrdering / LevelValidator | Solvability search and move ranking; static level checks (editor + tests) | — | Logic |
+| Config SOs + LevelDataConverter | `MotionConfig` / `FlowConfig` / `InputConfig` / `BoardLayoutConfig` tuning, catalog, audio, haptics, levels → pure `LevelData`; editor `OnValidate` warnings | — | Config |
+| LevelFlowController | Orchestrates start/next/restart with `LevelFlowStateMachine` | `ILevelFlow`, `ILevelDebugNavigation` | App |
+| LevelSequenceCatalog / LevelProgressService / ILevelStartOverride | Levels as data; roster position + save (pending advance); editor play-level request | `ILevelCatalog`, `ILevelStartOverride` | App |
+| PopupInputBlocker | Blocks/unblocks `IInputGate` per flow message | — | App |
 | FailTimerSystem | Ticks FailTimer, publishes `LevelFailedMessage` | ITickable | App |
 | MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
-| Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics | `ISaveService`, `IAudioService`, `IHapticsService` | App |
-| BoardView + BoardMirror | Builds board from pools; mirrors stacks; reacts to messages | — | Presentation |
+| Save / Audio / Haptics / Settings | PlayerPrefs level index; pooled SFX; iOS haptics behind `ConfiguredHapticsService` (decorator, config and player switch); sound and haptics switches in `PlayerPrefsGameSettings` | `ISaveService`, `IAudioService`, `IHapticsService`, `IGameSettings` | App |
+| BoardView + BoardMirror | Mirrors stacks; reacts to messages; drives PalMotionDirector; tube hit target | `ITubeHitTarget`, `IPalMotionListener` | Presentation |
+| BoardSettleTracker | Pure view sequencing: lock after last landing, reveal after departures, cover/win gates | — | Presentation |
+| BoardSpawner / PalLandFeedback | Pools, material sets, reveal pool, tube/Pal/shelf spawn; land SFX/haptic throttle | — | Presentation |
 | ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
-| PalView / PalMotionDirector | Pal animator states, DOTween sequences, fast-forward | — | Presentation |
-| TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit | — | Presentation |
+| PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` + `MotionSpec`, fast-forward | — | Presentation |
+| PalLook | Reveal State pattern: Hidden / Revealing (wipe clone) / Revealed (normal or dimmed) | `IPalLookState` | Presentation |
+| TubeView / TubeHitTester / BoardFitter | Tube visuals (glass body; cover, giver arch, color label, cap and reserve badge are pooled part prefabs from `TubePartPools`, attached on demand) + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
+| ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
-| HUD / Popups | Level label, Restart/Undo/Extra; Level Complete; No Moves Left | — | Presentation |
-| LevelEditorWindow | Drag-position level authoring, validation, solver, play level | — | Editor |
+| HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |
+| Popups | Prefabs in `PopupCatalog` (`PopupInfo` SOs), created on first `Show<T>` via `IObjectResolver.Instantiate` under `PopupRoot` (`Canvas_Popups`) and reused; `PopupService` stacks them (canvas off when none on screen); `PopupPresenter` opens them from flow messages. `Popup` base (Open/Close/CloseImmediate, `OnOpening`/`OnClosed`) + `PopupView` (show/hide tweens + `UiIdleMotion` loops); `LevelCompletePopup` and `NoMovesPopup` (separate); `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input) | `IPopupService`, `IGameSettings`, `IInputGate` | Presentation |
+| Loading | `LoadingScreenView` (Boot overlay), hidden by `BootLoader` once Game is up | — | Presentation |
+| LevelEditorWindow | Drag-position level authoring, validation, solver, play level; split into `LevelEditCommands` (named Undo groups), `LevelCanvasDrawer` + `BoardPainter`/`BoardHitTester`/`DragStateMachine`/`CanvasTransform`, and `*Inspector` panels | `IRosterQuery` | Editor |
 
 ## Folder Structure
 
 ```
 Assets/
-  Art/ (Pals, Tubes, FX, UI, Materials, Shaders, Atlases/)   Audio/Sfx/
-  Data/Config/  Data/Levels/ (Level_###.asset, LevelSequence.asset)
+  Art/ (Pals, Tubes, FX, UI/{Hud,Boosters,Settings,Popups,Loading}, Fonts, Icon, Materials, Shaders, Atlases/)   Audio/Sfx/
+  Data/Config/ (Motion, Flow, Input, BoardLayout, PalCatalog, Audio, Haptics, Popups/)  Data/Levels/ (Level_###.asset, LevelSequence.asset)
   Input/GameControls.inputactions   Plugins/Demigiant/DOTween   Plugins/iOS/
   Prefabs/Board/  Prefabs/UI/   Scenes/Boot.unity  Scenes/Game.unity
   Scripts/
-    Logic/        Model/ Rules/ Rules/Tube/ Session/ Undo/ Flow/ Solver/ Validation/ Events/ Services/
+    Logic/        Model/ Rules/ Rules/Tube/ Session/ Undo/ Flow/ Solving/ Validation/ Events/ Services/
     Config/       Config/Levels/
     App/          Scopes/ Flow/ Services/ Messages/
-    Presentation/ Board/ Pal/ Tube/ Input/ Ui/ Fx/ Layout/ Pooling/
-    Editor/       LevelEditor/ Tools/
-  Tests/EditMode/{Logic,Config,Presentation}/   Tests/PlayMode/
+    Presentation/ Board/ Pal/ Tube/ Input/ Ui/ Ui/Popups/ Fx/ Layout/ Pooling/
+    Editor/       LevelEditor/{Canvas,Edits,Panels}/ Tools/ Build/
+  Tests/EditMode/{Logic,Config,Presentation,App,Editor}/   Tests/PlayMode/   Tests/Support/   Tests/Fixtures/   Tests/Tooling/Editor/
 ```
 
 ## Assembly Definitions
 
 - `GhostPalsSort.Logic` — no references, `noEngineReferences: true` (no UnityEngine, MessagePipe, VContainer)
 - `GhostPalsSort.Config` → Logic
-- `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI
-- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask
+- `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI (`TweenBootstrap` initializes DOTween)
+- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask (no DOTween)
 - `GhostPalsSort.Editor` (Editor only) → Logic, Config, Presentation (shared `BoardLayout` fit), App
-- Tests: `GhostPalsSort.Logic.Tests`, `.Config.Tests`, `.Presentation.Tests` (EditMode), `.PlayMode.Tests`
+- Tests (EditMode): `GhostPalsSort.Logic.Tests` → Logic, Tests.Support; `.Config.Tests` → Logic, Config; `.Presentation.Tests` → Logic, Config, Presentation, Tests.Support, Tests.Fixtures, VContainer; `.App.Tests` → Logic, Config, App, Tests.Support, MessagePipe, VContainer; `.Editor.Tests` → Editor, Logic, Config, Presentation, App (sees Editor internals). PlayMode: `.PlayMode.Tests` → Logic, Config, Presentation, App, VContainer, TextMeshPro, InputSystem; `GhostPalsSort.Tests.Support` (shared fakes and `LevelDataFactory`); `GhostPalsSort.Tests.Fixtures` (→ Presentation, `UNITY_INCLUDE_TESTS`; test MonoBehaviours such as fake popups, which an editor-only assembly cannot host); `GhostPalsSort.Tests.Tooling` (PlayMode run menu)
 - Presentation never references App. Interfaces views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.
 
 ## Key Decisions
@@ -80,17 +90,17 @@ Assets/
 ## Message Types
 
 All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
-- `LevelStartedMessage` — session start/restart → BoardView, HUD, FailTimerSystem
+- `LevelStartedMessage` (level index, difficulty tier) — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem, PopupPresenter (closes all popups)
 - `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX
 - `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView
 - `PalRevealedMessage` — Mystery reaches top → BoardView (reveal on last landing), SFX
 - `TubeLockedMessage` — lock → BoardView (completion), SFX/haptics
 - `CoverOpenedMessage` — cover lifted → BoardView, SFX
 - `GiverRefilledMessage` / `GiverClosedMessage` — giver supply → BoardView
-- `ExtraTubeAddedMessage` — booster → BoardView + BoardFitter refit
-- `BoosterStateChangedMessage` — canUndo/canExtraTube → HUD
+- `ExtraTubeAddedMessage` — booster → BoardView, BoardFitter (refit)
+- `BoosterStateChangedMessage` — canUndo/canExtraTube/undoCount/extraTubesLeft → HUD
 - `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
-- `LevelWonMessage` — last color locked → LevelFlowController, BoardView, SFX
-- `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController (popup)
-- `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController (popup), SFX
-- `InputBlockChangedMessage` — InputGate changes → debug/FX
+- `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, PopupPresenter (closes Settings), BoardView, SFX
+- `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController, PopupPresenter (Level Complete popup), PopupInputBlocker
+- `LevelFailedMessage` — FailTimerSystem after grace → LevelFlowController, PopupPresenter (closes Settings, No Moves popup), PopupInputBlocker, SFX
+- `ScreenChangedMessage` — `ScreenWatcher` (HUD canvas root) on resolution/orientation/safe-area change → SafeAreaFitter, BoardFitter, BackgroundView

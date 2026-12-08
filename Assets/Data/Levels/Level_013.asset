@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelDefinition
   m_Id: level_013
   m_TargetCapacity: 4
+  m_Difficulty: 1
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 4
@@ -136,3 +137,4 @@ MonoBehaviour:
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 0.75, y: -5.5}
+  m_Shelves: []

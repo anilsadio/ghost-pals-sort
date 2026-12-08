@@ -2,7 +2,8 @@ using System;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Rules;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Logic.Undo;
+using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
 namespace GhostPalsSort.Logic.Tests
@@ -324,11 +325,19 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Apply_NullSink_DoesNotThrow()
+        public void Apply_NullGameEventSink_DoesNotThrow()
         {
             BoardModel board = TestBoards.Build("T4:?BR|T4:RRR");
 
-            Assert.DoesNotThrow(() => MoveExecutor.Apply(board, 0, 1, null));
+            Assert.DoesNotThrow(() => MoveExecutor.Apply(board, 0, 1, NullGameEventSink.Instance));
+        }
+
+        [Test]
+        public void Apply_NullSink_ThrowsArgumentNull()
+        {
+            BoardModel board = TestBoards.Build("T4:RG|T4:");
+
+            Assert.Throws<ArgumentNullException>(() => MoveExecutor.Apply(board, 0, 1, null));
         }
 
         // Lock reveals hidden Pals
@@ -446,47 +455,47 @@ namespace GhostPalsSort.Logic.Tests
         // Undo
 
         [Test]
-        public void ApplyUndo_AfterMove_RestoresSourceStackExactly()
+        public void Revert_AfterMove_RestoresSourceStackExactly()
         {
             BoardModel board = TestBoards.Build("T4:RGBB|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             Assert.That(PalIds(board.GetTube(0)), Is.EqualTo(new[] { 0, 1, 2, 3 }));
         }
 
         [Test]
-        public void ApplyUndo_AfterMove_EmptiesDestination()
+        public void Revert_AfterMove_EmptiesDestination()
         {
             BoardModel board = TestBoards.Build("T4:RGBB|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             Assert.That(board.GetTube(1).Count, Is.EqualTo(0));
         }
 
         [Test]
-        public void ApplyUndo_AfterPartialMove_RestoresBothStacksExactly()
+        public void Revert_AfterPartialMove_RestoresBothStacksExactly()
         {
             BoardModel board = TestBoards.Build("T4:RGGG|T4:BGG");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             Assert.That(new[] { PalIds(board.GetTube(0)), PalIds(board.GetTube(1)) },
                 Is.EqualTo(new[] { new[] { 0, 1, 2, 3 }, new[] { 4, 5, 6 } }));
         }
 
         [Test]
-        public void ApplyUndo_AfterMove_EmitsUndoPalsMovedBackwards()
+        public void Revert_AfterMove_EmitsUndoPalsMovedBackwards()
         {
             BoardModel board = TestBoards.Build("T4:RGBB|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
             m_Sink.Clear();
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             PalsMovedMessage message = m_Sink.Last<PalsMovedMessage>();
             Assert.That((message.FromTube, message.ToTube, message.MovedCount, message.ReturnedCount, message.IsUndo),
@@ -494,41 +503,50 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void ApplyUndo_AfterMove_EmitsNothingElse()
+        public void Revert_AfterMove_EmitsNothingElse()
         {
             BoardModel board = TestBoards.Build("T4:RGBB|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
             m_Sink.Clear();
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             m_Sink.AssertSequence(EventKind.PalsMoved);
         }
 
         [Test]
-        public void ApplyUndo_AfterReveal_KeepsRevealedPalRevealed()
+        public void Revert_AfterReveal_KeepsRevealedPalRevealed()
         {
             BoardModel board = TestBoards.Build("T4:R?BG|T4:");
             MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
 
-            MoveExecutor.ApplyUndo(board, outcome.Record, m_Sink);
+            MoveExecutor.Revert(board, outcome.Record, m_Sink);
 
             Assert.That(board.GetTube(0).PeekAt(1).IsHidden, Is.False);
         }
 
         [Test]
-        public void ApplyUndo_NullSink_DoesNotThrow()
+        public void Revert_NullGameEventSink_DoesNotThrow()
         {
             BoardModel board = TestBoards.Build("T4:RG|T4:");
-            MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, null);
+            MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, NullGameEventSink.Instance);
 
-            Assert.DoesNotThrow(() => MoveExecutor.ApplyUndo(board, outcome.Record, null));
+            Assert.DoesNotThrow(() => MoveExecutor.Revert(board, outcome.Record, NullGameEventSink.Instance));
         }
 
         [Test]
-        public void ApplyUndo_NullBoard_ThrowsArgumentNull()
+        public void Revert_NullSink_ThrowsArgumentNull()
         {
-            Assert.Throws<ArgumentNullException>(() => MoveExecutor.ApplyUndo(null, new GhostPalsSort.Logic.Undo.MoveRecord(0, 1, 1), m_Sink));
+            BoardModel board = TestBoards.Build("T4:RG|T4:");
+            MoveOutcome outcome = MoveExecutor.Apply(board, 0, 1, m_Sink);
+
+            Assert.Throws<ArgumentNullException>(() => MoveExecutor.Revert(board, outcome.Record, null));
+        }
+
+        [Test]
+        public void Revert_NullBoard_ThrowsArgumentNull()
+        {
+            Assert.Throws<ArgumentNullException>(() => MoveExecutor.Revert(null, new MoveRecord(0, 1, 1), m_Sink));
         }
     }
 }

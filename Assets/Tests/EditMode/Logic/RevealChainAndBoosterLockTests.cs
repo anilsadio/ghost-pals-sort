@@ -2,7 +2,7 @@ using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Rules;
 using GhostPalsSort.Logic.Session;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
 namespace GhostPalsSort.Logic.Tests
@@ -102,7 +102,7 @@ namespace GhostPalsSort.Logic.Tests
 
             session.UseExtraTube();
 
-            Assert.That(session.TubeCount, Is.EqualTo(3));
+            Assert.That(session.Board.TubeCount, Is.EqualTo(3));
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace GhostPalsSort.Logic.Tests
 
             session.Undo();
 
-            Assert.That(session.GetCount(2), Is.EqualTo(2));
+            Assert.That(session.Board.GetCount(2), Is.EqualTo(2));
         }
 
         [Test]
@@ -123,7 +123,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             var session = new GameSession(m_Sink);
 
-            session.Start(LevelDataFactory.Parse(k_Level), 0);
+            session.Start(LevelDataFactory.Parse(k_Level), 0, true);
 
             Assert.That(m_Sink.Last<BoosterStateChangedMessage>().Unlocked, Is.True);
         }

@@ -32,7 +32,20 @@ namespace GhostPalsSort.Presentation.Tests
                 capacities[tubeIndex] = 4;
             }
 
-            return BoardLayout.BoardBounds(positions, capacities, s_Metrics);
+            return Bounds(positions, capacities);
+        }
+
+        private static Rect Bounds(Vector2[] positions, int[] capacities, Vector2[] shelves = null, float shelfWidthRatio = 1f)
+        {
+            var shapes = new ITubeShape[positions.Length];
+            Array.Fill(shapes, StandardTubeShape.Instance);
+            return Bounds(positions, capacities, shapes, shelves, shelfWidthRatio);
+        }
+
+        private static Rect Bounds(Vector2[] positions, int[] capacities, ITubeShape[] shapes, Vector2[] shelves = null,
+            float shelfWidthRatio = 1f)
+        {
+            return BoardLayout.BoardBounds(positions, capacities, shapes, s_Metrics, shelves ?? Array.Empty<Vector2>(), shelfWidthRatio);
         }
 
         // TubeHeight
@@ -53,38 +66,57 @@ namespace GhostPalsSort.Presentation.Tests
             Assert.That(height, Is.EqualTo(0.3f).Within(k_Eps));
         }
 
-        // TubeBounds
+        // BoardBounds of one tube
 
         [Test]
-        public void TubeBounds_Height_IncludesHoverHeadroom()
+        public void BoardBounds_OneTube_HeightIncludesHoverHeadroom()
         {
-            Rect bounds = BoardLayout.TubeBounds(Vector2.zero, 4, s_Metrics);
+            Rect bounds = Bounds(new[] { Vector2.zero }, new[] { 4 });
 
             Assert.That(bounds.height, Is.EqualTo(2.6f).Within(k_Eps));
         }
 
         [Test]
-        public void TubeBounds_IsCenteredOnPositionX()
+        public void BoardBounds_OneTube_IsCenteredOnPositionX()
         {
-            Rect bounds = BoardLayout.TubeBounds(new Vector2(3f, 1f), 4, s_Metrics);
+            Rect bounds = Bounds(new[] { new Vector2(3f, 1f) }, new[] { 4 });
 
             Assert.That(bounds.center.x, Is.EqualTo(3f).Within(k_Eps));
         }
 
         [Test]
-        public void TubeBounds_StartsAtPositionY()
+        public void BoardBounds_OneTube_StartsAtPositionY()
         {
-            Rect bounds = BoardLayout.TubeBounds(new Vector2(3f, 1f), 4, s_Metrics);
+            Rect bounds = Bounds(new[] { new Vector2(3f, 1f) }, new[] { 4 });
 
             Assert.That(bounds.yMin, Is.EqualTo(1f).Within(k_Eps));
         }
 
         [Test]
-        public void TubeBounds_Width_EqualsTubeWidth()
+        public void BoardBounds_OneTube_WidthEqualsTubeWidth()
         {
-            Rect bounds = BoardLayout.TubeBounds(Vector2.zero, 4, s_Metrics);
+            Rect bounds = Bounds(new[] { Vector2.zero }, new[] { 4 });
 
             Assert.That(bounds.width, Is.EqualTo(s_Metrics.TubeWidth).Within(k_Eps));
+        }
+
+        [Test]
+        public void BoardBounds_ShapesShorterThanPositions_UsesShortestCount()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(50f, 0f) };
+            var capacities = new[] { 4, 4 };
+
+            Rect bounds = Bounds(positions, capacities, new ITubeShape[] { StandardTubeShape.Instance });
+
+            Assert.That(bounds.xMax, Is.EqualTo(0.5f).Within(k_Eps));
+        }
+
+        [Test]
+        public void BoardBounds_NoTubesButShelves_ReturnsRectZero()
+        {
+            Rect bounds = Bounds(new Vector2[0], new int[0], new[] { new Vector2(1f, 1f) });
+
+            Assert.That(bounds, Is.EqualTo(Rect.zero));
         }
 
         // BoardBounds
@@ -95,7 +127,7 @@ namespace GhostPalsSort.Presentation.Tests
             var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
             var capacities = new[] { 4, 2 };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics);
+            Rect bounds = Bounds(positions, capacities);
 
             Assert.That((bounds.xMin, bounds.xMax), Is.EqualTo((-0.5f, 2.5f)));
         }
@@ -106,7 +138,7 @@ namespace GhostPalsSort.Presentation.Tests
             var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
             var capacities = new[] { 4, 2 };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics);
+            Rect bounds = Bounds(positions, capacities);
 
             Assert.That(bounds.yMax, Is.EqualTo(2.6f).Within(k_Eps));
         }
@@ -117,7 +149,7 @@ namespace GhostPalsSort.Presentation.Tests
             var positions = new[] { new Vector2(0f, -1f), new Vector2(2f, 1f) };
             var capacities = new[] { 2, 2 };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics);
+            Rect bounds = Bounds(positions, capacities);
 
             Assert.That(bounds.yMin, Is.EqualTo(-1f).Within(k_Eps));
         }
@@ -125,7 +157,7 @@ namespace GhostPalsSort.Presentation.Tests
         [Test]
         public void BoardBounds_NoTubes_ReturnsRectZero()
         {
-            Rect bounds = BoardLayout.BoardBounds(new Vector2[0], new int[0], s_Metrics);
+            Rect bounds = Bounds(new Vector2[0], new int[0]);
 
             Assert.That(bounds, Is.EqualTo(Rect.zero));
         }
@@ -136,7 +168,7 @@ namespace GhostPalsSort.Presentation.Tests
             var positions = new[] { new Vector2(0f, 0f), new Vector2(50f, 0f) };
             var capacities = new[] { 4 };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics);
+            Rect bounds = Bounds(positions, capacities);
 
             Assert.That(bounds.xMax, Is.EqualTo(0.5f).Within(k_Eps));
         }
@@ -183,9 +215,9 @@ namespace GhostPalsSort.Presentation.Tests
             var positions = new[] { new Vector2(0f, 0f), new Vector2(2f, 0f) };
             var capacities = new[] { 4, 2 };
 
-            Rect withShelves = BoardLayout.BoardBounds(positions, capacities, s_Metrics, ReadOnlySpan<Vector2>.Empty, 0.5f);
+            Rect withShelves = Bounds(positions, capacities, new Vector2[0], 0.5f);
 
-            Assert.That(withShelves, Is.EqualTo(BoardLayout.BoardBounds(positions, capacities, s_Metrics)));
+            Assert.That(withShelves, Is.EqualTo(Bounds(positions, capacities)));
         }
 
         [Test]
@@ -195,7 +227,7 @@ namespace GhostPalsSort.Presentation.Tests
             var capacities = new[] { 4, 2 };
             var shelves = new[] { new Vector2(10f, 0f) };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 1f);
+            Rect bounds = Bounds(positions, capacities, shelves,1f);
 
             Assert.That(bounds.xMax, Is.EqualTo(10.5f).Within(k_Eps));
         }
@@ -207,7 +239,7 @@ namespace GhostPalsSort.Presentation.Tests
             var capacities = new[] { 4, 2 };
             var shelves = new[] { new Vector2(0f, -5f) };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 1f);
+            Rect bounds = Bounds(positions, capacities, shelves,1f);
 
             Assert.That(bounds.yMin, Is.EqualTo(-5f - 154f / 366f).Within(k_Eps));
         }
@@ -219,9 +251,9 @@ namespace GhostPalsSort.Presentation.Tests
             var capacities = new[] { 4, 2 };
             var shelves = new[] { new Vector2(0.5f, 1f) };
 
-            Rect bounds = BoardLayout.BoardBounds(positions, capacities, s_Metrics, shelves, 0.5f);
+            Rect bounds = Bounds(positions, capacities, shelves,0.5f);
 
-            Assert.That(bounds, Is.EqualTo(BoardLayout.BoardBounds(positions, capacities, s_Metrics)));
+            Assert.That(bounds, Is.EqualTo(Bounds(positions, capacities)));
         }
 
         // Fit
@@ -378,16 +410,82 @@ namespace GhostPalsSort.Presentation.Tests
         }
 
         [Test]
-        public void FitBoard_FlooredBoard_StaysCenteredBetweenHudBands()
+        public void FitBoard_FlooredBoard_StaysCenteredBetweenWidthScaledHudBands()
         {
             Rect safe = SafeRect(9f / 16f);
             Rect board = new Rect(-50f, 3f, 100f, 2f);
 
             FitResult fit = BoardLayout.FitBoard(board, safe, 0f, 0.1f, 0.2f, 0.5f);
 
-            float availableCenterY = safe.yMin + safe.height * 0.2f + safe.height * 0.7f * 0.5f;
+            float availableHeight = safe.height - safe.width * 0.1f - safe.width * 0.2f;
+            float availableCenterY = safe.yMin + safe.width * 0.2f + availableHeight * 0.5f;
             Vector2 boardCenter = fit.Offset + board.center * fit.Scale;
             Assert.That(Vector2.Distance(boardCenter, new Vector2(safe.center.x, availableCenterY)), Is.LessThan(k_Eps));
+        }
+
+        // GiverBounds (v1.6 arch)
+
+        [Test]
+        public void GiverBounds_Default_WidthIsTubeWidthTimesRatio()
+        {
+            var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
+
+            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, metrics);
+
+            Assert.That(bounds.width, Is.EqualTo(1.2f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverBounds_Default_KeepsArchAspect()
+        {
+            var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
+
+            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, metrics);
+
+            Assert.That(bounds.height / bounds.width, Is.EqualTo(1147f / 949f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverBounds_AtPosition_IsBottomCentered()
+        {
+            Rect bounds = BoardLayout.GiverBounds(new Vector2(3f, 2f), s_Metrics);
+
+            Assert.That((bounds.center.x, bounds.yMin), Is.EqualTo((3f, 2f)));
+        }
+
+        [Test]
+        public void GiverBounds_IgnoresHoverHeadroom()
+        {
+            var noHeadroom = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0f);
+            var headroom = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 5f);
+
+            Assert.That(BoardLayout.GiverBounds(Vector2.zero, headroom), Is.EqualTo(BoardLayout.GiverBounds(Vector2.zero, noHeadroom)));
+        }
+
+        [Test]
+        public void BoardBounds_WithGiver_UsesArchWidthAndHeightPlusHeadroom()
+        {
+            var positions = new[] { new Vector2(0f, 0f), new Vector2(5f, 0f) };
+            var capacities = new[] { 4, 1 };
+            var shapes = new ITubeShape[] { StandardTubeShape.Instance, GiverArchShape.Instance };
+
+            Rect bounds = Bounds(positions, capacities, shapes);
+
+            Rect arch = BoardLayout.GiverBounds(positions[1], s_Metrics);
+            float tubeTop = Bounds(new[] { positions[0] }, new[] { 4 }).yMax;
+            Assert.That((bounds.xMax, bounds.yMax), Is.EqualTo((arch.xMax, Mathf.Max(arch.yMax + 0.3f, tubeTop))));
+        }
+
+        [Test]
+        public void BoardBounds_GiverOnly_EqualsArchRectPlusHeadroom()
+        {
+            var positions = new[] { new Vector2(1f, 1f) };
+            var capacities = new[] { 1 };
+
+            Rect bounds = Bounds(positions, capacities, new ITubeShape[] { GiverArchShape.Instance });
+
+            Rect arch = BoardLayout.GiverBounds(positions[0], s_Metrics);
+            Assert.That(bounds.height, Is.EqualTo(arch.height + 0.3f).Within(k_Eps));
         }
     }
 }

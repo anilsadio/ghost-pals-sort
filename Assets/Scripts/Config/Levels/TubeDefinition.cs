@@ -6,16 +6,16 @@ using UnityEngine;
 namespace GhostPalsSort.Config.Levels
 {
     [Serializable]
-    public struct TubeDefinition
+    public sealed class TubeDefinition
     {
         [SerializeField] private TubeKind m_Kind;
         [SerializeField] private int m_Capacity;
         [SerializeField] private Vector2 m_Position;
         [SerializeField] private PalColor m_BoundColor;
         [SerializeField] private PalColor m_CoverColor;
-        [SerializeField] private List<PalEntry> m_Contents;
+        [SerializeField] private List<PalEntry> m_Contents = new();
         [SerializeField] private int m_GiverVisibleSlots;
-        [SerializeField] private List<PalEntry> m_GiverQueue;
+        [SerializeField] private List<PalEntry> m_GiverQueue = new();
 
         public TubeKind Kind => m_Kind;
         public int Capacity => m_Capacity;

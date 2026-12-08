@@ -20,13 +20,17 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         // BoardLayoutConfig defaults, used only when the asset is missing.
         private const float k_DefaultSidePadding = 0.35f;
-        private const float k_DefaultHudFraction = 0.12f;
+        private const float k_DefaultHudTopToWidth = 0.37f;
+        private const float k_DefaultHudBottomToWidth = 0.39f;
         private const float k_DefaultMinScale = 0.5f;
 
         private Vector2[] m_Positions = new Vector2[16];
         private int[] m_Capacities = new int[16];
+        private ITubeShape[] m_Shapes = new ITubeShape[16];
         private Vector2[] m_ShelfPositions = new Vector2[8];
 
+        // The tubes, shelves and (when asked for) the extra tube, with the board's hover headroom.
+        public Rect Bounds { get; private set; }
         public Rect Screen { get; private set; }
         public Rect Safe { get; private set; }
         public Rect HudTop { get; private set; }
@@ -46,22 +50,25 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 m_Positions = new Vector2[count * 2];
                 m_Capacities = new int[count * 2];
+                m_Shapes = new ITubeShape[count * 2];
             }
 
             for (int tubeIndex = 0; tubeIndex < state.TubeCount; tubeIndex++)
             {
-                SerializedProperty tube = state.GetTube(tubeIndex);
-                m_Positions[tubeIndex] = LevelEdits.Position(tube);
-                m_Capacities[tubeIndex] = LevelEdits.Capacity(tube);
+                SerializedTube tube = state.GetTube(tubeIndex);
+                m_Positions[tubeIndex] = tube.Position;
+                m_Capacities[tubeIndex] = tube.Capacity;
+                m_Shapes[tubeIndex] = TubeShapes.For(tube.Kind);
             }
 
             if (withExtraTube)
             {
-                m_Positions[count - 1] = state.LevelSO.FindProperty(LevelEditorState.k_ExtraSpotPath).vector2Value;
+                m_Positions[count - 1] = state.ExtraSpotProperty.vector2Value;
                 m_Capacities[count - 1] = state.TargetCapacity;
+                m_Shapes[count - 1] = StandardTubeShape.Instance;
             }
 
-            SerializedProperty shelves = state.LevelSO.FindProperty(LevelEditorState.k_ShelvesPath);
+            SerializedProperty shelves = state.LevelSO.FindProperty(LevelSchema.k_Shelves);
             int shelfCount = shelves != null ? shelves.arraySize : 0;
             if (m_ShelfPositions.Length < shelfCount)
             {
@@ -73,10 +80,11 @@ namespace GhostPalsSort.Editor.LevelEditor
                 m_ShelfPositions[shelfIndex] = shelves.GetArrayElementAtIndex(shelfIndex).vector2Value;
             }
 
-            LayoutMetrics metrics = BoardLayout.Metrics(state.TubeWidth, state.SlotHeight, state.BaseHeight, state.RimHeight);
-            Rect bounds = BoardLayout.BoardBounds(
+            LayoutMetrics metrics = state.LayoutMetrics;
+            Bounds = BoardLayout.BoardBounds(
                 new ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new ReadOnlySpan<int>(m_Capacities, 0, count),
+                new ReadOnlySpan<ITubeShape>(m_Shapes, 0, count),
                 metrics,
                 new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
                 state.ShelfWidthRatio);
@@ -88,18 +96,18 @@ namespace GhostPalsSort.Editor.LevelEditor
                 screenWorld.xMax, screenWorld.yMax - screenHeight * k_SafeTopFraction);
 
             BoardLayoutConfig layout = state.Layout;
-            float hudTopFraction = layout != null ? layout.HudTopMarginFraction : k_DefaultHudFraction;
-            float hudBottomFraction = layout != null ? layout.HudBottomMarginFraction : k_DefaultHudFraction;
-            FitResult fit = BoardLayout.FitBoard(bounds, safeWorld,
+            float hudTopToWidth = layout != null ? layout.HudTopBandToWidth : k_DefaultHudTopToWidth;
+            float hudBottomToWidth = layout != null ? layout.HudBottomBandToWidth : k_DefaultHudBottomToWidth;
+            FitResult fit = BoardLayout.FitBoard(Bounds, safeWorld,
                 layout != null ? layout.SidePadding : k_DefaultSidePadding,
-                hudTopFraction, hudBottomFraction,
+                hudTopToWidth, hudBottomToWidth,
                 layout != null ? layout.MinBoardScale : k_DefaultMinScale);
 
             Scale = fit.Scale;
             Screen = ToBoard(screenWorld, fit);
             Safe = ToBoard(safeWorld, fit);
-            float hudTop = Safe.height * hudTopFraction;
-            float hudBottom = Safe.height * hudBottomFraction;
+            float hudTop = Safe.width * hudTopToWidth;
+            float hudBottom = Safe.width * hudBottomToWidth;
             HudTop = Rect.MinMaxRect(Safe.xMin, Safe.yMax - hudTop, Safe.xMax, Safe.yMax);
             HudBottom = Rect.MinMaxRect(Safe.xMin, Safe.yMin, Safe.xMax, Safe.yMin + hudBottom);
             return true;

@@ -1,8 +1,10 @@
+using GhostPalsSort.Logic.Model;
+
 namespace GhostPalsSort.Logic.Session
 {
-    public readonly struct TapResult
+    internal readonly struct TapResult
     {
-        public const int k_NoTube = -1;
+        public static readonly TapResult None = new TapResult(TapResultKind.None, TubeIds.k_NoTube, TubeIds.k_NoTube);
 
         public readonly TapResultKind Kind;
         public readonly int SourceTube;
@@ -15,19 +17,14 @@ namespace GhostPalsSort.Logic.Session
             TargetTube = targetTube;
         }
 
-        public static TapResult None()
-        {
-            return new TapResult(TapResultKind.None, k_NoTube, k_NoTube);
-        }
-
         public static TapResult Lifted(int tube)
         {
-            return new TapResult(TapResultKind.Lifted, tube, k_NoTube);
+            return new TapResult(TapResultKind.Lifted, tube, TubeIds.k_NoTube);
         }
 
         public static TapResult Dropped(int tube)
         {
-            return new TapResult(TapResultKind.Dropped, tube, k_NoTube);
+            return new TapResult(TapResultKind.Dropped, tube, TubeIds.k_NoTube);
         }
 
         public static TapResult Switched(int fromTube, int toTube)

@@ -6,107 +6,31 @@ using GhostPalsSort.Logic.Undo;
 
 namespace GhostPalsSort.Logic.Session
 {
-    public sealed class GameSession : IGameSession, IBoardReader
+    public sealed class GameSession : IGameSession
     {
         private readonly IGameEventSink m_Sink;
+        private readonly BoardReader m_Reader = new BoardReader();
         private readonly SelectionMachine m_Selection = new SelectionMachine();
         private readonly UndoHistory m_History = new UndoHistory();
         private readonly BoosterState m_Booster = new BoosterState();
+        private readonly MoveAvailabilityTracker m_Moves = new MoveAvailabilityTracker();
 
         private BoardModel m_Board;
         private int m_LevelIndex;
-        private bool m_HasMoves = true;
 
         public GameSession(IGameEventSink sink)
         {
             m_Sink = sink ?? throw new ArgumentNullException(nameof(sink));
         }
 
-        public IBoardReader Board => this;
+        public IBoardReader Board => m_Reader;
+        public bool IsFinished { get; private set; }
 
         internal BoardModel CurrentBoard => m_Board;
-        public bool IsFinished { get; private set; }
-        public int TubeCount => m_Board == null ? 0 : m_Board.TubeCount;
-        public int TargetCapacity => m_Board == null ? 0 : m_Board.TargetCapacity;
 
-        public TubeKind GetKind(int tubeId)
-        {
-            return RequireBoard().GetKind(tubeId);
-        }
+        private bool CanAct => m_Board != null && !IsFinished;
 
-        public int GetCapacity(int tubeId)
-        {
-            return RequireBoard().GetCapacity(tubeId);
-        }
-
-        public int GetCount(int tubeId)
-        {
-            return RequireBoard().GetCount(tubeId);
-        }
-
-        public Pal GetPal(int tubeId, int slot)
-        {
-            return RequireBoard().GetPal(tubeId, slot);
-        }
-
-        public bool IsLocked(int tubeId)
-        {
-            return RequireBoard().IsLocked(tubeId);
-        }
-
-        public bool IsCovered(int tubeId)
-        {
-            return RequireBoard().IsCovered(tubeId);
-        }
-
-        public bool IsClosed(int tubeId)
-        {
-            return RequireBoard().IsClosed(tubeId);
-        }
-
-        public PalColor GetBoundColor(int tubeId)
-        {
-            return RequireBoard().GetBoundColor(tubeId);
-        }
-
-        public PalColor GetCoverColor(int tubeId)
-        {
-            return RequireBoard().GetCoverColor(tubeId);
-        }
-
-        public int GetGiverRemaining(int tubeId)
-        {
-            return RequireBoard().GetGiverRemaining(tubeId);
-        }
-
-        public int GetVisibleSlots(int tubeId)
-        {
-            return RequireBoard().GetVisibleSlots(tubeId);
-        }
-
-        public float GetTubeX(int tubeId)
-        {
-            return RequireBoard().GetTubeX(tubeId);
-        }
-
-        public float GetTubeY(int tubeId)
-        {
-            return RequireBoard().GetTubeY(tubeId);
-        }
-
-        public int ShelfCount => m_Board == null ? 0 : m_Board.ShelfCount;
-
-        public float GetShelfX(int index)
-        {
-            return RequireBoard().GetShelfX(index);
-        }
-
-        public float GetShelfY(int index)
-        {
-            return RequireBoard().GetShelfY(index);
-        }
-
-        public void Start(LevelData level, int levelIndex, bool boostersUnlocked = true)
+        public void Start(LevelData level, int levelIndex, bool boostersUnlocked)
         {
             if (level == null)
             {
@@ -114,26 +38,26 @@ namespace GhostPalsSort.Logic.Session
             }
 
             m_Board = LevelBuilder.Build(level);
+            m_Reader.Attach(m_Board, level);
             m_LevelIndex = levelIndex;
             m_Selection.Clear();
             m_History.Clear();
             m_Booster.Reset(boostersUnlocked);
-            m_HasMoves = true;
+            m_Moves.Reset();
             IsFinished = false;
 
-            m_Sink.OnLevelStarted(new LevelStartedMessage(levelIndex));
-            RefreshBoosterState();
-            CheckMoves();
+            m_Sink.OnLevelStarted(new LevelStartedMessage(levelIndex, level.Difficulty));
+            AfterBoardChanged();
         }
 
         public void Tap(int tubeId)
         {
-            if (m_Board == null || IsFinished)
+            if (!CanAct)
             {
                 return;
             }
 
-            int tube = tubeId >= 0 && tubeId < m_Board.TubeCount ? tubeId : TapResult.k_NoTube;
+            int tube = tubeId >= 0 && tubeId < m_Board.TubeCount ? tubeId : TubeIds.k_NoTube;
             TapResult result = m_Selection.Tap(m_Board, tube);
             switch (result.Kind)
             {
@@ -155,7 +79,7 @@ namespace GhostPalsSort.Logic.Session
 
         public void Undo()
         {
-            if (m_Board == null || IsFinished || !m_Booster.Unlocked || m_History.Count == 0)
+            if (!CanAct || !m_Booster.Unlocked || !m_History.TryPop(out MoveRecord record))
             {
                 return;
             }
@@ -165,36 +89,23 @@ namespace GhostPalsSort.Logic.Session
                 EmitDropped(m_Selection.Clear());
             }
 
-            m_History.TryPop(out MoveRecord record);
-            MoveExecutor.ApplyUndo(m_Board, record, m_Sink);
-            RefreshBoosterState();
-            CheckMoves();
+            MoveExecutor.Revert(m_Board, record, m_Sink);
+            AfterBoardChanged();
         }
 
         public void UseExtraTube()
         {
-            if (m_Board == null || IsFinished || !m_Booster.Unlocked || m_Board.ExtraTubeUsed)
+            if (!CanAct || !m_Booster.Unlocked || m_Booster.ExtraTubeUsed)
             {
                 return;
             }
 
             TubeModel tube = LevelBuilder.CreateExtraTube(m_Board);
             m_Board.AddTube(tube);
-            m_Board.ExtraTubeUsed = true;
+            m_Booster.MarkExtraTubeUsed();
 
             m_Sink.OnExtraTubeAdded(new ExtraTubeAddedMessage(tube.Id));
-            RefreshBoosterState();
-            CheckMoves();
-        }
-
-        private BoardModel RequireBoard()
-        {
-            if (m_Board == null)
-            {
-                throw new InvalidOperationException("Session has not been started");
-            }
-
-            return m_Board;
+            AfterBoardChanged();
         }
 
         private void ApplyMove(int srcId, int dstId)
@@ -209,28 +120,27 @@ namespace GhostPalsSort.Logic.Session
                 m_History.Push(outcome.Record);
             }
 
-            RefreshBoosterState();
-
-            if (outcome.Locked && m_Board.LockedColorCount == m_Board.ColorCount)
+            // Win takes priority: the last lock never reports NoMoves.
+            if (outcome.Locked && m_Board.IsSolved)
             {
+                RefreshBoosterState();
                 IsFinished = true;
                 m_Sink.OnLevelWon(new LevelWonMessage(m_LevelIndex));
                 return;
             }
 
-            CheckMoves();
+            AfterBoardChanged();
         }
 
-        private void CheckMoves()
+        private void AfterBoardChanged()
         {
-            bool hasMoves = MoveFinder.HasAnyMove(m_Board);
-            if (hasMoves == m_HasMoves)
+            RefreshBoosterState();
+            if (!m_Moves.Update(MoveFinder.HasAnyMove(m_Board)))
             {
                 return;
             }
 
-            m_HasMoves = hasMoves;
-            if (hasMoves)
+            if (m_Moves.HasMoves)
             {
                 m_Sink.OnMovesRestored(new MovesRestoredMessage());
             }
@@ -242,27 +152,26 @@ namespace GhostPalsSort.Logic.Session
 
         private void RefreshBoosterState()
         {
-            if (m_Booster.Refresh(m_History.Count, m_Board.ExtraTubeUsed))
+            if (m_Booster.Refresh(m_History.Count))
             {
-                EmitBoosterState();
+                m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(
+                    m_Booster.Unlocked, m_Booster.UndoCount, m_Booster.ExtraTubesLeft));
             }
-        }
-
-        private void EmitBoosterState()
-        {
-            m_Sink.OnBoosterStateChanged(new BoosterStateChangedMessage(m_Booster.CanUndo, m_Booster.CanExtraTube, m_Booster.Unlocked));
         }
 
         private void EmitLifted(int tubeId)
         {
-            int count = MoveRules.GetTopGroup(m_Board.GetTube(tubeId)).Count;
-            m_Sink.OnGroupLifted(new GroupLiftedMessage(tubeId, count));
+            m_Sink.OnGroupLifted(new GroupLiftedMessage(tubeId, TopGroupCount(tubeId)));
         }
 
         private void EmitDropped(int tubeId)
         {
-            int count = MoveRules.GetTopGroup(m_Board.GetTube(tubeId)).Count;
-            m_Sink.OnGroupDropped(new GroupDroppedMessage(tubeId, count));
+            m_Sink.OnGroupDropped(new GroupDroppedMessage(tubeId, TopGroupCount(tubeId)));
+        }
+
+        private int TopGroupCount(int tubeId)
+        {
+            return MoveRules.GetTopGroup(m_Board.GetTube(tubeId)).Count;
         }
     }
 }

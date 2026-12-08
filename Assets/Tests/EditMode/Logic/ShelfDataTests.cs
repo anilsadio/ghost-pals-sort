@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Logic.Solving;
-using GhostPalsSort.Logic.Tests.Support;
+using GhostPalsSort.Tests.Support;
 using GhostPalsSort.Logic.Validation;
 using NUnit.Framework;
 
@@ -65,9 +65,9 @@ namespace GhostPalsSort.Logic.Tests
         {
             var session = new GameSession(new RecordingEventSink());
 
-            session.Start(WithShelves(k_ThreeColors), 0);
+            session.Start(WithShelves(k_ThreeColors), 0, true);
 
-            Assert.That(session.ShelfCount, Is.EqualTo(2));
+            Assert.That(session.Board.ShelfCount, Is.EqualTo(2));
         }
 
         [Test]
@@ -75,9 +75,9 @@ namespace GhostPalsSort.Logic.Tests
         {
             var session = new GameSession(new RecordingEventSink());
 
-            session.Start(WithShelves(k_ThreeColors), 0);
+            session.Start(WithShelves(k_ThreeColors), 0, true);
 
-            Assert.That((session.GetShelfX(0), session.GetShelfX(1)), Is.EqualTo((1.5f, -4f)));
+            Assert.That((session.Board.GetShelfX(0), session.Board.GetShelfX(1)), Is.EqualTo((1.5f, -4f)));
         }
 
         [Test]
@@ -85,9 +85,9 @@ namespace GhostPalsSort.Logic.Tests
         {
             var session = new GameSession(new RecordingEventSink());
 
-            session.Start(WithShelves(k_ThreeColors), 0);
+            session.Start(WithShelves(k_ThreeColors), 0, true);
 
-            Assert.That((session.GetShelfY(0), session.GetShelfY(1)), Is.EqualTo((-3f, -6.25f)));
+            Assert.That((session.Board.GetShelfY(0), session.Board.GetShelfY(1)), Is.EqualTo((-3f, -6.25f)));
         }
 
         [Test]
@@ -95,35 +95,7 @@ namespace GhostPalsSort.Logic.Tests
         {
             var session = new GameSession(new RecordingEventSink());
 
-            Assert.That(session.ShelfCount, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void Build_WithShelves_CarriesShelfCount()
-        {
-            BoardModel board = LevelBuilder.Build(WithShelves(k_ThreeColors));
-
-            Assert.That(board.ShelfCount, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Clone_WithShelves_KeepsShelfCount()
-        {
-            BoardModel board = LevelBuilder.Build(WithShelves(k_ThreeColors));
-
-            BoardModel copy = board.Clone();
-
-            Assert.That(copy.ShelfCount, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Clone_WithShelves_KeepsShelfPositions()
-        {
-            BoardModel board = LevelBuilder.Build(WithShelves(k_ThreeColors));
-
-            BoardModel copy = board.Clone();
-
-            Assert.That((copy.GetShelfX(1), copy.GetShelfY(1)), Is.EqualTo((-4f, -6.25f)));
+            Assert.That(session.Board.ShelfCount, Is.EqualTo(0));
         }
 
         [Test]

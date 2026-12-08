@@ -1,12 +1,16 @@
 using GhostPalsSort.App.Flow;
 using GhostPalsSort.App.Messages;
 using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Logic.Flow;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Input;
 using GhostPalsSort.Presentation.Layout;
+using GhostPalsSort.Presentation.Tube;
 using GhostPalsSort.Presentation.Ui;
+using GhostPalsSort.Presentation.Ui.Popups;
 using MessagePipe;
+using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
@@ -14,26 +18,47 @@ namespace GhostPalsSort.App.Scopes
 {
     public sealed class GameLifetimeScope : LifetimeScope
     {
+        [SerializeField] private PopupCatalog m_PopupCatalog;
+
         protected override void Configure(IContainerBuilder builder)
         {
             MessagePipeOptions options = builder.RegisterMessagePipe();
             RegisterBrokers(builder, options);
 
             builder.Register<MessagePipeGameEventSink>(Lifetime.Singleton).As<IGameEventSink>();
-            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>().As<IBoardReader>().AsSelf();
-            builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>().AsSelf();
+            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>();
+            builder.Register(resolver => resolver.Resolve<IGameSession>().Board, Lifetime.Singleton)
+                .As<IBoardReader>()
+                .As<IBoardLayout>()
+                .As<IBoardState>();
+            builder.Register<InputGate>(Lifetime.Singleton).As<IInputGate>();
 
-            builder.RegisterEntryPoint<InputGateNotifier>();
-            builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
+            builder.Register<LevelSequenceCatalog>(Lifetime.Singleton).As<ILevelCatalog>();
+            // Concrete on purpose: LevelFlowController is its only consumer and it stays App-internal.
+            builder.Register<LevelProgressService>(Lifetime.Singleton);
+#if UNITY_EDITOR
+            builder.Register<EditorPrefsLevelStartOverride>(Lifetime.Singleton).As<ILevelStartOverride>();
+#else
+            builder.Register<NoLevelStartOverride>(Lifetime.Singleton).As<ILevelStartOverride>();
+#endif
+            RegistrationBuilder levelFlow = builder.RegisterEntryPoint<LevelFlowController>().As<ILevelFlow>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            levelFlow.As<ILevelDebugNavigation>();
+#endif
+            builder.RegisterEntryPoint<PopupInputBlocker>();
             builder.RegisterEntryPoint<FailTimerSystem>();
             builder.RegisterEntryPoint<SfxHapticsReactor>();
 
-            builder.RegisterComponentInHierarchy<BoardView>();
+            builder.Register<PalLandFeedback>(Lifetime.Singleton);
+            builder.RegisterComponentInHierarchy<BoardView>().AsSelf().As<ITubeHitTarget>();
             builder.RegisterComponentInHierarchy<BoardFitter>();
+            builder.RegisterComponentInHierarchy<ScreenWatcher>();
             builder.RegisterComponentInHierarchy<InputView>();
             builder.RegisterComponentInHierarchy<HudView>();
-            builder.RegisterComponentInHierarchy<LevelCompletePopup>();
-            builder.RegisterComponentInHierarchy<NoMovesPopup>();
+            builder.RegisterInstance(m_PopupCatalog);
+            builder.RegisterComponentInHierarchy<PopupRoot>();
+            builder.Register<PopupService>(Lifetime.Singleton).As<IPopupService>();
+            builder.RegisterEntryPoint<PopupPresenter>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             builder.RegisterComponentInHierarchy<DebugLevelNav>();
 #endif
@@ -57,7 +82,7 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterMessageBroker<LevelWonMessage>(options);
             builder.RegisterMessageBroker<WinPresentationDoneMessage>(options);
             builder.RegisterMessageBroker<LevelFailedMessage>(options);
-            builder.RegisterMessageBroker<InputBlockChangedMessage>(options);
+            builder.RegisterMessageBroker<ScreenChangedMessage>(options);
         }
     }
 }

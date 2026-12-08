@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.Levels.LevelDefinition
   m_Id: level_014
   m_TargetCapacity: 4
+  m_Difficulty: 1
   m_Tubes:
   - m_Kind: 0
     m_Capacity: 4
@@ -80,19 +81,20 @@ MonoBehaviour:
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 2
-    m_Capacity: 2
+    m_Capacity: 1
     m_Position: {x: -0.75, y: -3.3000002}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
-    m_GiverVisibleSlots: 2
+    m_GiverVisibleSlots: 1
     m_GiverQueue:
-    - m_Color: 3
-      m_IsMystery: 0
     - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 3
       m_IsMystery: 0
     - m_Color: 6
       m_IsMystery: 0
     - m_Color: 3
       m_IsMystery: 0
   m_ExtraTubeSpot: {x: 0.75, y: -3.3000002}
+  m_Shelves: []

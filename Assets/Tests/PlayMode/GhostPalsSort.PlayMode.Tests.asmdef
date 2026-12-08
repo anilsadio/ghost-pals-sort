@@ -7,11 +7,10 @@
         "GhostPalsSort.Presentation",
         "GhostPalsSort.App",
         "VContainer",
-        "MessagePipe",
-        "UniTask",
         "Unity.TextMeshPro",
-        "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

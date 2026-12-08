@@ -1,6 +1,6 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.2
-**Date:** 2026-12-04
+**Version:** 1.9
+**Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
 
@@ -9,6 +9,21 @@
 >
 > **v1.2 (2026-12-04):** Selected Pals rise a little inside their tube (no hover above the rim). A moving Pal leaves through the top of its tube and drops into the target through its top. The top Pal of a group lands first, in the lowest free slot. A revealed Mystery also reveals the hidden Pals directly below it while they share its color. Boosters unlock at level 5; levels 1–4 are onboarding with no boosters. Ghosts are tilted 15° so they read as seen slightly from above, matching the tube art.
 
+>
+> **v1.3 (2026-12-07):** Second art drop. The **Pal Giver** is no longer a tube: a stone arch placed anywhere that holds one ghost at a time (5.7.3). Color tubes wear a color **label** around the gold base (5.7.2). The covered tube is a white cloth with a label in the required color (5.7.4). A locked tube gets a **cap** (5.5). Mystery Pals use a scrolling question-mark material and reveal with a bottom-up wipe (5.7.1). New high-res tube and shelf art and a game **background** (8).
+>
+> **v1.4 (2026-12-07):** Idle is no longer continuous: a Pal plays its idle motion once, holds still for a random 3–5 s, then plays it again (5.8).
+>
+> **v1.5 (2026-12-07):** "Play this level" in the level editor also plays levels that are not in the roster (test levels), like the bus-lane-sort desk (7.4).
+>
+> **v1.6 (2026-12-07):** Code-quality pass with no design change. Bug fixes that players or designers can notice: Restart during the win presentation replays the level just won (it used to load the next one); a fail grace of 0 s fails at once instead of crashing; the landing haptic follows `HapticsConfig`; the debug level buttons are hidden in release builds instead of showing and doing nothing; changing a giver's tube type in the level editor keeps its queue. The "Rebuild Sample Levels" and "Migrate Givers To Arch" editor menus are removed (their one-time jobs are done; the first could overwrite authored levels without asking).
+
+>
+> **v1.7 (2026-12-08):** UI art drop. The HUD, boosters, settings, end screens, loading screen and app icon follow the new UI references (7.1, 7.6, 8.1). Levels get a **difficulty tier** (Normal / Hard / Super Hard) shown on the level badge (5.10). A **Settings** popup turns sound and haptics on or off, saved on the device (7.6). Booster buttons show a count: Extra tube shows the uses left (1 or 0), Undo shows how many moves can be undone right now (5.6). Game rules do not change.
+>
+> **v1.8 (2026-12-08):** The board fills more of tall phones: the space kept free for the HUD now follows the HUD's real size, and Levels 17 and 18 use two rows instead of three so their tubes read larger (5.9).
+>
+> **v1.9 (2026-12-08):** Popups load when first needed instead of living in the game screen. Level Complete and No Moves Left are separate popups; Settings never stays open under an end screen (7.1). No change for the player.
 ---
 
 ## 1. Executive Summary
@@ -122,6 +137,7 @@ A target tube locks the moment it holds `capacity` Pals, all of one color, **and
 1. The last Pal lands. The completion animation starts directly, without returning to idle.
 2. Completion animation plays. Default: falling asleep, Pals fall asleep one by one at short staggered intervals.
 3. Pals dim and sink slightly into the tube. This is the permanent locked look (sleep idle at random phases).
+   - *(v1.3)* A **cap** (`TubeCap.png`, gold lid with a purple gem) drops onto the tube's rim with a small bounce while the Pals fall asleep. A locked tube keeps its cap.
 4. The tube can no longer be selected or be a target. Logically this is true from the moment of the move, not after the animation.
 
 A tube does **not** lock if it is a reserve tube, if it holds one color below capacity, or if it is a normal target filled with a color that owns a Color tube.
@@ -138,6 +154,8 @@ A tube does **not** lock if it is a reserve tube, if it holds one color below ca
 ### 5.6 Boosters
 
 **Unlock (v1.2):** Levels 1–4 are onboarding: the Undo and Extra tube buttons are hidden and the boosters do nothing. They unlock at level 5 (`LevelSequence.BoosterUnlockLevel`). The onboarding flow (hand pointer, red cross, green checkmark) is being prepared; those three assets are pending with Art.
+
+**Counter badges (v1.7):** the Extra tube button shows the uses left in its badge (1); once it is used (0 left) the button turns passive and the badge hides; the Undo button shows how many moves can be undone right now (the undo history length, shown up to 99, "99+" above). A button with nothing left switches to its *passive* (greyed) art and hides the badge. An irreversible move clears the history, so the Undo count drops to 0 and the player sees why Undo went grey.
 
 Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited (Undo) or once per level (Extra tube); there is no booster economy. Boosters are **not** offered on the fail screen.
 
@@ -160,8 +178,8 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 ### 5.7 Obstacles
 
 #### 5.7.1 Mystery Pal
-- A Pal whose color is hidden: colorless silhouette + question mark.
-- **Reveal:** When it becomes the top Pal of its tube, i.e. when the last Pal above it lands in another tube. A glow effect plays as it changes to its color.
+- A Pal whose color is hidden: colorless silhouette + question mark. *(v1.3: grey ghost with a dark outline and a slowly scrolling question-mark pattern over the whole body, like `HiddenPal.png`.)*
+- **Reveal:** When it becomes the top Pal of its tube, i.e. when the last Pal above it lands in another tube. A glow effect plays as it changes to its color. *(v1.3: the question pattern wipes away from the bottom up with a wavy white edge, uncovering the Pal's color.)*
 - **Reveal chain (v1.2):** Hidden Pals directly below it that share its color reveal at the same moment (and at level start). The chain stops at the first Pal of another color or a revealed Pal; the revealed run is one group.
 - At level start, Mystery Pals that are already on top are shown revealed. Level data should avoid this.
 - **Selectability:** A hidden Mystery Pal is never part of a group and can never be selected. A group stops at the first hidden Pal.
@@ -172,22 +190,26 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 
 #### 5.7.2 Color tube
 - A target tube bound to one color: tinted in that color and/or showing that color's symbol. The symbol glows while at least one Pal of its color is inside.
+- *(v1.3)* The color is shown by a **label** (`Label_White.png`, a ghost-shaped tag on a ribbon) tinted in the bound color. The ribbon wraps around the gold base, in front of the tube and of the Pals in it. The label glows while at least one Pal of its color is inside.
 - Pals of any color may be placed in it for room to move. It only locks when filled with its own color.
 - A color that owns a Color tube can lock **only** in that tube. A normal target filled with that color does not lock and stays usable.
 - At most one Color tube per color per level.
 
 #### 5.7.3 Pal Giver
-- A source with a fixed queue of Pals (order fixed in level data). Only the visible area is shown. Upcoming colors are unknown to the player.
-- **Visible slots:** 1–4, set per giver in level data. At level start, the first `min(slots, queue)` Pals are visible. Pals in the visible area are always shown in their color (a giver never shows Mystery Pals).
-- **Use:** The visible area works like a tube top. Its top group is selected with the normal rules.
-- **Placing on top:** On multi-slot givers, a group matching the top Pal's color can be placed on top while there is a free visible slot. A placed Pal counts as visible.
-- **Refill:** When the visible area is completely empty, `min(slots, remaining)` Pals arrive at once (counts as "giver released Pals", see Undo). Because refill is immediate, a giver is never empty-and-open, so it can't be an empty-tube target.
-- **Counter:** Shows how many Pals are still waiting inside (not visible ones). It shows 0 once the last Pal has arrived in the visible area and turns into a checkmark when the giver is fully empty.
-- **When empty:** The door closes and the giver can't be used or targeted again.
-- A giver is not a target tube. It never locks with a color and doesn't count toward target count.
+*(v1.3: reworked. The giver is not a tube any more.)*
+- A **stone arch** (`PalGiver.png`) that the level designer places anywhere on the board, like a tube. It holds a fixed queue of Pals (order fixed in level data). Upcoming colors are unknown to the player.
+- **One ghost at a time:** the next Pal of the queue stands inside the arch, shown in its color (a giver never shows Mystery Pals).
+- **Use:** tap the arch to select that ghost, then tap a valid target, as with a tube top. Its group is always that one ghost.
+- **Next ghost:** when the ghost leaves, the next Pal of the queue steps out into the arch right away (counts as "giver released Pals", see Undo).
+- **Nothing goes in:** the arch is never a target. Pals can't be put back into it.
+- **Counter:** the top block of the arch shows how many Pals are still waiting inside (the one in the arch not included). It shows 0 while the last ghost stands in the arch.
+- **When empty:** the arch stays empty, the counter disappears, and it can't be used or targeted again.
+- A giver never locks with a color and doesn't count toward the target count.
+- *(Before v1.3 a giver was a tube with 1–4 visible slots. Levels that used more slots are converted to the one-ghost arch: the visible Pals go back to the front of the queue in the order they would have been taken.)*
 
 #### 5.7.4 Covered tube
 - Any tube (target, reserve or color tube) whose top is covered by a cloth carrying the symbol of a **required color**. Its contents (any Pals, including Mystery) are hidden.
+- *(v1.3)* The cloth is `CoveredTube.png`: a white sheet with a gold ring under its round top, covering the whole tube and stretching with its height. The required color is shown by a **label** (`Label_White.png` tinted in that color) hanging on the cloth. On opening, the cloth and its label lift and fade.
 - **Before opening:** It can't be selected and can't be a target. It doesn't count as "empty".
 - **Opening:** When the required color locks in any target tube, the cloth lifts with an animation and the contents become visible and playable. The move that caused this is irreversible (Undo).
 - The required color must be lockable without this tube's contents (validated by the editor solver).
@@ -198,7 +220,7 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 
 | State | What happens | Asynchrony rule |
 |---|---|---|
-| Idle | Shared idle motion set (final set by Art; ideas: hem ripple, blink/eye roll, gentle float) | Random start phase per Pal + small random speed variation |
+| Idle | Shared idle motion set (final set by Art; ideas: hem ripple, blink/eye roll, gentle float). *(v1.4: plays once, then the Pal holds still for a random `IdleRestMin`–`IdleRestMax` (3–5 s), then plays again.)* | Random start phase per Pal + small random speed variation; each Pal gets its own rest length and may start mid-rest |
 | Lift | Group rises a little inside its tube (`SelectLift`; v1.2, was above the rim) | Top Pal first, the rest follow one by one after `StaggerDelay` |
 | Hover | Outline + sparkle + "selected" animation | Random phase per Pal |
 | Travel | Up out of the source, across above both rims, straight down into the target (v1.2) | The top Pal leaves first and lands in the lowest free slot; the rest follow one by one |
@@ -215,7 +237,12 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 ### 5.9 Board fit and camera
 
 - Orthographic camera, portrait. Level positions are in board units.
-- **Board fit:** Board bounds = union of all tube bounds (including tall tubes) and all shelf bounds (v1.1). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated).
+- **Board fit:** Board bounds = union of all tube bounds (including tall tubes), giver arch bounds (v1.3) and all shelf bounds (v1.1). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated). The HUD margins follow the HUD's real height, which scales with screen width, so tall phones give the board more room (v1.8). Levels with tall tubes keep to two rows so the board is not shrunk to fit three stacked rows (v1.8).
+
+### 5.10 Level difficulty tiers (v1.7)
+- Each level has a tier: **Normal**, **Hard** or **Super Hard**. It is set per level in the level editor (level header) and saved in the level asset.
+- The tier is a **signpost only**: it changes the level badge at the top of the screen (plain badge, "HARD" badge with one skull, "SUPER HARD" red badge with three skulls), and a Hard or Super Hard badge gives a short punch when the level starts. Rules, boosters and fail conditions are the same for every tier.
+- **Initial tiers** were seeded from the solver: levels 1–4 (onboarding) stay Normal; of the remaining levels, the ones the solver had to search hardest (most explored states) are Hard (about the top quarter) and the hardest two are Super Hard. Designers can change any tier in the editor afterwards.
 
 ## 6. Game Systems
 
@@ -255,12 +282,15 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 ## 7. UI/UX Flow
 
 ### 7.1 Screen inventory
-1. **Gameplay** (only scene screen): board + HUD.
-   - Top bar: "Level N", Restart button.
-   - Bottom bar: Undo button (disabled when no history), Extra tube button (disabled after use).
-   - Debug (development builds and editor only): previous/next level buttons.
-2. **Level Complete popup:** Celebration (sleeping Pals / title), "Next" button.
-3. **No Moves Left popup:** Title + single "Restart" button.
+0. **Loading screen (v1.7):** the GhostPal Sort logo, moon and "Loading..." art cover the screen while the game scene loads, then fade out when the first level is on screen.
+1. **Gameplay** (only scene screen): board + HUD. *(v1.7 layout, from the UI reference.)*
+   - Top centre: the **level badge** ("Level N"), in the art of the level's difficulty tier (5.10).
+   - Top right: **Settings** (gear) button, opens the Settings popup (7.6).
+   - Bottom row, left to right: **Extra tube** (+tube icon, uses-left badge), **Undo** (uses badge), **Reset** (yellow, restarts the level at once). Undo and Extra tube are hidden in onboarding levels 1–4 as before; Reset is always there, centred when it is alone.
+   - Debug (development builds and editor only): previous/next level buttons, drawn with the Backward/Forward art.
+2. **Level Complete screen:** full-screen purple backdrop, "Level Completed!" title, the happy witch-hat ghost in front of a slowly turning golden flare, green **Continue** button (goes to the next level).
+3. **No Available Moves screen:** full-screen purple backdrop, "No Available Moves!" title, the crying ghost, red **Retry** button (restarts the level).
+4. **Settings popup (v1.7):** see 7.6.
 
 There is no main menu or level select. The app boots straight into the saved level. **[Jam decision]**
 
@@ -276,13 +306,20 @@ Product will keep using it after the jam, so it must be easy to use.
 - Left column: the **Roster** (levels in play order; reorder with Up/Down, add, duplicate, remove) and **Not in roster** (test levels; add to roster or delete). *(2026-12-01)*
 - Scene-style canvas with a phone frame (iPhone 9:19.5) placed exactly as the game fits the board to the screen, HUD areas shaded. *(2026-12-01: frame follows the runtime fit)* Tubes are **dragged with the mouse** to any position. Snapping is optional (toggle).
 - Brush row: select, one brush per color (shown as a ghost with how many the level holds / target capacity) and an eraser. One click paints: an empty slot adds a ghost on top, a ghost is repainted; right-click removes a ghost. *(2026-12-01)*
-- Selecting a ghost shows only its states (color, a **Mystery** tick box, remove); selecting a tube shows only the tube's states: type (Target / Reserve / Pal Giver), position, capacity, Color tube color (optional), Covered required color (optional), giver queue. *(2026-12-01)*
+- Selecting a ghost shows only its states (color, a **Mystery** tick box, remove); selecting a tube shows only the tube's states: type (Target / Reserve / Pal Giver), position, capacity, Color tube color (optional), Covered required color (optional), giver queue. *(2026-12-01)* *(v1.3: a Pal Giver is drawn as the arch and has no capacity or visible-slot setting, only its position and queue.)*
 - Draggable **Extra tube spot** marker.
 - **Shelves (v1.1):** an "Add shelf" button in the level header places a shelf under the selected tube (or at the view center). On the board, shelves are drawn with the shelf art and dragged like tubes (snap applies). Selecting a shelf shows its states (position, remove); Delete removes it.
 - Level settings: target capacity, color count (derived), id/name.
-- **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4.
+- **Validation** (live, blocks save only with explicit override): each color total = target capacity; target count ≥ color count; Color tube colors unique; covered required colors exist; reserve capacity 1–3; giver slots 1–4 *(v1.3: a giver has exactly 1 visible slot)*.
 - **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
-- "Play this level" button: enters Play Mode on that level.
+- "Play this level" button: enters Play Mode on that level. *(v1.5: works for levels outside the roster too. Such a test level shows "Test" as its level label, has boosters unlocked, and never changes saved progress; Restart replays it, Next goes on to the first roster level.)*
+
+### 7.6 Settings popup (v1.7)
+- Opened by the gear button. A lilac panel with a round **X** button at its top-right corner and two toggle buttons: **Sound** (speaker / crossed speaker) and **Haptics** (vibrating phone / still phone).
+- Each tap flips the setting at once and plays the tap feedback (a haptic only when turning haptics on). Both settings are saved on the device and default to on.
+- Sound off silences every sound effect; haptics off stops every vibration (on top of the project-wide `HapticsConfig` switch).
+- While the popup is open, taps on the board are ignored. Closing it (X or tapping outside the panel) returns to the game. The popup closes by itself if the level ends or restarts.
+- **Not used (v1.7):** the Pause art (the game has no timer to pause) and the "New Item Unlocked" art (there are no unlockable items yet). Both stay in the source folder for later.
 
 ### 7.5 Input handling
 - New Input System, single pointer tap (touch on device, mouse in editor). Tap = press + release within a small movement threshold; resolved on press for responsiveness.
@@ -292,11 +329,20 @@ Product will keep using it after the jam, so it must be easy to use.
 
 - **Style:** Stylized, cute 3D ghosts. Soft shapes, readable silhouettes at small size, strong color identity. Final style by the Art candidate.
 - **Pals:** 10 characters (concept has 6, 4 new needed). One color each, plus a distinct accessory/pose/gaze for colorblind support. Shared rig and shared animation clips: idle (motion set), hover/selected, land, sleep (completion), sleep-idle. Mystery silhouette variant.
-- **Tubes:** *(v1.1: delivered as `Tube.png`, a glass cylinder on a gold base.)* Tube art that scales cleanly from capacity 1 to 10. Reserve indicator base/badge. Color tube tint/symbol with glow. Covered tube cloth with symbol + lift animation. Pal Giver body with door, counter and checkmark.
+- **Tubes:** *(v1.1: delivered as `Tube.png`, a glass cylinder on a gold base.)* Tube art that scales cleanly from capacity 1 to 10. Reserve indicator base/badge. Color tube tint/symbol with glow. Covered tube cloth with symbol + lift animation. Pal Giver body with door, counter and checkmark. *(v1.3: delivered: `Tube.png` and `Shelf.png` at high resolution, `CoveredTube.png` cloth, `Label_White.png` color label, `TubeCap.png` lock cap, `PalGiver.png` arch. The giver has no door or checkmark.)*
 - **FX:** Selection outline + sparkle, Mystery reveal glow, landing puff, completion/sleep FX, win celebration.
 - **Placeholders:** Until art arrives, cylinder tubes, using the same prefab structure so final art drops in. *(2026-12-01: Pals now use the ghost model, one mesh tinted per color through its material.)* *(v1.1, 2026-12-03: the ghost is rigged: Idle, Lift (used for Hover) and Land clips are final; Sleep, Sleep-idle and Reveal stay placeholders until Art delivers them. Eyes are a second, shared dark material.)*
 - **Shelves (v1.1):** `Shelf.png`, a grey bevelled shelf, decoration under tubes (5.4.1).
+- **Background (v1.3):** `Background-2.png`, full screen behind the board, scaled to cover the screen (cropped, never stretched).
+- **Mystery look (v1.3):** the question-mark material from the team's bus-lane-sort game (`M_Car_Question_001`, ToonCube shader), adapted to the ghost; `HiddenPal.png` is the reference and the level editor's Mystery icon.
+- **Ghost model (v1.3):** `WhiteGhost.fbx` is the plain white ghost, tinted per color. The game keeps the rigged `Ghost.fbx` for animation; `WhiteGhost.fbx` is used only if it is the same ghost with fixes (checked at import).
 - **Pending with Art:** Items 1–12 of the product GDD's "Decisions pending: art and animation" (character set, idle motion set, poses/gazes, hover look, travel arc/squash, stagger value, completion animation, locked look, reserve indicator, tube design, end screens).
+
+### 8.1 UI art (v1.7)
+- All UI art comes from the UI reference drop: chunky rounded purple buttons with dark outlines, each with a normal, pressed and (for boosters) passive look; a pressed button swaps to its pressed art.
+- UI text uses **Fredoka SemiBold** (rounded, matches the reference; SIL Open Font License). Titles on the end screens are pre-drawn art, not text.
+- End screens use a full-screen purple gradient (the reference's colours) over the board instead of a small panel.
+- **App icon:** the GhostPal Sort logo (ghost with witch hat holding the name sign), cropped square.
 
 ## 9. Audio Design
 

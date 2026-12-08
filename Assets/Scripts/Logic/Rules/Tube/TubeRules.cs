@@ -1,6 +1,6 @@
 namespace GhostPalsSort.Logic.Rules.Tube
 {
-    public readonly struct TubeRules
+    internal readonly struct TubeRules
     {
         public readonly IAccessRule Access;
         public readonly ILockRule Lock;
