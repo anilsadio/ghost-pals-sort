@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.52 (2026-12-08):** The travel tween ease is `OutSine` (was `InOutCubic`): no ease-in, a gentle ease-out.
+
 > **v1.51 (2026-12-08):** `PalView.PlayState` cross-fades (`Animator.CrossFade`, `MotionConfig.StateBlendSeconds` 0.15 s converted to the current state's normalized length, random normalized start kept; 0 falls back to `Play`). `PalPlaceholder.controller` Idle ⇄ IdleRest transitions blend 0.15 s (fixed) instead of 0.
 
 > **v1.50 (2026-12-08):** `Art/UI/Tutorial/Checkmark.png` and `Cross.png` replaced in place (same GUIDs) with brighter art from other studio projects (voxel-blast purchase success and fail icons, a matching glossy pair).
