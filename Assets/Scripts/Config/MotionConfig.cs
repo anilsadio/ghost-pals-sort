@@ -84,10 +84,6 @@ namespace GhostPalsSort.Config
         [SerializeField, Range(0f, 0.3f)] private float m_TubeSquish = 0.06f;
         [Tooltip("Seconds the tube squish takes, squash and spring back.")]
         [SerializeField, Min(0f)] private float m_TubeSquishDuration = 0.45f;
-        [Tooltip("Peak scale of the color label glow pulse (multiple of its home scale).")]
-        [SerializeField, Min(1f)] private float m_LabelGlowScale = 1.1f;
-        [Tooltip("Seconds of one half of the color label glow pulse.")]
-        [SerializeField, Min(0.01f)] private float m_LabelGlowPulseDuration = 0.5f;
 
         public float SelectLift => m_SelectLift;
         public float LiftDuration => m_LiftDuration;
@@ -121,8 +117,6 @@ namespace GhostPalsSort.Config
         public float CapLandSquash => m_CapLandSquash;
         public float TubeSquish => m_TubeSquish;
         public float TubeSquishDuration => m_TubeSquishDuration;
-        public float LabelGlowScale => m_LabelGlowScale;
-        public float LabelGlowPulseDuration => m_LabelGlowPulseDuration;
 
         private void OnValidate()
         {

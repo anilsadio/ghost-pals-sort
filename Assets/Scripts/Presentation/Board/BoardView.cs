@@ -134,8 +134,6 @@ namespace GhostPalsSort.Presentation.Board
             bool lockReady = m_Settle.Settle(sourceTube, targetTube);
             m_Settle.DrainReveals(sourceTube, m_RevealNow);
             m_Settle.DrainReveals(targetTube, m_RevealNow);
-            RefreshGlow(sourceTube);
-            RefreshGlow(targetTube);
             if (lockReady)
             {
                 StartCompletion(targetTube);
@@ -210,8 +208,6 @@ namespace GhostPalsSort.Presentation.Board
                 m_Director.Return(Mirror.GetPals(message.FromTube), sourceTube, message.ReturnedCount);
             }
 
-            RefreshGlow(message.FromTube);
-            RefreshGlow(message.ToTube);
             m_AssertPending = true;
         }
 
@@ -288,7 +284,6 @@ namespace GhostPalsSort.Presentation.Board
         private void SpawnTube(int tubeId)
         {
             m_Spawner.SpawnTube(tubeId);
-            RefreshGlow(tubeId);
         }
 
         private void HideSelectionFx()
@@ -318,8 +313,7 @@ namespace GhostPalsSort.Presentation.Board
                 m_Spawner.Tubes[tubeId].OpenCover();
                 ApplyTrueColors(tubeId);
                 m_Settle.DrainReveals(tubeId, m_RevealNow);
-                RefreshGlow(tubeId);
-            }
+                }
         }
 
         private void ApplyTrueColors(int tubeId)
@@ -331,24 +325,6 @@ namespace GhostPalsSort.Presentation.Board
                 Logic.Model.Pal data = m_Reader.GetPal(tubeId, slot);
                 pals[slot].Apply(data.Color, data.IsHidden || data.Color == PalColor.Hidden);
             }
-        }
-
-        private void RefreshGlow(int tubeId)
-        {
-            PalColor bound = m_Reader.GetBoundColor(tubeId);
-            if (bound == PalColor.None)
-            {
-                return;
-            }
-
-            List<PalView> pals = Mirror.GetPals(tubeId);
-            bool hasColor = false;
-            for (int slot = 0; slot < pals.Count && !hasColor; slot++)
-            {
-                hasColor = !pals[slot].IsHidden && pals[slot].PalColor == bound;
-            }
-
-            m_Spawner.Tubes[tubeId].SetColorGlow(hasColor);
         }
 
         private void StartCompletion(int tubeId)

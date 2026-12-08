@@ -9,6 +9,8 @@ namespace GhostPalsSort.Presentation.Tube
         public readonly LayoutMetrics Metrics;
         public readonly float FrontZ;
         public readonly float LabelFrontZ;
+        public readonly float LabelWidthRatio;
+        public readonly float LabelRibbonBaseFraction;
         public readonly float GiverBackZ;
         public readonly float ClothTopOverhang;
         public readonly float CapWidthRatio;
@@ -20,14 +22,14 @@ namespace GhostPalsSort.Presentation.Tube
         public readonly float TubeSquishDuration;
         public readonly float CoverLiftDistance;
         public readonly float CoverLiftDuration;
-        public readonly float LabelGlowScale;
-        public readonly float LabelGlowPulseDuration;
 
         public TubeViewSettings(BoardLayoutConfig layout, MotionConfig motion)
         {
             Metrics = layout.ToMetrics();
             FrontZ = layout.TubeFrontZ;
             LabelFrontZ = layout.LabelFrontZ;
+            LabelWidthRatio = layout.LabelWidthRatio;
+            LabelRibbonBaseFraction = layout.LabelRibbonBaseFraction;
             GiverBackZ = layout.GiverBackZ;
             ClothTopOverhang = layout.ClothTopOverhang;
             CapWidthRatio = layout.CapWidthRatio;
@@ -39,8 +41,6 @@ namespace GhostPalsSort.Presentation.Tube
             TubeSquish = motion.TubeSquish;
             TubeSquishDuration = motion.TubeSquishDuration;
             CoverLiftDuration = motion.CoverLiftDuration;
-            LabelGlowScale = motion.LabelGlowScale;
-            LabelGlowPulseDuration = motion.LabelGlowPulseDuration;
         }
 
         // Labels, the cap and the cloth are drawn in front of the glass.

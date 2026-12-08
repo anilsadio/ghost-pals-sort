@@ -63,7 +63,7 @@ namespace GhostPalsSort.Presentation.Tube
             gameObject.SetActive(true);
             if (catalog.TryGet(requiredColor, out PalCatalog.ColorVisual visual))
             {
-                m_Label.Show(visual.DisplayTint, false);
+                m_Label.Show(visual.DisplayTint);
             }
         }
 

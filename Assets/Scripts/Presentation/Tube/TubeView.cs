@@ -151,14 +151,6 @@ namespace GhostPalsSort.Presentation.Tube
             m_Cover.Show(cover, catalog);
         }
 
-        public void SetColorGlow(bool glowing)
-        {
-            if (m_ColorLabel != null)
-            {
-                m_ColorLabel.SetGlow(glowing);
-            }
-        }
-
         public void OpenCover()
         {
             if (m_Cover != null)
@@ -271,10 +263,12 @@ namespace GhostPalsSort.Presentation.Tube
                 m_ColorLabel = Attach(m_Parts.GetLabel());
             }
 
-            // The ribbon wraps the gold base: its top edge sits on the base's top.
-            m_ColorLabel.SetPulse(m_Settings.LabelGlowScale, m_Settings.LabelGlowPulseDuration);
-            m_ColorLabel.Place(m_Settings.Metrics.TubeWidth, m_Settings.Metrics.BaseHeight, m_Settings.PartsZ);
-            m_ColorLabel.Show(visual.DisplayTint, true);
+            // The ribbon wraps the gold base part way down; the tag hangs in front of the base and below it.
+            m_ColorLabel.Place(
+                m_Settings.Metrics.TubeWidth * m_Settings.LabelWidthRatio,
+                m_Settings.Metrics.BaseHeight * m_Settings.LabelRibbonBaseFraction,
+                m_Settings.PartsZ);
+            m_ColorLabel.Show(visual.DisplayTint);
         }
 
         private T Attach<T>(T part) where T : Component

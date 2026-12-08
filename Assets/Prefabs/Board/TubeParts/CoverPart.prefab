@@ -322,6 +322,7 @@ MonoBehaviour:
   m_LabelRenderer: {fileID: 6873824549725100635}
   m_GlowRenderer: {fileID: 96004194715792868}
   m_RibbonTopFraction: 0.75
+  m_RibbonCenterXFraction: 0.52
 --- !u!1 &5255530640517974284
 GameObject:
   m_ObjectHideFlags: 0
@@ -370,5 +371,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Tube.CoverVisual
   m_ClothSprite: {fileID: 3138720513451057129}
   m_Label: {fileID: 2391573177947823117}
-  m_LabelWidthRatio: 0.8
+  m_LabelWidthRatio: 1.02
   m_LabelRibbonTopFraction: 0.78

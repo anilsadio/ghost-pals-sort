@@ -61,6 +61,10 @@ namespace GhostPalsSort.Config
         [SerializeField] private float m_GiverBackZ = 0.2f;
         [Tooltip("The color label sits this far in front of the tube glass.")]
         [SerializeField] private float m_LabelFrontZ = 0.05f;
+        [Tooltip("Color label width (its ribbon) as a multiple of the tube width; the ribbon wraps the gold base.")]
+        [SerializeField, Min(0.1f)] private float m_LabelWidthRatio = 0.9f;
+        [Tooltip("Height of the label ribbon's top edge as a fraction of the tube base height: the ribbon wraps the base and the tag hangs in front of it.")]
+        [SerializeField] private float m_LabelRibbonBaseFraction = 0.55f;
         [Tooltip("Lock cap width as a multiple of the tube width.")]
         [SerializeField, Min(0.1f)] private float m_CapWidthRatio = 0.85f;
         [Tooltip("How far below the rim top the cap's base sits: the glass sprite's clear top band plus a little overlap, so the brim covers the mouth.")]
@@ -89,6 +93,8 @@ namespace GhostPalsSort.Config
         public float GiverSlotY => m_GiverSlotY;
         public float GiverBackZ => m_GiverBackZ;
         public float LabelFrontZ => m_LabelFrontZ;
+        public float LabelWidthRatio => m_LabelWidthRatio;
+        public float LabelRibbonBaseFraction => m_LabelRibbonBaseFraction;
         public float CapWidthRatio => m_CapWidthRatio;
         public float CapDropHeight => m_CapDropHeight;
         public float CapSeatDepth => m_CapSeatDepth;
