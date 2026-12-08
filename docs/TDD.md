@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.20
+**Version:** 1.21
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -46,6 +46,8 @@
 > **v1.19 (2026-12-08):** `PopupView` is merged into the `Popup` base class. It was a separate component on the same GameObject only because it predates `Popup` (v1.12 wrapped it to keep the prefab references). `Popup` now owns the show / hide tweens, the `CanvasGroup` + `Content` references, the durations and the `UiIdleMotion` list (`[RequireComponent(typeof(CanvasGroup))]`); the three popup prefabs were migrated (values copied, the old component removed). Base `OnDisable` is `protected virtual` (kills the tween, applies the hidden state); popups that override it call `base.OnDisable()`.
 >
 > **v1.20 (2026-12-08):** `Pal_Hidden` `_QuestionContinuousSize` 2.4 -> 1.44 (question marks 40% smaller); the pooled reveal clones copy it.
+>
+> **v1.21 (2026-12-08):** The Mystery shader is trimmed to what `Pal_Hidden` uses and renamed `GhostPalsSort/ToonGhost` (`Art/Shaders/ToonGhost/`, shader GUID kept): base color + HSV-derived shadow / light, ramp, received shadow, bottom gradient, fixed custom light, flat outline, camera-plane question pattern with the bottom-up wipe. Removed: LUT colors (and `T_ColorLut_001`), color texture, ice crack, glass, glass shell, normal map, AO, length gradient, side shade, ambient, edge highlight, outline options (inside, radial, depth bias, colour from LUT, smoothed normals), the per-UV question tiling, the unused `T_QuestionMarkMap_001` and the custom inspector. No shader keywords remain (one variant); `_QuestionIntensity` moved into the material cbuffer; `_QuestionContinuousSize` is now `_QuestionSize` (1.44). `Pal_Hidden` was cleaned of the stale properties. Same look.
 
 ---
 
@@ -755,7 +757,7 @@ Canvas_Debug (DebugLevelNav) [dev]
 - **Board sprites (v1.4):** `Tube.png` and `Shelf.png` packed into `Assets/Art/Atlases/BoardAtlas.spriteatlas` (2048 max, no rotation and no tight packing: sliced sprites need rect packing); both renderers share one material, `Board_Sprite` (URP `Sprite-Unlit-Default`), so all tubes and shelves batch. Tube sprites are transparent and drawn after the opaque Pals, in front of them by z.
 - **v1.6 sprites:** `BoardAtlas` gains `CoveredTube`, `Label_White`, `TubeCap`, `PalGiver` (+ label glow). All board sprites share `Board_Sprite`; tints are `SpriteRenderer.color` (vertex color), so labels of different colors still batch. Hi-res sources are imported with Max Size 1024 (tube/cloth) / 512 (label, cap, giver), ASTC 6x6.
 - **Background (v1.6):** `Background-2.png` is its own texture (not in the atlas; 2278×4893 → Max Size 2048, ASTC 6x6, no mipmaps), drawn by `BackgroundView` (one `SpriteRenderer`, `Board_Sprite` material, far z behind shelves) scaled to cover the camera's view (aspect-preserving, cropped) on start and on resolution change. Camera clear stays Solid Color as a fallback. One extra draw call.
-- **Mystery shader (v1.6):** `GhostPalsSort/ToonCube` (SRP-Batcher compatible CBUFFER; `shader_feature_local` keywords fixed on the one `Pal_Hidden` material and its clones, so only one variant is used). Its Outline pass is `UniversalForwardOnly` and draws only for hidden Pals. Hidden Pals add one SetPass (+1 for their outline).
+- **Mystery shader (v1.6; v1.21 `GhostPalsSort/ToonGhost`):** SRP-Batcher compatible CBUFFER, no keywords, so one variant for `Pal_Hidden` and its clones. Its Outline pass is `UniversalForwardOnly` and draws only for hidden Pals. Hidden Pals add one SetPass (+1 for their outline).
 - **Materials (shared):** `Pal_<Color>` ×10, `Pal_<Color>_Dimmed` ×10, `Pal_Mystery`, `Pal_Eyes` (v1.4), `Tube_Glass`, `Tube_Base` (v1.4: no longer used by the tube body), `Tube_Reserve`, `Tube_Color_<Color>` ×10 (only as used), `Cover_<Color>`, `Giver`, `Fx_*`. State changes swap `sharedMaterial`; no `renderer.material` and no MaterialPropertyBlock (it breaks SRP Batcher compatibility).
 - **Batching:** SRP Batcher handles skinned and static meshes sharing `PalToon`. GPU instancing is not used for skinned meshes. Tube bodies share meshes and materials.
 - **Draw calls:** Target ≤ 150 batches and ≤ 15 SetPass calls on the largest level (100 Pals + 17 tubes). Outline draws only the selected group (≤ 10).
@@ -916,7 +918,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 ## 17. Open Questions / Risks
 | Risk | Mitigation |
 |---|---|
-| ToonCube (made for boxes) on a skinned ghost: wipe box, toon light and outline may look off; its lit look differs from `Pal_<Color>` so the end of the wipe can pop | Tune `_BoxCenter/_BoxExtents`, light and outline on `Pal_Hidden`; end the wipe with the existing Reveal glow to hide the swap; fallback: instant swap |
+| ToonGhost (trimmed from a box shader) on a skinned ghost: wipe box, toon light and outline may look off; its lit look differs from `Pal_<Color>` so the end of the wipe can pop | Tune `_BoxCenter/_BoxExtents`, light and outline on `Pal_Hidden`; end the wipe with the existing Reveal glow to hide the swap; fallback: instant swap |
 | Giver migration changes level difficulty or solvability (L14–18) | Migration re-runs the solver and logs failures; designer re-tunes those levels |
 | `WhiteGhost.fbx` has no rig | Kept out of the game unless it is the same mesh with fixes; the rigged `Ghost.fbx` stays |
 | Art may not share one rig across 10 characters | `PalCatalog` can hold a per-color prefab; then pools become per color (10 × 10). Decide on art delivery |
