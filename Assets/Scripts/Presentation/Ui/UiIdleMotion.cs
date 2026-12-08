@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Ui
 {
-    // A looping idle tween on a UI element (flare spin, ghost bob or sway), started and stopped by its PopupView.
+    // A looping idle tween on a UI element (flare spin, ghost bob or sway), started and stopped by its Popup.
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
     public sealed class UiIdleMotion : MonoBehaviour
@@ -19,7 +19,7 @@ namespace GhostPalsSort.Presentation.Ui
         private Quaternion m_RestRotation;
         private Tween m_Tween;
 
-        // The owning PopupView may stop this motion from its own Awake, before this Awake has run.
+        // The owning Popup may stop this motion from its own Awake, before this Awake has run.
         private void Awake()
         {
             CacheRestPose();

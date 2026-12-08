@@ -101,7 +101,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8603194079683931385}
   - component: {fileID: 1941774390689341316}
-  - component: {fileID: 7219500977818747832}
   - component: {fileID: 614763665087212513}
   m_Layer: 0
   m_Name: LevelCompletePopup
@@ -143,26 +142,6 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
---- !u!114 &7219500977818747832
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5857173214615316209}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 494008aabaa27496787da74088b03bb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Ui.PopupView
-  m_CanvasGroup: {fileID: 1941774390689341316}
-  m_Content: {fileID: 2781127867043347162}
-  m_ShowDuration: 0.25
-  m_StartScale: 0.8
-  m_HideDuration: 0.15
-  m_IdleMotions:
-  - {fileID: 2197712834779029784}
-  - {fileID: 2825838343914914455}
 --- !u!114 &614763665087212513
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -175,7 +154,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0e01b9f0618448a6916548e3bfefea3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Ui.LevelCompletePopup
-  m_Popup: {fileID: 7219500977818747832}
+  m_CanvasGroup: {fileID: 1941774390689341316}
+  m_Content: {fileID: 2781127867043347162}
+  m_ShowDuration: 0.25
+  m_StartScale: 0.8
+  m_HideDuration: 0.15
+  m_IdleMotions:
+  - {fileID: 2197712834779029784}
+  - {fileID: 2825838343914914455}
   m_NextButton: {fileID: 2383921443541739572}
 --- !u!1 &6278095634846968806
 GameObject:

@@ -365,7 +365,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1594869180116995088}
   - component: {fileID: 1408135119024777602}
-  - component: {fileID: 2014575375668891075}
   - component: {fileID: 2425632129439931231}
   m_Layer: 0
   m_Name: SettingsPopup
@@ -407,24 +406,6 @@ CanvasGroup:
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
---- !u!114 &2014575375668891075
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7297732544749020664}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 494008aabaa27496787da74088b03bb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Ui.PopupView
-  m_CanvasGroup: {fileID: 1408135119024777602}
-  m_Content: {fileID: 5231230713602794940}
-  m_ShowDuration: 0.25
-  m_StartScale: 0.8
-  m_HideDuration: 0.15
-  m_IdleMotions: []
 --- !u!114 &2425632129439931231
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -437,7 +418,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 687eaa001d0f542a1a17774453c759f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostPalsSort.Presentation::GhostPalsSort.Presentation.Ui.SettingsPopup
-  m_Popup: {fileID: 2014575375668891075}
+  m_CanvasGroup: {fileID: 1408135119024777602}
+  m_Content: {fileID: 5231230713602794940}
+  m_ShowDuration: 0.25
+  m_StartScale: 0.8
+  m_HideDuration: 0.15
+  m_IdleMotions: []
   m_BackdropButton: {fileID: 3050269602077827906}
   m_CloseButton: {fileID: 1793344193444875601}
   m_SoundButton: {fileID: 2240250910027822049}

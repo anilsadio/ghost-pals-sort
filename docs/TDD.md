@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.18
+**Version:** 1.19
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -42,6 +42,8 @@
 > **v1.16 (2026-12-08):** HUD sits closer to the screen edges (badge centre 140 below the safe top, `BoosterRow` 175 above the safe bottom) and the board-fit bands shrink to `HudTopBandToWidth` 0.22 / `HudBottomBandToWidth` 0.275 (visible HUD art + ~25 canvas units). Height-bound boards grow about 22% (Level 2 on 9:19.5: scale 0.97 → 1.18); width-bound boards are unchanged.
 > **v1.17 (2026-12-08):** Pal travel is a slower, smooth arc that passes in front of other tubes, with a grow-then-shrink scale, and a pooled soft dust trail follows each travelling Pal; the selection sparkle uses the same soft dust texture instead of untextured squares (§8.22).
 > **v1.18 (2026-12-08):** Travel is speed-based: duration = arc length / `TravelSpeed` (9 board units/s), clamped to `TravelMinDuration` 0.4 – `TravelMaxDuration` 0.85 s. `TravelDuration` is renamed `StepOutDuration` (`[FormerlySerializedAs]`, back to 0.42 s; only the giver step-out uses it). The trail now copies the selection sparkle (small warm dots, the sparkle's colour fade, shrinking over life) instead of large dust puffs, and its transform is reset to unit scale on attach and on detach: detaching with world position kept had baked the Pal's scale (up to ~250×) into a pooled trail, which made later trails huge (§8.22.2).
+>
+> **v1.19 (2026-12-08):** `PopupView` is merged into the `Popup` base class. It was a separate component on the same GameObject only because it predates `Popup` (v1.12 wrapped it to keep the prefab references). `Popup` now owns the show / hide tweens, the `CanvasGroup` + `Content` references, the durations and the `UiIdleMotion` list (`[RequireComponent(typeof(CanvasGroup))]`); the three popup prefabs were migrated (values copied, the old component removed). Base `OnDisable` is `protected virtual` (kills the tween, applies the hidden state); popups that override it call `base.OnDisable()`.
 
 ---
 
@@ -704,7 +706,7 @@ Before v1.14 every `TubeView` instance carried all optional parts as children (C
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
 - **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (*v1.12:* `PopupRoot`; popups are created here on first show and drawn in stack order; a closed popup is inactive and the `Canvas` is disabled while nothing is on screen), `Canvas_Debug` (dev builds only, sort 20). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
-- **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (prefabs rebuilt; v1.12: `Popup` subclasses with buttons only, created by `PopupService`), `PopupView` (show / hide tweens + `UiIdleMotion` list), `LoadingScreenView` (Boot), `DebugLevelNav`, `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
+- **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (prefabs rebuilt; v1.12: `Popup` subclasses with buttons only, created by `PopupService`), `Popup` base (show / hide tweens + `UiIdleMotion` list; v1.19 merged the former `PopupView` into it), `LoadingScreenView` (Boot), `DebugLevelNav`, `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
 - **Binding:** Views subscribe to messages (`BoosterStateChanged` → button interactable + count labels via `SetText("{0}", n)`, `"99+"` above 99, labels hidden when not interactable; `LevelStarted` → badge sprite + `SetText("Level {0}", n)`; no allocations).
 - **Transitions:** DOTween scale + fade on the popup root (show and, v1.10, hide); buttons punch-scale on press; end-screen idle motions loop while shown.
 - Safe area: `SafeAreaFitter` on HUD roots; `Screen.safeArea` divided by the root canvas `pixelRect` size (v1.13).
@@ -903,7 +905,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `Popup`, `PopupInfo`, `PopupCatalog`, `IPopupService`, `PopupService`, `PopupRoot`, `PopupPresenter`, `LevelCompletePopup`, `NoMovesPopup` | Presentation | (v1.12) Popup system: catalog prefabs created on first show, stacked; presenter opens them from flow messages |
 | `LevelBadgeView`, `LevelBadgeStyle` | Presentation | (v1.10) Tier badge sprite, plate-pivoted label, punch |
 | `SettingsPopup` | Presentation | (v1.10) Sound / haptics switches, blocks input while open (v1.12: a `Popup`, opened through `IPopupService`) |
-| `PopupView`, `UiIdleMotion`, `IdleMotionKind` | Presentation | Popup show/hide tweens; (v1.10) looping idle tween (spin / bob / sway) run while a popup is shown |
+| `UiIdleMotion`, `IdleMotionKind` | Presentation | (v1.19: popup show/hide tweens live in `Popup`, no separate `PopupView`) (v1.10) looping idle tween (spin / bob / sway) run while a popup is shown |
 | `LoadingScreenView` | Presentation | (v1.10) Boot overlay, hidden by `BootLoader` after the Game scene is up |
 | `SelectionFxView` | Presentation | Sparkle + outline layer |
 | `ComponentPool<T>`, `IPoolable` | Presentation | Pooling |
