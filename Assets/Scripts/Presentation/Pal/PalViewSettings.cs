@@ -6,7 +6,6 @@ namespace GhostPalsSort.Presentation.Pal
     // Everything a PalView needs from config, read once per level (layers resolved once here, not per Pal).
     public readonly struct PalViewSettings
     {
-        public readonly PalCatalog Catalog;
         public readonly PalMaterialSets MaterialSets;
         public readonly FloatRange IdleSpeed;
         public readonly FloatRange IdleRest;
@@ -16,9 +15,8 @@ namespace GhostPalsSort.Presentation.Pal
         public readonly int PalLayer;
         public readonly int SelectedPalLayer;
 
-        public PalViewSettings(MotionConfig motion, BoardLayoutConfig layout, PalCatalog catalog, PalMaterialSets materialSets)
+        public PalViewSettings(MotionConfig motion, BoardLayoutConfig layout, PalMaterialSets materialSets)
         {
-            Catalog = catalog;
             MaterialSets = materialSets;
             IdleSpeed = motion.IdleSpeed;
             IdleRest = motion.IdleRest;

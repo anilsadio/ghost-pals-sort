@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.22
+**Version:** 1.24
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -50,6 +50,10 @@
 > **v1.21 (2026-12-08):** The Mystery shader is trimmed to what `Pal_Hidden` uses and renamed `GhostPalsSort/ToonGhost` (`Art/Shaders/ToonGhost/`, shader GUID kept): base color + HSV-derived shadow / light, ramp, received shadow, bottom gradient, fixed custom light, flat outline, camera-plane question pattern with the bottom-up wipe. Removed: LUT colors (and `T_ColorLut_001`), color texture, ice crack, glass, glass shell, normal map, AO, length gradient, side shade, ambient, edge highlight, outline options (inside, radial, depth bias, colour from LUT, smoothed normals), the per-UV question tiling, the unused `T_QuestionMarkMap_001` and the custom inspector. No shader keywords remain (one variant); `_QuestionIntensity` moved into the material cbuffer; `_QuestionContinuousSize` is now `_QuestionSize` (1.44). `Pal_Hidden` was cleaned of the stale properties. Same look.
 >
 > **v1.22 (2026-12-08):** Reveal drops the Animator `Reveal` state (the placeholder clip, started at a random normalized time, then an Idle restart, made the Pal jump). `PalMotionDirector.Reveal` now inserts `DOPunchScale(BaseScale * RevealPunch, RevealDuration, vibrato 4, elasticity 0)` on the Pal transform beside the wipe; the Animator is not touched and `OnRevealDone` only restores `BaseScale`. New `MotionConfig.RevealPunch` (0.12). `PalVisualState.Reveal` and its hash are removed; the controller's unused `Reveal` state stays.
+>
+> **v1.23 (2026-12-08):** The reveal wipe is removed. The tinted `Pal_Hidden` clone was shaded by `ToonGhost`, not like the Pal's own material, so mid-wipe the Pal looked washed out and then popped. `PalMotionDirector.Reveal` now calls `PalView.Apply(color, false)` (instant material swap) and runs the punch; deleted `PalRevealingState`, `RevealMaterialPool` (+ tests), `PalView.PlayRevealWipe` / `FastForwardWipe`, `IPalLookState.FastForward`, `MotionConfig.RevealWipeDuration`, `BoardLayoutConfig.RevealPoolSize`, `PalViewSettings.Catalog`; `PalLook.Configure` takes only the material sets. `ToonGhost` drops `_QuestionIntensity`, the wipe parameters and the wipe box (the pattern is always full).
+>
+> **v1.24 (2026-12-08):** v1.23 is reverted and the wipe fixed instead. Its two faults: `ShowWipeClone` put the clone on the eye slot too (the face vanished), and the uncovered part was toon-shaded in `DisplayTint` while the final material is Simple Lit (washed out, then a pop). Now the clone takes only the body slot (eyes keep the color set's eye material); `ToonGhost` gains `_RevealColor` (set from the color material's own `_BaseColor`) and lights the uncovered part with URP `UniversalFragmentBlinnPhong` (diffuse, main light + shadows + SH, like Simple Lit without specular), so the swap at the end is invisible; the outline width scales with `_QuestionIntensity`. `Pal_Hidden` `_QuestionWipeAngle` 180 (top to bottom). `PalLook.Configure` takes only the material sets; `PalViewSettings.Catalog` removed.
 
 ---
 

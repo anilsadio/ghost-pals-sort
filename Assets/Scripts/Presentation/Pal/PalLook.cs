@@ -1,5 +1,4 @@
 using DG.Tweening;
-using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using UnityEngine;
 
@@ -10,12 +9,13 @@ namespace GhostPalsSort.Presentation.Pal
     public sealed class PalLook
     {
         private const int k_MaterialSlots = 2;
+        private static readonly int s_BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private readonly SkinnedMeshRenderer m_Renderer;
         private readonly Material[] m_WipeSet = new Material[k_MaterialSlots];
         private readonly TweenCallback m_OnWipeDone;
-        private PalCatalog m_Catalog;
         private RevealMaterialPool m_WipePool;
+        private Material[] m_WipeTarget;
 
         public PalLook(SkinnedMeshRenderer renderer)
         {
@@ -35,9 +35,8 @@ namespace GhostPalsSort.Presentation.Pal
         internal Tween Wipe { get; set; }
         internal TweenCallback WipeDoneCallback => m_OnWipeDone;
 
-        public void Configure(PalCatalog catalog, PalMaterialSets materialSets)
+        public void Configure(PalMaterialSets materialSets)
         {
-            m_Catalog = catalog;
             MaterialSets = materialSets;
         }
 
@@ -48,8 +47,8 @@ namespace GhostPalsSort.Presentation.Pal
             TransitionTo(hidden ? PalHiddenState.Instance : PalRevealedState.Instance);
         }
 
-        // Wipes the question marks off toward color and returns true. No clone free (or no tint for the color):
-        // an instant reveal, returns false.
+        // Wipes the question marks off toward color and returns true. No clone free (or no material for the color):
+        // an instant reveal, returns false. The revealed part takes the color material's own base color.
         public bool PlayRevealWipe(PalColor color, float duration, RevealMaterialPool pool)
         {
             // Finish a running wipe before borrowing: Revealing.Exit returns WipeClone, which must still be the old clone.
@@ -58,7 +57,8 @@ namespace GhostPalsSort.Presentation.Pal
                 TransitionTo(PalRevealedState.Instance);
             }
 
-            if (pool == null || !m_Catalog.TryGet(color, out PalCatalog.ColorVisual visual) || !pool.TryRent(out Material clone))
+            Material[] target = MaterialSets != null ? MaterialSets.Get(color, false) : null;
+            if (pool == null || target == null || !pool.TryRent(out Material clone))
             {
                 Show(color, false);
                 return false;
@@ -66,7 +66,8 @@ namespace GhostPalsSort.Presentation.Pal
 
             PalColor = color;
             IsDimmed = false;
-            WipeTint = visual.DisplayTint;
+            WipeTint = target[0].HasProperty(s_BaseColorId) ? target[0].GetColor(s_BaseColorId) : Color.white;
+            m_WipeTarget = target;
             WipeDuration = duration;
             WipeClone = clone;
             m_WipePool = pool;
@@ -116,8 +117,9 @@ namespace GhostPalsSort.Presentation.Pal
 
         internal void ShowWipeClone()
         {
+            // Body wipes; the eyes keep the color set's eye material throughout.
             m_WipeSet[0] = WipeClone;
-            m_WipeSet[1] = WipeClone;
+            m_WipeSet[1] = m_WipeTarget[1];
             ShowMaterials(m_WipeSet);
         }
 
@@ -129,6 +131,7 @@ namespace GhostPalsSort.Presentation.Pal
             }
 
             m_WipePool = null;
+            m_WipeTarget = null;
             WipeClone = null;
         }
 

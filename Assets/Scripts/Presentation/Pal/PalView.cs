@@ -52,7 +52,7 @@ namespace GhostPalsSort.Presentation.Pal
         public void Configure(in PalViewSettings settings)
         {
             m_Settings = settings;
-            m_Look.Configure(settings.Catalog, settings.MaterialSets);
+            m_Look.Configure(settings.MaterialSets);
             ResetScale();
             SetSelected(false);
         }

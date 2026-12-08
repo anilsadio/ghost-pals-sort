@@ -45,7 +45,7 @@ Material:
     - _OutlineWidth: 0.45
     - _QuestionIntensity: 1
     - _QuestionSize: 1.44
-    - _QuestionWipeAngle: 0
+    - _QuestionWipeAngle: 180
     - _QuestionWipeEdgeWidth: 0.03
     - _QuestionWipeSoftness: 0.01
     - _QuestionWipeWave: 0.015
@@ -64,5 +64,6 @@ Material:
     - _OutlineColor: {r: 0.13, g: 0.07, b: 0.2, a: 1}
     - _QuestionScroll: {r: 0.05, g: -0.08, b: 0, a: 0}
     - _QuestionWipeEdgeColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RevealColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

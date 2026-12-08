@@ -3,7 +3,7 @@
 #define TOON_GHOST_INPUT_INCLUDED
 
 CBUFFER_START(UnityPerMaterial)
-    half4  _BaseColor;
+    half4  _BaseColor, _RevealColor;
     half   _ShadowDarken, _ShadowSaturate, _ShadowHueShift;
     half   _LightBrighten, _LightDesaturate, _LightHueShift;
     half   _ShadowThreshold, _ShadowSmoothness, _LightThreshold, _LightSmoothness;

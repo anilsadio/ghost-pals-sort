@@ -31,7 +31,7 @@ namespace GhostPalsSort.Presentation.Tests
             m_Sets = new PalMaterialSets(m_Catalog);
             m_Pool = new RevealMaterialPool();
             m_Look = new PalLook(m_Renderer);
-            m_Look.Configure(m_Catalog, m_Sets);
+            m_Look.Configure(m_Sets);
         }
 
         [TearDown]
@@ -134,6 +134,17 @@ namespace GhostPalsSort.Presentation.Tests
             Assert.That(m_Pool.FreeCount, Is.EqualTo(1));
             Assert.That(shown, Is.Not.SameAs(m_Catalog.HiddenMaterial).And.Not.SameAs(m_Sets.Mystery[0]));
             Assert.That(m_Look.PalColor, Is.EqualTo(PalColor.Red));
+        }
+
+        [Test]
+        public void PlayRevealWipe_CloneFree_KeepsTheColorSetEyes()
+        {
+            m_Pool.Warm(m_Catalog.HiddenMaterial, 1);
+            m_Look.Show(PalColor.Red, true);
+
+            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
+
+            Assert.That(m_Renderer.sharedMaterials[1], Is.SameAs(m_Sets.Get(PalColor.Red, false)[1]));
         }
 
         [Test]

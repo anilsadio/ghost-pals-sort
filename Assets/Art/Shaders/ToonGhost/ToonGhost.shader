@@ -6,7 +6,8 @@
 // camera-relative light (_LightYaw / _LightPitch, frame tilted by _CLViewPitch). Received main light
 // shadows pull toward the shadow color. Bottom Gradient: the lower body fades into the shadow color.
 // Question marks: a scrolling pattern projected on the camera plane covers the body; _QuestionIntensity
-// 1 -> 0 wipes it away from the screen bottom up, along a wavy bright line over the _BoxCenter/_BoxExtents box.
+// 1 -> 0 wipes the hidden look away along a wavy bright line over the _BoxCenter/_BoxExtents box (top to bottom at
+// _QuestionWipeAngle 180); the uncovered part is lit like the Pal's Simple Lit color material in _RevealColor.
 // Outline (ToonGhostOutline.hlsl): inverted hull, width constant on screen, flat _OutlineColor. The lit pass
 // writes the stencil so only the outer silhouette is outlined (one extra draw per object).
 Shader "GhostPalsSort/ToonGhost"
@@ -52,6 +53,7 @@ Shader "GhostPalsSort/ToonGhost"
         [NoScaleOffset] _QuestionTex ("Question Pattern", 2D) = "black" {}
         _QuestionSize ("Pattern Size (world units)", Range(0.05, 10)) = 1
         _QuestionScroll ("Scroll Speed", Vector) = (0.05, -0.08, 0, 0)
+        _RevealColor ("Reveal Color (set per reveal from the color material)", Color) = (1, 1, 1, 1)
         _QuestionIntensity ("Reveal (1 = hidden, 0 = wiped away)", Range(0, 1)) = 1
         _QuestionWipeEdgeColor ("Wipe Edge Color", Color) = (1, 1, 1, 1)
         _QuestionWipeEdgeWidth ("Wipe Edge Width (share of height)", Range(0, 0.3)) = 0.05

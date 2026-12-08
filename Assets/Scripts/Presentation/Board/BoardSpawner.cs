@@ -64,7 +64,7 @@ namespace GhostPalsSort.Presentation.Board
         {
             ReleaseAll();
             m_TubeSettings = new TubeViewSettings(m_Layout, m_Motion);
-            m_PalSettings = new PalViewSettings(m_Motion, m_Layout, m_Catalog, m_MaterialSets);
+            m_PalSettings = new PalViewSettings(m_Motion, m_Layout, m_MaterialSets);
             RevealPool.Warm(m_Catalog.HiddenMaterial, m_Layout.RevealPoolSize);
             SpawnShelves();
         }
