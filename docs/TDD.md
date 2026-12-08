@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.41 (2026-12-08):** `UnlockMilestone` gains `m_Description` (TextArea); `NewItemUnlockedPopup.m_DescriptionLabel` (TMP, Fredoka, auto-size 28–46, wraps) sits between the name (anchor y 0.31) and "Tap to continue".
+
 > **v1.40 (2026-12-08):** New Item Unlocked popup.
 > - **Config:** `UnlockMilestoneConfig` SO (Config, `Data/Config/UnlockMilestones.asset`): rows of `{ string Id, int LevelNumber (1-based, as shown in the HUD), Sprite Image, Color ImageTint, string DisplayName }`. Rows: MysteryPal 5, ColorTube 8 (Label_White tinted Red), CoveredTube 11, PalGiver 14. Editor `OnValidate` warns on duplicate ids or levels.
 > - **Seen state:** `IUnlockSeenStore` (Logic/Services) with `bool IsSeen(string id)` / `MarkSeen(string id)`; App `PlayerPrefsUnlockSeenStore` (one key per id), registered in `RootLifetimeScope` next to the save service.
