@@ -9,17 +9,25 @@ namespace GhostPalsSort.App.Flow
     {
         private readonly ILevelCatalog m_Catalog;
 
-        public RosterLevel(ILevelCatalog catalog, int index)
+        public RosterLevel(ILevelCatalog catalog, LevelLoop loop, int index)
         {
             m_Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            if (loop == null)
+            {
+                throw new ArgumentNullException(nameof(loop));
+            }
+
             Index = index;
+            Slot = loop.SlotOf(index);
         }
 
-        public LevelData Data => m_Catalog.Get(Index);
+        public LevelData Data => m_Catalog.Get(Slot);
 
         public int Index { get; }
 
-        public bool BoostersUnlocked => m_Catalog.AreBoostersUnlocked(Index);
+        public int Slot { get; }
+
+        public bool BoostersUnlocked => m_Catalog.AreBoostersUnlocked(Slot);
 
         public bool SavesProgress => true;
 

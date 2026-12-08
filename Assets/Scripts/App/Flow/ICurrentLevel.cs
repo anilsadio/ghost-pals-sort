@@ -7,8 +7,11 @@ namespace GhostPalsSort.App.Flow
     {
         LevelData Data { get; }
 
-        /// <summary>Roster position, or -1 for a pinned level.</summary>
+        /// <summary>Raw level index (keeps counting past the roster), or -1 for a pinned level.</summary>
         int Index { get; }
+
+        /// <summary>Roster slot the level plays, or -1 for a pinned level.</summary>
+        int Slot { get; }
 
         bool BoostersUnlocked { get; }
 

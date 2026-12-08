@@ -15,6 +15,8 @@ namespace GhostPalsSort.App.Flow
 
         public int Index => LevelStartRequest.NotInRoster;
 
+        public int Slot => LevelStartRequest.NotInRoster;
+
         public bool BoostersUnlocked => true;
 
         public bool SavesProgress => false;

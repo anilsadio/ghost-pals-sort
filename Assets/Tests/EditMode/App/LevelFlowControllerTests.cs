@@ -3,6 +3,7 @@ using GhostPalsSort.App.Tests.Support;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Flow;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
@@ -13,12 +14,18 @@ namespace GhostPalsSort.App.Tests
     {
         private const int k_LevelCount = 5;
         private const int k_FirstBoosterIndex = 3;
+        private const int k_LoopStart = 2;
 
         private MessageChannel<NoMovesMessage> m_NoMoves;
         private MessageChannel<MovesRestoredMessage> m_MovesRestored;
         private MessageChannel<LevelFailedMessage> m_LevelFailed;
         private MessageChannel<LevelWonMessage> m_LevelWon;
         private MessageChannel<WinPresentationDoneMessage> m_WinPresentationDone;
+        private MessageChannel<LevelCompleteReadyMessage> m_LevelCompleteReady;
+        private FakeInventoryService m_Inventory;
+        private FakeLevelRewardTable m_Rewards;
+        private LevelRewardLedger m_Ledger;
+        private int m_ChainLength;
         private FakeGameSession m_Session;
         private FakeLevelCatalog m_Catalog;
         private FakeLevelStartOverride m_Override;
@@ -33,6 +40,10 @@ namespace GhostPalsSort.App.Tests
             m_LevelFailed = new MessageChannel<LevelFailedMessage>();
             m_LevelWon = new MessageChannel<LevelWonMessage>();
             m_WinPresentationDone = new MessageChannel<WinPresentationDoneMessage>();
+            m_LevelCompleteReady = new MessageChannel<LevelCompleteReadyMessage>();
+            m_Inventory = new FakeInventoryService(0, 0);
+            m_Rewards = new FakeLevelRewardTable();
+            m_ChainLength = 1;
             m_Session = new FakeGameSession();
             m_Catalog = new FakeLevelCatalog(k_LevelCount, k_FirstBoosterIndex);
             m_Override = new FakeLevelStartOverride();
@@ -151,7 +162,7 @@ namespace GhostPalsSort.App.Tests
         }
 
         [Test]
-        public void Next_OnTheLastLevel_WrapsToTheFirst()
+        public void Next_OnTheLastRosterLevel_ContinuesAtTheRawIndexPlayingTheLoopSlot()
         {
             m_Save.LevelIndex = k_LevelCount - 1;
             StartFlow();
@@ -159,7 +170,111 @@ namespace GhostPalsSort.App.Tests
 
             m_Controller.Next();
 
-            Assert.That(m_Session.LastStart.Index, Is.EqualTo(0));
+            Assert.That(m_Session.LastStart.Index, Is.EqualTo(k_LevelCount));
+            Assert.That(m_Session.LastStart.Level, Is.SameAs(m_Catalog.Get(k_LoopStart)));
+            Assert.That(m_Save.LevelIndex, Is.EqualTo(k_LevelCount));
+        }
+
+        [Test]
+        public void Start_FromARawIndexPastTheRoster_PlaysTheLoopedSlot()
+        {
+            m_Save.LevelIndex = k_LevelCount + 1;
+
+            StartFlow();
+
+            Assert.That(m_Session.LastStart.Index, Is.EqualTo(k_LevelCount + 1));
+            Assert.That(m_Session.LastStart.Level, Is.SameAs(m_Catalog.Get(k_LoopStart + 1)));
+        }
+
+        [Test]
+        public void WinPresentationDone_ChainLevel_AdvancesWithoutTheReadyMessage()
+        {
+            m_ChainLength = 4;
+            StartFlow();
+
+            WinAndFinishPresentation();
+
+            Assert.That(m_LevelCompleteReady.Published, Is.Empty);
+            Assert.That(m_Session.LastStart.Index, Is.EqualTo(1));
+            Assert.That(m_Save.LevelIndex, Is.EqualTo(1));
+            Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.Playing));
+        }
+
+        [Test]
+        public void WinPresentationDone_LastChainLevel_PublishesTheReadyMessage()
+        {
+            m_ChainLength = 2;
+            m_Save.LevelIndex = 1;
+            StartFlow();
+
+            WinAndFinishPresentation();
+
+            Assert.That(m_LevelCompleteReady.Published.Count, Is.EqualTo(1));
+            Assert.That(m_Session.LastStart.Index, Is.EqualTo(1));
+            Assert.That(m_Controller.State, Is.EqualTo(LevelFlowState.WinPopup));
+        }
+
+        [Test]
+        public void WinPresentationDone_OnAPinnedLevel_PublishesTheReadyMessageAndPaysNothing()
+        {
+            m_Rewards.With(0, new LevelRewardLine(InventoryItemType.Undo, 1));
+            m_Override.Set(LevelStartRequest.Pinned(LevelDataFactory.Parse("cap=2 T2:RR|T2:")));
+            StartFlow();
+
+            WinAndFinishPresentation();
+
+            Assert.That(m_LevelCompleteReady.Published.Count, Is.EqualTo(1));
+            Assert.That(m_Ledger.Pending, Is.Empty);
+        }
+
+        [Test]
+        public void WinPresentationDone_GrantsTheLevelsRewardOnce()
+        {
+            m_Rewards.With(0, new LevelRewardLine(InventoryItemType.Undo, 1), new LevelRewardLine(InventoryItemType.ExtraTube, 1));
+            StartFlow();
+
+            WinAndFinishPresentation();
+            m_WinPresentationDone.Publish(new WinPresentationDoneMessage());
+
+            Assert.That(m_Inventory.GetAmount(InventoryItemType.Undo), Is.EqualTo(1));
+            Assert.That(m_Inventory.GetAmount(InventoryItemType.ExtraTube), Is.EqualTo(1));
+            Assert.That(m_Ledger.Pending.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void WinPresentationDone_ChainLevels_SumThePendingRewards()
+        {
+            m_ChainLength = 4;
+            m_Rewards.With(0, new LevelRewardLine(InventoryItemType.Undo, 1)).With(1, new LevelRewardLine(InventoryItemType.Undo, 2));
+            StartFlow();
+
+            WinAndFinishPresentation();
+            WinAndFinishPresentation();
+
+            Assert.That(m_Ledger.Pending.Count, Is.EqualTo(1));
+            Assert.That(m_Ledger.Pending[0].Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void WinPresentationDone_LoopedLevel_PaysItsSlotsRow()
+        {
+            m_Rewards.With(k_LoopStart, new LevelRewardLine(InventoryItemType.ExtraTube, 1));
+            m_Save.LevelIndex = k_LevelCount;
+            StartFlow();
+
+            WinAndFinishPresentation();
+
+            Assert.That(m_Inventory.GetAmount(InventoryItemType.ExtraTube), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WinPresentationDone_LevelWithoutARow_PaysNothing()
+        {
+            StartFlow();
+
+            WinAndFinishPresentation();
+
+            Assert.That(m_Ledger.Pending, Is.Empty);
         }
 
         [Test]
@@ -369,11 +484,13 @@ namespace GhostPalsSort.App.Tests
 
         private void StartFlow()
         {
+            var loop = new LevelLoop(k_LevelCount, k_LoopStart);
+            m_Ledger = new LevelRewardLedger(m_Rewards, m_Inventory);
             m_Controller = new LevelFlowController(
                 m_Session,
                 m_Catalog,
                 m_Override,
-                new LevelProgressService(m_Catalog, m_Save),
+                new LevelProgressService(loop, m_Save),
                 m_NoMoves,
                 m_MovesRestored,
                 m_LevelFailed,
@@ -381,7 +498,11 @@ namespace GhostPalsSort.App.Tests
                 m_WinPresentationDone,
                 m_MovesRestored,
                 m_LevelWon,
-                m_LevelFailed);
+                m_LevelFailed,
+                m_LevelCompleteReady,
+                loop,
+                new OnboardingChain(m_ChainLength),
+                m_Ledger);
             m_Controller.Initialize();
             m_Controller.Start();
         }

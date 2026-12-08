@@ -38,7 +38,7 @@ namespace GhostPalsSort.App.Flow
 
         public event PropertyChangedEventHandler PropertyChanged;
 
-        /// <summary>1-based, as the level badge shows it, clamped to the sequence.</summary>
+        /// <summary>1-based, as the level badge shows it, clamped to the roster length.</summary>
         [Category(k_Category)]
         [DisplayName("Target Level")]
         [Sort(0)]
@@ -55,7 +55,7 @@ namespace GhostPalsSort.App.Flow
         [Category(k_Category)]
         [DisplayName("Current Level")]
         [Sort(1)]
-        public string CurrentLevel => m_CurrentLevel + " / " + m_Catalog.Count;
+        public string CurrentLevel => m_CurrentLevel + " (roster " + m_Catalog.Count + ")";
 
         // Lifecycle, not an option: Browsable(false) keeps SRDebugger from listing it as a button.
         [Browsable(false)]

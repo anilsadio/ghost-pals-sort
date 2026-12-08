@@ -4,6 +4,7 @@ using GhostPalsSort.App.Services;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Flow;
 using GhostPalsSort.Config;
+using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Input;
@@ -23,6 +24,8 @@ namespace GhostPalsSort.App.Scopes
     {
         [SerializeField] private PopupCatalog m_PopupCatalog;
         [SerializeField] private TutorialConfig m_TutorialConfig;
+        [SerializeField] private OnboardingConfig m_OnboardingConfig;
+        [SerializeField] private LevelRewardConfig m_LevelRewardConfig;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -43,6 +46,11 @@ namespace GhostPalsSort.App.Scopes
 
             builder.Register<LevelSequenceCatalog>(Lifetime.Singleton).As<ILevelCatalog>();
             // Concrete on purpose: LevelFlowController is its only consumer and it stays App-internal.
+            builder.RegisterInstance(m_OnboardingConfig);
+            builder.RegisterInstance(m_LevelRewardConfig).As<ILevelRewardTable>();
+            builder.Register(resolver => CreateLoop(resolver), Lifetime.Singleton);
+            builder.Register(_ => new OnboardingChain(m_OnboardingConfig.ChainLength), Lifetime.Singleton);
+            builder.Register<LevelRewardLedger>(Lifetime.Singleton).AsSelf().As<IRewardSummary>();
             builder.Register<LevelProgressService>(Lifetime.Singleton);
 #if UNITY_EDITOR
             builder.Register<EditorPrefsLevelStartOverride>(Lifetime.Singleton).As<ILevelStartOverride>();
@@ -85,6 +93,13 @@ namespace GhostPalsSort.App.Scopes
 #endif
         }
 
+        private LevelLoop CreateLoop(IObjectResolver resolver)
+        {
+            int rosterCount = resolver.Resolve<ILevelCatalog>().Count;
+            m_OnboardingConfig.WarnIfLoopStartPastRoster(rosterCount);
+            return new LevelLoop(rosterCount, System.Math.Min(m_OnboardingConfig.LoopStartIndex, rosterCount - 1));
+        }
+
         private static void RegisterBrokers(IContainerBuilder builder, MessagePipeOptions options)
         {
             builder.RegisterMessageBroker<LevelStartedMessage>(options);
@@ -102,6 +117,7 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterMessageBroker<MovesRestoredMessage>(options);
             builder.RegisterMessageBroker<LevelWonMessage>(options);
             builder.RegisterMessageBroker<WinPresentationDoneMessage>(options);
+            builder.RegisterMessageBroker<LevelCompleteReadyMessage>(options);
             builder.RegisterMessageBroker<LevelFailedMessage>(options);
             builder.RegisterMessageBroker<ScreenChangedMessage>(options);
         }

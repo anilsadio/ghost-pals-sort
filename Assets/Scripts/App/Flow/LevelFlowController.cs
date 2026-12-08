@@ -1,6 +1,7 @@
 using System;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Flow;
+using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
 using MessagePipe;
 using VContainer.Unity;
@@ -26,6 +27,10 @@ namespace GhostPalsSort.App.Flow
         private readonly IPublisher<MovesRestoredMessage> m_MovesRestoredPublisher;
         private readonly IPublisher<LevelWonMessage> m_LevelWonPublisher;
         private readonly IPublisher<LevelFailedMessage> m_LevelFailedPublisher;
+        private readonly IPublisher<LevelCompleteReadyMessage> m_LevelCompleteReadyPublisher;
+        private readonly LevelLoop m_Loop;
+        private readonly OnboardingChain m_Chain;
+        private readonly LevelRewardLedger m_Ledger;
         private readonly LevelFlowStateMachine m_State = new LevelFlowStateMachine();
         private ICurrentLevel m_Current;
         private IDisposable m_Subscriptions;
@@ -42,7 +47,11 @@ namespace GhostPalsSort.App.Flow
             ISubscriber<WinPresentationDoneMessage> winPresentationDone,
             IPublisher<MovesRestoredMessage> movesRestoredPublisher,
             IPublisher<LevelWonMessage> levelWonPublisher,
-            IPublisher<LevelFailedMessage> levelFailedPublisher)
+            IPublisher<LevelFailedMessage> levelFailedPublisher,
+            IPublisher<LevelCompleteReadyMessage> levelCompleteReadyPublisher,
+            LevelLoop loop,
+            OnboardingChain chain,
+            LevelRewardLedger ledger)
         {
             m_Session = session;
             m_Catalog = catalog;
@@ -56,6 +65,10 @@ namespace GhostPalsSort.App.Flow
             m_MovesRestoredPublisher = movesRestoredPublisher;
             m_LevelWonPublisher = levelWonPublisher;
             m_LevelFailedPublisher = levelFailedPublisher;
+            m_LevelCompleteReadyPublisher = levelCompleteReadyPublisher;
+            m_Loop = loop;
+            m_Chain = chain;
+            m_Ledger = ledger;
         }
 
         public LevelFlowState State => m_State.State;
@@ -88,6 +101,7 @@ namespace GhostPalsSort.App.Flow
             LoadCurrent();
         }
 
+        // Raw level index: past the roster it plays the looped slot.
         public void Load(int index)
         {
             Begin(LevelStartRequest.Roster(index));
@@ -129,7 +143,7 @@ namespace GhostPalsSort.App.Flow
             else
             {
                 m_Progress.Begin(request.RosterIndex);
-                m_Current = new RosterLevel(m_Catalog, m_Progress.Current);
+                m_Current = new RosterLevel(m_Catalog, m_Loop, m_Progress.Current);
             }
 
             LoadCurrent();
@@ -146,10 +160,26 @@ namespace GhostPalsSort.App.Flow
 
         private void OnWinPresentationDone()
         {
-            if (m_State.TryEnter(LevelFlowState.WinPopup) && m_Current.SavesProgress)
+            if (!m_State.TryEnter(LevelFlowState.WinPopup))
             {
-                m_Progress.RecordWin();
+                return;
             }
+
+            if (!m_Current.SavesProgress)
+            {
+                m_LevelCompleteReadyPublisher.Publish(new LevelCompleteReadyMessage());
+                return;
+            }
+
+            m_Progress.RecordWin();
+            m_Ledger.Grant(m_Current.Slot);
+            if (m_Chain.SkipsWinPopup(m_Current.Index))
+            {
+                Next();
+                return;
+            }
+
+            m_LevelCompleteReadyPublisher.Publish(new LevelCompleteReadyMessage());
         }
     }
 }

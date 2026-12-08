@@ -14,7 +14,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
         private readonly UnlockPopupGate m_UnlockGate;
         private readonly ISubscriber<LevelStartedMessage> m_LevelStarted;
         private readonly ISubscriber<LevelWonMessage> m_LevelWon;
-        private readonly ISubscriber<WinPresentationDoneMessage> m_WinPresentationDone;
+        private readonly ISubscriber<LevelCompleteReadyMessage> m_LevelCompleteReady;
         private readonly ISubscriber<LevelFailedMessage> m_LevelFailed;
         private IDisposable m_Subscriptions;
 
@@ -24,7 +24,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             UnlockPopupGate unlockGate,
             ISubscriber<LevelStartedMessage> levelStarted,
             ISubscriber<LevelWonMessage> levelWon,
-            ISubscriber<WinPresentationDoneMessage> winPresentationDone,
+            ISubscriber<LevelCompleteReadyMessage> levelCompleteReady,
             ISubscriber<LevelFailedMessage> levelFailed)
         {
             m_Popups = popups;
@@ -32,7 +32,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             m_UnlockGate = unlockGate;
             m_LevelStarted = levelStarted;
             m_LevelWon = levelWon;
-            m_WinPresentationDone = winPresentationDone;
+            m_LevelCompleteReady = levelCompleteReady;
             m_LevelFailed = levelFailed;
         }
 
@@ -41,7 +41,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             DisposableBagBuilder bag = DisposableBag.CreateBuilder();
             m_LevelStarted.Subscribe(OnLevelStarted).AddTo(bag);
             m_LevelWon.Subscribe(OnLevelWon).AddTo(bag);
-            m_WinPresentationDone.Subscribe(OnWinPresentationDone).AddTo(bag);
+            m_LevelCompleteReady.Subscribe(OnLevelCompleteReady).AddTo(bag);
             m_LevelFailed.Subscribe(OnLevelFailed).AddTo(bag);
             m_Subscriptions = bag.Build();
         }
@@ -69,7 +69,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             m_Popups.Close<SettingsPopup>();
         }
 
-        private void OnWinPresentationDone(WinPresentationDoneMessage message)
+        private void OnLevelCompleteReady(LevelCompleteReadyMessage message)
         {
             m_Popups.Show<LevelCompletePopup>(m_Flow.PopupDelay);
         }

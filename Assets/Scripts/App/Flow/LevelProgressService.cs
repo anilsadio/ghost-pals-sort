@@ -10,25 +10,26 @@ namespace GhostPalsSort.App.Flow
     /// </summary>
     public sealed class LevelProgressService
     {
+        private readonly LevelLoop m_Loop;
         private readonly LevelProgression m_Progression;
         private readonly ISaveService m_Save;
         private bool m_HasPending;
         private int m_PendingIndex;
 
-        public LevelProgressService(ILevelCatalog catalog, ISaveService save)
+        public LevelProgressService(LevelLoop loop, ISaveService save)
         {
-            if (catalog == null)
-            {
-                throw new ArgumentNullException(nameof(catalog));
-            }
-
+            m_Loop = loop ?? throw new ArgumentNullException(nameof(loop));
             m_Save = save ?? throw new ArgumentNullException(nameof(save));
-            m_Progression = new LevelProgression(catalog.Count, save.LevelIndex);
+            m_Progression = new LevelProgression(save.LevelIndex);
         }
 
+        /// <summary>The raw level index: keeps counting past the roster.</summary>
         public int Current => m_Progression.Current;
 
-        /// <summary>Makes <paramref name="index"/> (clamped) the current level and drops any pending advance.</summary>
+        /// <summary>The roster slot the current level plays.</summary>
+        public int CurrentSlot => m_Loop.SlotOf(m_Progression.Current);
+
+        /// <summary>Makes <paramref name="index"/> (raw, clamped at 0) the current level and drops any pending advance.</summary>
         public void Begin(int index)
         {
             m_Progression.Set(index);

@@ -1,5 +1,5 @@
 using GhostPalsSort.App.Flow;
-using GhostPalsSort.App.Tests.Support;
+using GhostPalsSort.Logic.Flow;
 using GhostPalsSort.Tests.Support;
 using NUnit.Framework;
 
@@ -9,6 +9,7 @@ namespace GhostPalsSort.App.Tests
     public sealed class LevelProgressServiceTests
     {
         private const int k_LevelCount = 3;
+        private const int k_LoopStart = 1;
 
         private FakeSaveService m_Save;
         private LevelProgressService m_Service;
@@ -29,11 +30,19 @@ namespace GhostPalsSort.App.Tests
         }
 
         [Test]
-        public void Constructor_ClampsASavedIndexPastTheEnd()
+        public void Constructor_KeepsASavedIndexPastTheRosterRaw()
         {
             m_Save.LevelIndex = 40;
 
-            Assert.That(Create().Current, Is.EqualTo(k_LevelCount - 1));
+            Assert.That(Create().Current, Is.EqualTo(40));
+        }
+
+        [Test]
+        public void CurrentSlot_PastTheRoster_FollowsTheLoop()
+        {
+            m_Save.LevelIndex = k_LevelCount;
+
+            Assert.That(Create().CurrentSlot, Is.EqualTo(k_LoopStart));
         }
 
         [Test]
@@ -54,13 +63,13 @@ namespace GhostPalsSort.App.Tests
         }
 
         [Test]
-        public void RecordWin_OnTheLastLevel_SavesTheFirst()
+        public void RecordWin_OnTheLastRosterLevel_SavesTheRawNextIndex()
         {
             m_Service.Begin(k_LevelCount - 1);
 
             m_Service.RecordWin();
 
-            Assert.That(m_Save.LevelIndex, Is.EqualTo(0));
+            Assert.That(m_Save.LevelIndex, Is.EqualTo(k_LevelCount));
         }
 
         [Test]
@@ -88,11 +97,11 @@ namespace GhostPalsSort.App.Tests
         }
 
         [Test]
-        public void Begin_ClampsTheIndex()
+        public void Begin_KeepsARawIndexPastTheRoster()
         {
             m_Service.Begin(99);
 
-            Assert.That(m_Service.Current, Is.EqualTo(k_LevelCount - 1));
+            Assert.That(m_Service.Current, Is.EqualTo(99));
         }
 
         [Test]
@@ -109,7 +118,7 @@ namespace GhostPalsSort.App.Tests
 
         private LevelProgressService Create()
         {
-            return new LevelProgressService(new FakeLevelCatalog(k_LevelCount, 0), m_Save);
+            return new LevelProgressService(new LevelLoop(k_LevelCount, k_LoopStart), m_Save);
         }
     }
 }

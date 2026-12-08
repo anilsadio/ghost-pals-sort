@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6684dfa6dc9b4d0b916ec95484a265e, type: 3}
+  m_Name: LevelRewardConfig
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.LevelRewardConfig
+  m_Rows:
+  - m_LevelNumber: 4
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 8
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 12
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 16
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 20
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 24
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 28
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 32
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 36
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 40
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 44
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 48
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 52
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 56
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 60
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 64
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 68
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 72
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 76
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 80
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 84
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 88
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 92
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 96
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1
+  - m_LevelNumber: 100
+    m_Lines:
+    - m_Item: 0
+      m_Count: 1
+    - m_Item: 1
+      m_Count: 1

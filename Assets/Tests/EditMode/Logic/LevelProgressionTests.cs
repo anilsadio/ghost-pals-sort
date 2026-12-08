@@ -1,4 +1,3 @@
-using System;
 using GhostPalsSort.Logic.Flow;
 using NUnit.Framework;
 
@@ -8,53 +7,27 @@ namespace GhostPalsSort.Logic.Tests
     public sealed class LevelProgressionTests
     {
         [Test]
-        public void Constructor_ZeroLevels_ThrowsArgumentOutOfRange()
+        public void Constructor_SetsCurrent()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new LevelProgression(0, 0));
-        }
-
-        [Test]
-        public void Constructor_NegativeLevelCount_ThrowsArgumentOutOfRange()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new LevelProgression(-2, 0));
-        }
-
-        [Test]
-        public void Constructor_ValidStart_SetsCurrent()
-        {
-            var progression = new LevelProgression(5, 3);
-
-            Assert.That(progression.Current, Is.EqualTo(3));
-        }
-
-        [Test]
-        public void Constructor_LevelCount_IsExposed()
-        {
-            var progression = new LevelProgression(5, 0);
-
-            Assert.That(progression.Count, Is.EqualTo(5));
+            Assert.That(new LevelProgression(3).Current, Is.EqualTo(3));
         }
 
         [Test]
         public void Constructor_NegativeStart_ClampsToZero()
         {
-            var progression = new LevelProgression(5, -4);
-
-            Assert.That(progression.Current, Is.EqualTo(0));
+            Assert.That(new LevelProgression(-4).Current, Is.EqualTo(0));
         }
 
         [Test]
-        public void Constructor_StartPastEnd_ClampsToLastLevel()
+        public void Constructor_LargeStart_IsKeptRaw()
         {
-            var progression = new LevelProgression(5, 99);
-
-            Assert.That(progression.Current, Is.EqualTo(4));
+            Assert.That(new LevelProgression(250).Current, Is.EqualTo(250));
         }
 
         [Test]
-        public void Advance_MidList_MovesToNextLevel()
+        public void Advance_MovesToNextLevel()
         {
-            var progression = new LevelProgression(5, 1);
+            var progression = new LevelProgression(1);
 
             progression.Advance();
 
@@ -62,29 +35,20 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Advance_AtLastLevel_WrapsToFirst()
+        public void Advance_PastAnyRosterLength_NeverWraps()
         {
-            var progression = new LevelProgression(5, 4);
+            var progression = new LevelProgression(99);
 
             progression.Advance();
-
-            Assert.That(progression.Current, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void Advance_SingleLevelList_StaysAtZero()
-        {
-            var progression = new LevelProgression(1, 0);
-
             progression.Advance();
 
-            Assert.That(progression.Current, Is.EqualTo(0));
+            Assert.That(progression.Current, Is.EqualTo(101));
         }
 
         [Test]
         public void Set_ValidIndex_SetsCurrent()
         {
-            var progression = new LevelProgression(5, 0);
+            var progression = new LevelProgression(0);
 
             progression.Set(2);
 
@@ -94,7 +58,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Set_NegativeIndex_ClampsToZero()
         {
-            var progression = new LevelProgression(5, 3);
+            var progression = new LevelProgression(3);
 
             progression.Set(-1);
 
@@ -102,30 +66,12 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Set_IndexPastEnd_ClampsToLastLevel()
+        public void Next_IsTheFollowingIndexAndDoesNotMove()
         {
-            var progression = new LevelProgression(5, 0);
-
-            progression.Set(5);
-
-            Assert.That(progression.Current, Is.EqualTo(4));
-        }
-
-        [Test]
-        public void Next_MiddleLevel_IsTheFollowingIndexAndDoesNotMove()
-        {
-            var progression = new LevelProgression(5, 2);
+            var progression = new LevelProgression(2);
 
             Assert.That(progression.Next, Is.EqualTo(3));
             Assert.That(progression.Current, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Next_LastLevel_WrapsToZero()
-        {
-            var progression = new LevelProgression(5, 4);
-
-            Assert.That(progression.Next, Is.EqualTo(0));
         }
     }
 }
