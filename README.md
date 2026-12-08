@@ -1,5 +1,7 @@
 # Ghost Pal Sort
 
+<p align="center"><img src="docs/media/logo.png" width="180" alt="Ghost Pal Sort logo"></p>
+
 <p align="center">
   <img src="docs/media/tutorial.png" width="200" alt="Tutorial">
   <img src="docs/media/level05.png" width="200" alt="Level 5">

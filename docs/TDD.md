@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.57 (2026-12-08):** `Art/Icon/AppIcon.png` (1024², from the logo) and `Art/UI/Popups/Ghost_Happy.png` replaced in place (same GUIDs); `docs/media/logo.png` heads the README.
+
 > **v1.56 (2026-12-08):** Release `v1.0.0`: bundle version 1.0.0, iOS automatic signing with the personal team, release build settings written by `PlayerBuilder` (IL2CPP, managed stripping Low). The CI job is skipped until the repository variable `UNITY_CI_ENABLED` is `true` and the Unity secrets are set.
 
 > **v1.55 (2026-12-08):** Showcase tooling: `LevelReportWriter` (*GhostPalsSort → Levels → Write Level Report*, Editor) + pure `LevelReportFormatter` write `docs/LEVELS.md` (validator + solver per roster level, `Solver.DefaultMaxStates`, mermaid difficulty curves; no timings in the file). `ZeroAllocationTests` (Logic.Tests) assert `Is.Not.AllocatingGCMemory()` on Tap, lift + move, `IsValidTarget`, `GetTopGroup`, `HasAnyMove`, `CanLock`. `LevelDataFactory.FromRows` (Tests.Support). `.github/workflows/tests.yml` runs EditMode tests with game-ci (secrets `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`). `README.pdf` is a printable copy of the README.
