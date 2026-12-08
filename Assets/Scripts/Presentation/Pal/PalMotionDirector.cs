@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
+using GhostPalsSort.Presentation.Fx;
 using GhostPalsSort.Presentation.Tube;
 using UnityEngine;
 
@@ -14,22 +15,29 @@ namespace GhostPalsSort.Presentation.Pal
     {
         // A squashed Pal bulges sideways by half its vertical squash.
         private const float k_SquashSpread = 0.5f;
+        private const int k_RevealPunchVibrato = 4;
 
         private readonly MotionConfig m_Motion;
         private readonly IPalMotionListener m_Listener;
         private readonly RevealMaterialPool m_RevealPool;
         private readonly List<PalMotion> m_Active;
 
-        public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, RevealMaterialPool revealPool, int capacity)
+        public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, RevealMaterialPool revealPool,
+            PalTrailPool trails, int capacity)
         {
             m_Motion = motion ?? throw new ArgumentNullException(nameof(motion));
             m_Listener = listener ?? throw new ArgumentNullException(nameof(listener));
             m_RevealPool = revealPool ?? throw new ArgumentNullException(nameof(revealPool));
+            Trails = trails ?? throw new ArgumentNullException(nameof(trails));
             m_Active = new List<PalMotion>(capacity);
         }
 
         // No Pal motion is running.
         public bool IsIdle => m_Active.Count == 0;
+
+        internal PalTrailPool Trails { get; }
+
+        internal float ArcFrontZ => m_Motion.ArcFrontZ;
 
         public void FastForwardAll()
         {
@@ -99,13 +107,14 @@ namespace GhostPalsSort.Presentation.Pal
             Sequence sequence = Play(
                 motion,
                 TravelRoute.Straight(pal.transform.localPosition, tube.GetSlotLocalPosition(slot)),
-                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.OutQuad));
-            sequence.Join(pal.transform.DOScale(baseScale, m_Motion.TravelDuration).SetEase(Ease.OutQuad));
+                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.StepOutDuration, Ease.OutQuad));
+            sequence.Join(pal.transform.DOScale(baseScale, m_Motion.StepOutDuration).SetEase(Ease.OutQuad));
             AppendLanding(sequence, motion);
             motion.ExpectSettled(tube.TubeId, tube.TubeId);
         }
 
-        // Up out of the source, across above both rims, then straight down into the target.
+        // A round arc from the source to the target, in front of every tube between: the Pal swells toward the middle
+        // of the flight and shrinks back as it drops into the target.
         public void Travel(PalView pal, TubeView source, TubeView target, int slot, int orderIndex)
         {
             PalMotion motion = Interrupt(pal);
@@ -114,11 +123,15 @@ namespace GhostPalsSort.Presentation.Pal
             float exitRim = target.PalAnchor.InverseTransformPoint(sourceRimWorld).y;
             float enterRim = target.RimTopLocalY;
             Vector3 start = pal.transform.localPosition;
-            float cruise = Mathf.Max(start.y, Mathf.Max(exitRim, enterRim) + m_Motion.TravelClearance);
-            Sequence sequence = Play(
-                motion,
-                TravelRoute.OverRims(start, target.GetSlotLocalPosition(slot), cruise, exitRim, enterRim),
-                new MotionSpec(orderIndex * m_Motion.StaggerDelay, m_Motion.TravelDuration, Ease.InOutSine));
+            Vector3 end = target.GetSlotLocalPosition(slot);
+            float apex = Mathf.Max(exitRim, enterRim) + m_Motion.ArcRimClearance + m_Motion.ArcHeightPerUnit * Mathf.Abs(end.x - start.x);
+            float delay = orderIndex * m_Motion.StaggerDelay;
+            TravelRoute route = TravelRoute.Arc(start, end, apex, exitRim, enterRim, motion.ArcLengths);
+
+            // Speed-based: a far move takes longer than a near one, clamped so neither drags nor snaps.
+            float duration = Mathf.Clamp(route.Length / m_Motion.TravelSpeed, m_Motion.TravelMinDuration, m_Motion.TravelMaxDuration);
+            Sequence sequence = Play(motion, route, new MotionSpec(delay, duration, Ease.InOutSine));
+            JoinTravelSwell(sequence, pal, delay, duration);
             AppendLanding(sequence, motion);
             motion.ExpectSettled(source.TubeId, target.TubeId);
         }
@@ -152,7 +165,8 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
-        // A moving Pal only changes color; a resting one plays Reveal with the question-mark wipe.
+        // A moving Pal only changes color; a resting one gets the question-mark wipe and a light scale punch
+        // in place (no Animator state, so its pose and position stay as they are).
         public void Reveal(PalView pal, PalColor color)
         {
             PalMotion motion = GetMotion(pal);
@@ -167,10 +181,14 @@ namespace GhostPalsSort.Presentation.Pal
             motion.Begin(sequence, TravelRoute.Straight(position, position));
             m_Active.Add(motion);
             bool wiping = pal.PlayRevealWipe(color, m_Motion.RevealWipeDuration, m_RevealPool);
-            float duration = wiping ?Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
-            pal.PlayState(PalVisualState.Reveal);
-            sequence.AppendInterval(duration);
-            sequence.AppendCallback(motion.RevealDoneCallback);
+            float duration = wiping ? Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
+            if (m_Motion.RevealPunch > 0f && m_Motion.RevealDuration > 0f)
+            {
+                pal.ResetScale();
+                sequence.Insert(0f, pal.transform.DOPunchScale(pal.BaseScale * m_Motion.RevealPunch, m_Motion.RevealDuration, k_RevealPunchVibrato, 0f));
+            }
+
+            sequence.InsertCallback(duration, motion.RevealDoneCallback);
         }
 
         internal void Remove(PalMotion motion)
@@ -221,6 +239,21 @@ namespace GhostPalsSort.Presentation.Pal
 
             sequence.Append(DOTween.To(motion.ProgressGetter, motion.ProgressSetter, 1f, spec.Duration).SetEase(spec.Ease));
             return sequence;
+        }
+
+        private void JoinTravelSwell(Sequence sequence, PalView pal, float delay, float duration)
+        {
+            float peak = m_Motion.TravelPeakScale;
+            if (peak <= 1f || duration <= 0f)
+            {
+                return;
+            }
+
+            Transform target = pal.transform;
+            Vector3 baseScale = pal.BaseScale;
+            float half = duration * 0.5f;
+            sequence.Insert(delay, target.DOScale(baseScale * peak, half).SetEase(Ease.OutSine));
+            sequence.Insert(delay + half, target.DOScale(baseScale, half).SetEase(Ease.InSine));
         }
 
         private void AppendLanding(Sequence sequence, PalMotion motion)

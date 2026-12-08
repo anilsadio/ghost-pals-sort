@@ -1,5 +1,6 @@
 using DG.Tweening;
 using DG.Tweening.Core;
+using GhostPalsSort.Presentation.Fx;
 using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Pal
@@ -17,6 +18,7 @@ namespace GhostPalsSort.Presentation.Pal
         private float m_Progress;
         private bool m_InAir;
         private PendingKind m_Pending;
+        private PalTrailFx m_Trail;
 
         public PalMotion(PalView view, PalMotionDirector owner, IPalMotionListener listener)
         {
@@ -54,12 +56,20 @@ namespace GhostPalsSort.Presentation.Pal
         public TweenCallback SleepDoneCallback { get; }
         public TweenCallback RevealDoneCallback { get; }
 
+        // The arc-length buffer this Pal's travel routes reuse.
+        public float[] ArcLengths { get; } = new float[TravelRoute.k_ArcSamples + 1];
+
+        // A flight re-commanded mid-air keeps its trail; any other motion lets it go.
         public void Begin(Sequence sequence, TravelRoute route)
         {
             Sequence = sequence;
             m_Route = route;
             m_Progress = 0f;
             m_InAir = route.StartsAirborne;
+            if (!route.IsArc || !m_InAir)
+            {
+                DetachTrail();
+            }
         }
 
         public void ExpectSettled(int sourceTube, int targetTube)
@@ -78,6 +88,7 @@ namespace GhostPalsSort.Presentation.Pal
         public void KillSilently()
         {
             m_Pending = PendingKind.None;
+            ReleaseTrail();
             if (Sequence == null)
             {
                 return;
@@ -120,10 +131,21 @@ namespace GhostPalsSort.Presentation.Pal
             }
 
             target.localPosition = position;
-            if (inAir != m_InAir)
+            if (inAir == m_InAir)
             {
-                m_InAir = inAir;
-                View.SetAirborne(inAir);
+                return;
+            }
+
+            m_InAir = inAir;
+            bool flying = inAir && m_Route.IsArc;
+            View.SetAirborne(inAir, flying ? m_Owner.ArcFrontZ : 0f);
+            if (flying)
+            {
+                AttachTrail();
+            }
+            else
+            {
+                DetachTrail();
             }
         }
 
@@ -142,6 +164,7 @@ namespace GhostPalsSort.Presentation.Pal
 
         private void OnLanded()
         {
+            DetachTrail();
             View.SetAirborne(false);
             View.SetSelected(false);
             View.PlayState(PalVisualState.Land);
@@ -173,7 +196,37 @@ namespace GhostPalsSort.Presentation.Pal
         private void OnRevealDone()
         {
             EndSequence();
-            View.PlayState(PalVisualState.Idle);
+            View.ResetScale();
+        }
+
+        private void AttachTrail()
+        {
+            if (m_Trail == null)
+            {
+                m_Trail = m_Owner.Trails.Attach(View.transform);
+            }
+        }
+
+        private void DetachTrail()
+        {
+            if (m_Trail == null)
+            {
+                return;
+            }
+
+            m_Owner.Trails.Detach(m_Trail);
+            m_Trail = null;
+        }
+
+        private void ReleaseTrail()
+        {
+            if (m_Trail == null)
+            {
+                return;
+            }
+
+            m_Owner.Trails.Release(m_Trail);
+            m_Trail = null;
         }
 
         private void RaiseAndClearPending()

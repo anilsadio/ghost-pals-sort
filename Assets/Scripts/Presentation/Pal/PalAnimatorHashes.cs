@@ -11,7 +11,6 @@ namespace GhostPalsSort.Presentation.Pal
         public static readonly int Land = Animator.StringToHash("Land");
         public static readonly int Sleep = Animator.StringToHash("Sleep");
         public static readonly int SleepIdle = Animator.StringToHash("SleepIdle");
-        public static readonly int Reveal = Animator.StringToHash("Reveal");
 
         public static int For(PalVisualState state)
         {
@@ -21,7 +20,6 @@ namespace GhostPalsSort.Presentation.Pal
                 PalVisualState.Land => Land,
                 PalVisualState.Sleep => Sleep,
                 PalVisualState.SleepIdle => SleepIdle,
-                PalVisualState.Reveal => Reveal,
                 _ => Idle
             };
         }

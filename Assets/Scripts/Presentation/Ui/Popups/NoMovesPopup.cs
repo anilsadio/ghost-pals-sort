@@ -22,9 +22,10 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             m_RestartButton.onClick.AddListener(OnRestartClicked);
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             m_RestartButton.onClick.RemoveListener(OnRestartClicked);
+            base.OnDisable();
         }
 
         private void OnRestartClicked()

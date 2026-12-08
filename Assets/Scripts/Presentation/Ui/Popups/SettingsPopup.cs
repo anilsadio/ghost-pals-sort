@@ -59,12 +59,13 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             m_HapticsButton.onClick.AddListener(OnHapticsClicked);
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             m_BackdropButton.onClick.RemoveListener(OnCloseClicked);
             m_CloseButton.onClick.RemoveListener(OnCloseClicked);
             m_SoundButton.onClick.RemoveListener(OnSoundClicked);
             m_HapticsButton.onClick.RemoveListener(OnHapticsClicked);
+            base.OnDisable();
         }
 
         protected override void OnDestroy()

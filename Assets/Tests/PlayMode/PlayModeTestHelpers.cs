@@ -201,7 +201,7 @@ namespace GhostPalsSort.PlayMode.Tests
 
         private static CanvasGroup GetCanvasGroup(Popup popup)
         {
-            return popup.GetComponentInChildren<PopupView>(true).GetComponent<CanvasGroup>();
+            return popup.GetComponent<CanvasGroup>();
         }
 
         // Waits until the group's alpha reaches 1 (or the timeout passes). Returns the final alpha through the callback.

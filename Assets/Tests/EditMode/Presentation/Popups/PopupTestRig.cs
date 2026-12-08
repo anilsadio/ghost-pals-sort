@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
-using GhostPalsSort.Presentation.Ui;
 using GhostPalsSort.Presentation.Ui.Popups;
 using UnityEditor;
 using UnityEngine;
@@ -16,16 +15,11 @@ namespace GhostPalsSort.Presentation.Tests.Popups
         {
             var go = new GameObject(typeof(T).Name, typeof(RectTransform));
             m_Created.Add(go);
-            var view = go.AddComponent<PopupView>();
             var popup = go.AddComponent<T>();
 
-            var viewObject = new SerializedObject(view);
-            viewObject.FindProperty("m_CanvasGroup").objectReferenceValue = go.GetComponent<CanvasGroup>();
-            viewObject.FindProperty("m_Content").objectReferenceValue = go.GetComponent<RectTransform>();
-            viewObject.ApplyModifiedPropertiesWithoutUndo();
-
             var popupObject = new SerializedObject(popup);
-            popupObject.FindProperty("m_Popup").objectReferenceValue = view;
+            popupObject.FindProperty("m_CanvasGroup").objectReferenceValue = go.GetComponent<CanvasGroup>();
+            popupObject.FindProperty("m_Content").objectReferenceValue = go.GetComponent<RectTransform>();
             popupObject.ApplyModifiedPropertiesWithoutUndo();
             return popup;
         }

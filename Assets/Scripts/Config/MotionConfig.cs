@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace GhostPalsSort.Config
 {
@@ -9,18 +10,34 @@ namespace GhostPalsSort.Config
         [Header("Lift and travel")]
         [Tooltip("How far a selected Pal rises from its slot (it stays inside the tube).")]
         [SerializeField, Min(0f)] private float m_SelectLift = 0.3f;
-        [Tooltip("Height above the higher rim that a traveling Pal clears before it drops into the target.")]
-        [SerializeField, Min(0f)] private float m_TravelClearance = 0.25f;
         [Tooltip("Seconds a Pal takes to rise when selected.")]
         [SerializeField, Min(0f)] private float m_LiftDuration = 0.15f;
-        [Tooltip("Seconds a Pal takes to travel from one tube to another.")]
-        [SerializeField, Min(0f)] private float m_TravelDuration = 0.42f;
+        [Tooltip("Seconds a giver Pal takes to step out of its arch.")]
+        [FormerlySerializedAs("m_TravelDuration")]
+        [SerializeField, Min(0f)] private float m_StepOutDuration = 0.42f;
+        [Tooltip("Board units per second along the arc when a Pal travels between tubes (far moves take longer).")]
+        [SerializeField, Min(0.01f)] private float m_TravelSpeed = 9f;
+        [Tooltip("Shortest and longest seconds a tube-to-tube travel may take, whatever its length.")]
+        [SerializeField, Min(0f)] private float m_TravelMinDuration = 0.4f;
+        [SerializeField, Min(0f)] private float m_TravelMaxDuration = 0.85f;
         [Tooltip("Seconds a lifted Pal takes to drop back into its slot.")]
         [SerializeField, Min(0f)] private float m_ReturnDuration = 0.18f;
         [Tooltip("Seconds between the Pals of one moved group.")]
         [SerializeField, Min(0f)] private float m_StaggerDelay = 0.05f;
         [Tooltip("Time scale applied to running Pal tweens when a new command arrives.")]
         [SerializeField, Min(1f)] private float m_FastForwardMultiplier = 3f;
+
+        [Header("Travel arc")]
+        [Tooltip("Height of the arc's peak above the higher of the two rims.")]
+        [SerializeField, Min(0f)] private float m_ArcRimClearance = 0.45f;
+        [Tooltip("Extra arc height per board unit between the source and target tubes (far moves arc higher).")]
+        [SerializeField, Min(0f)] private float m_ArcHeightPerUnit = 0.12f;
+        [Tooltip("Extra board-local depth toward the camera, on top of the airborne depth, while a Pal flies its arc.")]
+        [SerializeField, Min(0f)] private float m_ArcFrontZ = 0.3f;
+        [Tooltip("Scale (multiple of base) a traveling Pal swells to by the middle of its flight.")]
+        [SerializeField, Min(1f)] private float m_TravelPeakScale = 1.18f;
+        [Tooltip("Seconds a dust trail lingers after its Pal lands, before it returns to the pool.")]
+        [SerializeField, Min(0f)] private float m_TrailLinger = 0.55f;
 
         [Header("Landing")]
         [Tooltip("How much a landing Pal squashes (fraction of its height).")]
@@ -41,8 +58,10 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_SleepLeadIn = 0.3f;
 
         [Header("Mystery reveal")]
-        [Tooltip("Seconds the revealed Pal's pose change takes.")]
+        [Tooltip("Seconds the revealed Pal's scale punch takes.")]
         [SerializeField, Min(0f)] private float m_RevealDuration = 0.3f;
+        [Tooltip("Scale punch on reveal, as a share of the Pal's base scale (0 = none). Position is untouched.")]
+        [SerializeField, Range(0f, 0.5f)] private float m_RevealPunch = 0.12f;
         [Tooltip("Seconds the Mystery question marks take to wipe away.")]
         [SerializeField, Min(0f)] private float m_RevealWipeDuration = 0.45f;
 
@@ -65,12 +84,19 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0.01f)] private float m_LabelGlowPulseDuration = 0.5f;
 
         public float SelectLift => m_SelectLift;
-        public float TravelClearance => m_TravelClearance;
         public float LiftDuration => m_LiftDuration;
-        public float TravelDuration => m_TravelDuration;
+        public float StepOutDuration => m_StepOutDuration;
+        public float TravelSpeed => m_TravelSpeed;
+        public float TravelMinDuration => m_TravelMinDuration;
+        public float TravelMaxDuration => Mathf.Max(m_TravelMinDuration, m_TravelMaxDuration);
         public float ReturnDuration => m_ReturnDuration;
         public float StaggerDelay => m_StaggerDelay;
         public float FastForwardMultiplier => m_FastForwardMultiplier;
+        public float ArcRimClearance => m_ArcRimClearance;
+        public float ArcHeightPerUnit => m_ArcHeightPerUnit;
+        public float ArcFrontZ => m_ArcFrontZ;
+        public float TravelPeakScale => m_TravelPeakScale;
+        public float TrailLinger => m_TrailLinger;
         public float LandSquash => m_LandSquash;
         public float LandSquashDuration => m_LandSquashDuration;
         public float StepOutStartScale => m_StepOutStartScale;
@@ -80,6 +106,7 @@ namespace GhostPalsSort.Config
         public float SleepLeadIn => m_SleepLeadIn;
         public float RevealDuration => m_RevealDuration;
         public float RevealWipeDuration => m_RevealWipeDuration;
+        public float RevealPunch => m_RevealPunch;
         public FloatRange IdleSpeed => m_IdleSpeed;
         public FloatRange IdleRest => m_IdleRest;
         public float IdleCycleSeconds => m_IdleCycleSeconds;

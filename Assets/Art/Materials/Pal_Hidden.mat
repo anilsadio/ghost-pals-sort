@@ -11,13 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: ac02347e9514c4ed98e6fb8b1d012c9c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _BASECOLOR
-  - _QUESTION_CONTINUOUS
-  - _QUESTION_ON
-  - _QUESTION_WIPE
-  m_InvalidKeywords:
-  - _USEOUTLINE_ON
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -28,106 +23,17 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _BumpMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _ColorTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _CrackTex1:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _CrackTex2:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _CrackTex3:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _GlassMask:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Gradient:
-        m_Texture: {fileID: 2800000, guid: 35ef29964599c4150bc938db765bcced, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _OcclusionMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _QuestionTex:
         m_Texture: {fileID: 2800000, guid: dd66d1874ee2d44c59a5d3fd78e02997, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AmbientStrength: 0
     - _BottomGradientDarken: 0.1
     - _BottomGradientFalloff: 1.3
     - _BottomGradientHeight: 1
     - _BottomGradientStrength: 1
-    - _BumpScale: 1
     - _CLViewPitch: 33.7
-    - _ColorTexAlphaOpacity: 0
-    - _ColorTexDarkHueShift: 0
-    - _ColorTexDarkSaturate: 0
-    - _ColorTexKeepPaint: 0
-    - _ColorTexStrength: 1
-    - _CrackFlipY: 0
-    - _CrackOpacity: 1
-    - _CrackSize: 0.6
-    - _CrackStage: 0
-    - _CrackWhiten: 1
-    - _Cull: 2
-    - _DstBlend: 0
-    - _GlassLighten: 0.35
-    - _GlassLineWhiteness: 0.7
-    - _GlassRimStrength: 0.9
-    - _GlassShellAlpha: 0.35
-    - _GlassShellArcBend: 0
-    - _GlassShellArcIntensity: 0
-    - _GlassShellArcLength: 0.5
-    - _GlassShellArcPos: -0.35
-    - _GlassShellArcWidth: 0.06
-    - _GlassShellBaseHeight: 0.4
-    - _GlassShellBaseLineWidth: 0.05
-    - _GlassShellInnerLineWidth: 0.04
-    - _GlassShellLineWidth: 0.06
-    - _GlassShellRimOpacity: 0.9
-    - _GlassShellRimSoftness: 0.15
-    - _GlassShellRimWidth: 0.3
-    - _GlassShellSoftRimIntensity: 0
-    - _GlassShellSoftRimPower: 2.5
-    - _GlassShellSpotIntensity: 0
-    - _GlassShellSpotPower: 40
-    - _GlassShellStreakIntensity: 0
-    - _GlassShellStreakMirror: 0
-    - _GlassShellStreakPos: -0.55
-    - _GlassShellStreakWidth: 0.12
-    - _GlassStreakStrength: 0.45
-    - _GlassTintStrength: 0.25
-    - _HighlightLength: 20
-    - _HighlightPitch: 20
-    - _HighlightSoftness: 0.5
-    - _HighlightStrength: 0
-    - _HighlightThickness: 8
-    - _HighlightWhiteness: 0.6
-    - _HighlightYaw: 135
-    - _ID: 1
-    - _IdFromMaterial: 0
-    - _LengthGradientDarken: 0.25
-    - _LengthGradientEnd: 0
-    - _LengthGradientFalloff: 1.5
-    - _LengthGradientHueShift: 0.08
-    - _LengthGradientSaturate: 0.35
-    - _LengthGradientStart: 1
-    - _LengthGradientStrength: 0
-    - _LengthGradientUpOnly: 1
     - _LightBandStrength: 1
     - _LightBrighten: 0.15
     - _LightDesaturate: 0.2
@@ -136,23 +42,9 @@ Material:
     - _LightSmoothness: 0.12
     - _LightThreshold: 0.82
     - _LightYaw: -5
-    - _LutU: 0.75
-    - _OcclusionStrength: 1
-    - _OutlineCull: 0
-    - _OutlineDarken: 0.85
-    - _OutlineDepthBias: 0
-    - _OutlineFromColor: 0
-    - _OutlineGroup: 1
-    - _OutlineInside: 0
-    - _OutlineInsideHalfSize: 0.65
-    - _OutlineRadial: 0
-    - _OutlineSmoothNormals: 0
-    - _OutlineTone: 0.15
     - _OutlineWidth: 0.45
-    - _QuestionContinuous: 1
-    - _QuestionContinuousSize: 2.4
     - _QuestionIntensity: 1
-    - _QuestionWipe: 1
+    - _QuestionSize: 1.44
     - _QuestionWipeAngle: 0
     - _QuestionWipeEdgeWidth: 0.03
     - _QuestionWipeSoftness: 0.01
@@ -165,35 +57,12 @@ Material:
     - _ShadowSaturate: 0.15
     - _ShadowSmoothness: 0.3
     - _ShadowThreshold: 0.02
-    - _SideShadeFalloff: 1.5
-    - _SideShadeStrength: 0
-    - _SrcBlend: 1
-    - _UseBaseColor: 1
-    - _UseColorTex: 0
-    - _UseGlass: 0
-    - _UseGlassShell: 0
-    - _UseIceCrack: 0
-    - _UseNormalMap: 0
-    - _UseOutline: 1
-    - _UseQuestion: 1
-    - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.78, g: 0.76, b: 0.8, a: 1}
     - _BoxCenter: {r: 0, g: 0.09, b: 0, a: 0}
     - _BoxExtents: {r: 0.3, g: 0.36, b: 0.1, a: 0}
-    - _CrackCentre: {r: 0.5, g: 0.5, b: 0, a: 0}
-    - _GlassShellBaseColor: {r: 0.45, g: 0.72, b: 1, a: 1}
-    - _GlassShellInnerLineColor: {r: 0.54999995, g: 0.8, b: 1, a: 1}
-    - _GlassShellLineColor: {r: 0.85, g: 0.95, b: 1, a: 1}
-    - _GlassShellRimColor: {r: 0.09999997, g: 0.15999997, b: 0.5, a: 1}
-    - _GlassShellSoftRimColor: {r: 0.95, g: 0.96999997, b: 1, a: 1}
-    - _GlassShellSpotDir: {r: -0.5, g: 0.6, b: 1, a: 0}
-    - _GlassShellStreakColor: {r: 1, g: 1, b: 1, a: 1}
-    - _GlassTint: {r: 0.75, g: 0.92, b: 1, a: 1}
-    - _LengthGradientAxis: {r: 0, g: 0, b: 1, a: 0}
     - _OutlineColor: {r: 0.13, g: 0.07, b: 0.2, a: 1}
     - _QuestionScroll: {r: 0.05, g: -0.08, b: 0, a: 0}
-    - _QuestionTiling: {r: 1, g: 1, b: 0, a: 0}
     - _QuestionWipeEdgeColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
