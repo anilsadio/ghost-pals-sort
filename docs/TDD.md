@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.31
+**Version:** 1.33
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -75,6 +75,34 @@
 > - The level editor's `BoardPainter.DrawArch` draws the arch three-sliced to the same height (base, stretched pillars, top block) with every slot.
 > - `BoardLayoutConfig.GiverWidthRatio` goes from 1.15 to 1.35 (the arch read narrow).
 > - No data migration: every level keeps 1 visible slot.
+>
+> **v1.32 (2026-12-08):** Per-tube capacity (GDD v1.21). `AnyColorLock` / `BoundColorLock` already lock a tube that is full of one color at its own `Capacity`, and the solver never reads a level-wide capacity, so move rules, the solver and the hasher are unchanged.
+> - **Data:** `LevelDefinition.m_TargetCapacity` keeps its serialized name; nothing is migrated and old assets keep their value. Its C# meaning becomes the Extra tube capacity: property `ExtraTubeCapacity`, tooltip and editor label "Extra tube capacity". `LevelData.TargetCapacity` → `ExtraTubeCapacity`, `BoardModel.TargetCapacity` → `ExtraTubeCapacity`; `LevelBuilder`'s extra reserve uses it.
+> - **`LevelValidator`:**
+>   - `k_MaxTargetCapacity` 11 (min stays 4). The `TargetCapacityMismatch` check is dropped; the enum member stays and is no longer emitted.
+>   - `ExtraTubeCapacity` must be 4–11 (new appended `ValidationIssueKind.ExtraTubeCapacityOutOfRange`).
+>   - The color check pairs totals with targets. A bound color's total must equal its Color tube's capacity. Every other color's total must take one unbound target of exactly that capacity, matched by counting colors and unbound targets per capacity value with `stackalloc`/arrays and no LINQ. Each color that finds no tube is reported as `ColorTotalMismatch`, naming the capacities it could take.
+>   - Target count ≥ color count is unchanged.
+> - **Editor:**
+>   - `TubeInspector` shows the capacity slider for targets too (4–11, `SetCapacity`, one Undo group).
+>   - `LevelHeaderPanel`'s slider becomes "Extra tube capacity". `LevelEditCommands.SetTargetCapacity` → `SetExtraTubeCapacity` sets only the field; it no longer resizes every target.
+>   - `TubeCapacityRules`: a new target, or a tube switched to a target, starts at the Extra tube capacity.
+>   - The Extra-spot marker and `RuntimeFrame` use the Extra tube capacity.
+>   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
+> - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
+>
+> **v1.33 (2026-12-08):** Placeable-rest lock (GDD v1.22). This supersedes v1.32's one-to-one pairing.
+> - **Rule:** a full one-color tube whose lock rule accepts the color locks at once (one tube, one `TubeLockedMessage`, as before) if `remaining = ColorTotal(color) − Pals of that color in locked tubes − this tube's count` is 0, or equals the sum of the capacities of some subset of other unlocked target tubes whose lock rule accepts the color (new `ILockRule.Accepts`; their contents are ignored; covered tubes count, since a cover is temporary; Pals in reserves and giver queues count as remaining). Otherwise the tube stays usable. `LockedColorCount` goes up when a color's remaining reaches 0, so `IsSolved` is unchanged. Covers open on any lock of their color, as before.
+> - **Model:** `BoardModel` gets per-color totals from `LevelBuilder` (contents, Mystery Pals and giver queues), shared by `Clone`/`CopyStateFrom`. Locked Pals per color are counted from the locked tubes on each query, so nothing can drift.
+> - **Placement test:** zero-alloc subset sum over a `ulong` bitset of reachable sums (`reach |= reach << capacity` per candidate tube). The validator keeps color totals ≤ 63.
+> - **Call sites:** `MoveRules.CanLock` / `MoveExecutor.TryLock` and `MoveOrdering`'s lock heuristic use it, with the hypothetical count for `WouldLockWith`. One move still locks at most its destination.
+> - **`LevelValidator`:** (also: a color total over 63 is `ColorTotalTooLarge = 14`, appended; the exact cover lives in `Logic/Validation/ColorPlacement.cs`)
+>   - A bound color's total must equal its Color tube's capacity.
+>   - Every other color's total must be the sum of the capacities of a set of unbound targets, with no target shared between colors. This is a small backtracking exact-cover over the targets: largest totals first, targets sorted, at most 11 colors and a few dozen tubes. It runs in the editor and tests only.
+>   - A color that cannot be placed is reported as `ColorTotalMismatch`. Target count ≥ color count is dropped, because a color can now take several tubes; the cover check is unchanged.
+> - **Giver:** `LevelValidator.k_MaxGiverSlots` is 6 (was 4).
+> - **Lock trap (intended, GDD 5.5):** the check ignores other colors' needs, so one lock can strand another color; a test pins it. `LockTrapCheck` (validator) finds first-lock traps: a target that could lock for a color while the full `ColorPlacement` then fails. It reports them in `ValidationReport.Warnings` (`LockTrap = 15`, appended); `IsValid` reads only `Issues`, so warnings never block saving or fail shipped-level tests. `ValidationPanel` lists them in yellow.
+> - **Tests:** with 6 yellows and targets 4 and 6, a full 4-tube does not lock. With 10 yellows, the 4-tube locks first (the color is not done yet) and the 6-tube later (the color is done once). A yellow in a reserve does not change the check. A bound color still locks only in its Color tube. A clone keeps the totals. Validator: 10 = 4 + 6 accepted, 4/6/6 with 10/6 accepted, 4/6/6 with 6/6/6 rejected, a bound color, giver slots 6 accepted and 7 rejected. The solver solves a level whose color fills two tubes. Every shipped level still validates and solves.
 
 ---
 
@@ -277,7 +305,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 | `PalCatalog` | Per `PalColor` a `ColorVisual`: material, dimmed material, display tint; plus the eyes and Mystery (hidden) materials. `OnValidate` warns on duplicate colors and missing materials |
 | `AudioConfig` | Source pool size; `SfxId` → clip(s), volume (default 1), pitch jitter. `OnValidate` warns on a duplicate `SfxId` |
 | `HapticsConfig` | HapticsEnabled, per-event level (Land, Lock, Win, Fail) |
-| `LevelDefinition` | Id, target capacity, tubes (`TubeDefinition`: kind, capacity, position, bound color, cover color, contents with mystery flags, giver slots + queue), extra tube spot, shelves. `OnValidate` (editor, saved assets only) logs `LevelValidator` issues as a warning and never changes data |
+| `LevelDefinition` | Id, extra tube capacity (*v1.32: serialized `m_TargetCapacity`, read as `ExtraTubeCapacity`*), tubes (`TubeDefinition`: kind, capacity, position, bound color, cover color, contents with mystery flags, giver slots + queue), extra tube spot, shelves. `OnValidate` (editor, saved assets only) logs `LevelValidator` issues as a warning and never changes data |
 | `LevelSequence` | Ordered `LevelDefinition` list; `Get` bounds-checked; booster unlock level |
 
 `LevelDataConverter` maps `LevelDefinition` to an immutable `LevelData` record (positions as floats). Logic never sees SOs. `FloatRange` (`[Serializable]` struct, `Clamped(floor)` called from `OnValidate`) keeps min ≤ max for idle speed and rest.
@@ -386,7 +414,7 @@ Tap(tubeId or None):
 - If a group is selected, `GameSession.Undo` drops it first.
 
 ### 8.6 BoosterState & Extra Tube
-- `UseExtraTube`: if !used (*v1.9: flag on `BoosterState`*) → append a Reserve `TubeModel(capacity = level.TargetCapacity)` at `level.ExtraTubeSpot`, set used, emit `ExtraTubeAdded`. History is not cleared. Selection is kept.
+- `UseExtraTube`: if !used (*v1.9: flag on `BoosterState`*) → append a Reserve `TubeModel(capacity = level.ExtraTubeCapacity)` (*v1.32*) at `level.ExtraTubeSpot`, set used, emit `ExtraTubeAdded`. History is not cleared. Selection is kept.
 - View: spawn the TubeView at the spot, then `BoardFitter.Refit(animated)`. The input gate blocks for `RefitDuration`. A lifted group is parented under its tube's hover anchor, so it rides along.
 
 ### 8.7 MoveFinder & Fail
@@ -492,17 +520,17 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 - Haptics: `IosHapticsService` (`DllImport("__Internal")` into `GhostPalsHaptics.mm` → `UIImpactFeedbackGenerator`), compiled only under `UNITY_IOS && !UNITY_EDITOR`; `NullHapticsService` otherwise.
 
 ### 8.16 Solver & Validator (Logic, used by the editor and tests)
-- **Validator:** per-color totals == target capacity (contents + mystery + giver queues); targets ≥ colors; unique bound colors; cover colors exist in level; reserve capacity 1–3; giver slots 1–4; target capacities 4–10 and **every target capacity == TargetCapacity** (win counts locked tubes, so a smaller target could lock part of a color); extra tube spot set.
+- **Validator (v1.33):** per-color totals (contents + mystery + giver queues) ≤ 63; a bound color's total == its Color tube's capacity; every other color's total is an exact cover by distinct unbound target capacities (`ColorPlacement`); unique bound colors; cover colors exist in level; reserve capacity 1–3; giver slots 1–6; target capacities 4–11 (each tube its own); extra tube capacity 4–11; extra tube spot set.
 - **Solver:** greedy DFS (explicit stack, board copy per depth) over true state with a visited `HashSet<ulong>` (64-bit hash of a canonical encoding; interchangeable plain tubes are sorted to fold symmetric states). Move pruning: skip moving a whole single-color tube into an empty equivalent tube unless it would fill (and lock) the destination; skip the exact inverse of the previous move only when that move had no side effects (no reveal, lock, cover open or refill). Move counts are DFS path lengths (a rough difficulty signal, not the shortest solution). A level whose tubes start already sorted is reported Unsolvable, matching the game (tubes lock only through moves). Heuristic order: moves that lock > moves that reveal/open/refill > moves onto same color > moves into empty tubes. *(v1.9: `MoveOrdering` asks `ILockRule.WouldLockWith` and `ISupplyRule.ReactsToEmptying`; tube equivalence for relabel pruning and hash folding compares rule objects, never `TubeKind`; the search is `Solve` → `Search` → `TryExpand` + `IsPlainMove`; visited states are 64-bit hashes, the collision risk is documented in `Solver`.)* Budget: `maxStates` (default 2,000,000). Result: Solvable(moves list) / Unsolvable / Unknown(budget).
 - The editor runs it on a background `Task` with a cancel token; Logic is thread-safe because the solver works on its own copy.
 
 ### 8.17 Level Editor (Editor assembly)
 - `LevelEditorWindow` (IMGUI + `Handles`), laid out like a roster desk:
   - Left (`RosterPanel`): **Roster** = `LevelSequence` in play order (Up/Down reorder, add new, duplicate, remove from roster) and **Not in roster** = other `LevelDefinition` assets in `Assets/Data/Levels` (add to roster, delete asset).
-  - Right, top to bottom: level header (id, target capacity, add Tube/Reserve/Giver); `BrushPanel` (👆 select, ten color brushes drawn as ghosts with `count/target` tallies, 🧽 eraser); `SelectionPanel` ("States": **either** the selected ghost's states (color, ❓ Mystery tick box, remove) **or** the selected tube's states (kind, position, capacity, Color tube, Covered, giver queue), never both); the board; validation + solver.
+  - Right, top to bottom: level header (id, extra tube capacity, add Tube/Reserve/Giver); `BrushPanel` (👆 select, ten color brushes drawn as ghosts with their counts (*v1.32*), 🧽 eraser); `SelectionPanel` ("States": **either** the selected ghost's states (color, ❓ Mystery tick box, remove) **or** the selected tube's states (kind, position, capacity, Color tube, Covered, giver queue), never both); the board; validation + solver.
   - Board (`LevelCanvasDrawer`): the phone frame is the **runtime fit** (`RuntimeFrame`): `BoardLayout.FitBoard` (the same function `BoardFitter` uses) on the level's tubes, with the Game camera (ortho size 7, 9:19.5) and iPhone safe-area insets, mapped back into level space; HUD bands are shaded, the board scale is shown, and a dotted outline shows the refit after the Extra tube. Tubes to scale, Pals drawn as ghost silhouettes (`GhostGlyph`), hover preview of what a click does. One click on a ghost (or an empty slot's disc) applies the brush (empty slot = add on top, ghost = repaint / erase); a click anywhere else inside a tube selects the tube; right-click removes a ghost; drag moves a tube or the extra-tube spot (optional snap); the view fits the content when a level opens.
   - **Shelves (v1.4):** "+ Shelf" in the level header adds a shelf under the selected tube (tube position) or at the view center. `LevelCanvasDrawer` draws shelves first (behind tubes) with the `Shelf.png` texture at `BoardLayout.ShelfBounds`; click selects, drag moves (snap applies), Delete / "Remove" deletes. `SelectionPanel` shows a third mutually exclusive state set: shelf position + remove. Shelf hit testing comes after tubes and Pals (a tube on a shelf wins the click).
-  - All edits go through `LevelEditCommands` on the level's `SerializedObject` (v1.9: one named Undo group per edit; a canvas drag is collapsed into one step). Target tubes always use the level's target capacity; a giver's visible slots always equal its capacity. *(v1.6: a giver is always capacity 1 / 1 slot; the slot and capacity fields are hidden for givers, the canvas draws givers with the `PalGiver` texture at `GiverBounds` and the queue's next ghost in the opening; Mystery ghosts in the editor use `HiddenPal.png` as their icon.)* *(v1.31: a giver's capacity is its visible ghosts, 1–4, set with the "Visible ghosts" slider in `TubeInspector`; a tube that becomes a giver starts at 1.)*
+  - All edits go through `LevelEditCommands` on the level's `SerializedObject` (v1.9: one named Undo group per edit; a canvas drag is collapsed into one step). *v1.32: each target tube has its own capacity (4–11, slider in `TubeInspector`); a new target, or a tube switched to a target, starts at the extra tube capacity.* A giver's visible slots always equal its capacity. *(v1.6: a giver is always capacity 1 / 1 slot; the slot and capacity fields are hidden for givers, the canvas draws givers with the `PalGiver` texture at `GiverBounds` and the queue's next ghost in the opening; Mystery ghosts in the editor use `HiddenPal.png` as their icon.)* *(v1.31: a giver's capacity is its visible ghosts, 1–4, set with the "Visible ghosts" slider in `TubeInspector`; a tube that becomes a giver starts at 1.)*
   - **Giver migration (v1.6, removed in v1.9):** `LevelGiverMigration` converted old multi-slot givers once; all levels are migrated, the tool and its tests are gone.
 - Live validation panel; "Check solvable" (solver); "Play this level" writes an `EditorPrefs` override index, which `LevelFlowController` reads under `UNITY_EDITOR`, then enters Play Mode. *(v1.8: a level outside the roster is pinned by asset path instead (`GhostPalsSort.PlayLevelOverrideAsset`); index and asset keys clear each other. `LevelOverride.TryGetAsset(out LevelDefinition)` reads and deletes the key. `LevelFlowController` then plays that definition with level index −1 (`m_PinnedLevel`): Restart replays it, boosters unlocked, `OnWinPresentationDone` does not write `ISaveService`, and Next clears the pin and loads roster index 0. `HudView` shows "Test" for index < 0. `LevelProgression` is not involved while pinned. (v1.9: `EditorPrefsLevelStartOverride` / `PinnedLevel`, §8.18.4.)*
 - Edits go through `SerializedObject` so Unity undo works; the window saves the level asset after each edit (not mid-drag).

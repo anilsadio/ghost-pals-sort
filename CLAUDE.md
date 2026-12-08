@@ -78,7 +78,8 @@ Assets/
 - **Hidden info stays in Logic:** the reader masks hidden Pals/covered contents as `PalColor.Hidden`. Reveal events carry the color.
 - **Fail = no valid move anywhere → 2 s grace → popup.** Undo/Extra during grace cancels it. No loop detection.
 - **Undo:** unlimited, one step per move (partial included). Moves that lock, open a cover or refill a giver are irreversible and clear history. A revealed Mystery stays revealed.
-- **Extra tube:** once per level, reserve, capacity = target capacity, appears at the level's extra-tube spot. The board refits.
+- **Capacity and lock:** each target tube has its own capacity (4–11). A full one-color tube locks only if the rest of that color still fits other unlocked accepting targets exactly (ulong subset sum, zero alloc); other colors are not considered. A color counts as locked when its last Pal locks. The validator requires each color total to be an exact cover of distinct target capacities.
+- **Extra tube:** once per level, reserve, capacity = the level's extra tube capacity, appears at the level's extra-tube spot. The board refits.
 - **Rendering:** ortho camera, per-color shared materials (normal + dimmed), **no MaterialPropertyBlock** (keeps SRP Batcher). Outline = layer swap to `SelectedPal` + URP Render Objects feature.
 - **Animation:** shared Animator controller; every spawn/land/return/lock plays at a random normalized time and speed (no two Pals in sync).
 - **Scenes:** Boot (RootLifetimeScope: config, save, audio, haptics) loads Game additively (GameLifetimeScope). Levels rebuild from pools, with no scene reload. Play from Game boots via Boot (editor setter).
