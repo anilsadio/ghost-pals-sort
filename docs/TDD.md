@@ -1,7 +1,7 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.9
-**Date:** 2026-12-07
-**Based on:** GDD v1.6
+**Version:** 1.10
+**Date:** 2026-12-08
+**Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
 
 > **v1.1 (2026-11-29):** Tube behavior moved from `TubeKind` branches into composed rule strategies (`IAccessRule`, `ILockRule`, `ISupplyRule`; see §8.2). Pals stay plain color data (`Pal` struct + `PalCatalog`).
@@ -30,6 +30,9 @@
 > **v1.8 (2026-12-07):** Play a level that is not in the roster (pattern from bus-lane-sort's `PlayLevelPin`): the editor pins the level **asset path** in EditorPrefs; `LevelOverride.TryGetAsset` (App, `#if UNITY_EDITOR`, loads the `LevelDefinition` with `AssetDatabase`) lets `LevelFlowController.Start` play it (§8.9, §8.17). (v1.9: `EditorPrefsLevelStartOverride` replaces `LevelOverride`; the pinned level is a `PinnedLevel`, §8.18.4.)
 >
 > **v1.9 (2026-12-07):** Code-quality refactor (GDD v1.6), behavior-preserving except the listed bug fixes. SOLID splits of the large classes, a view-side tube shape **Strategy**, a Pal reveal **State** pattern, a level-flow state machine in the style of the Wave template's `GameState` + `GameStateCoordinator`, Null Object event sink, event-driven screen changes (no per-frame polling), legacy art code removed, App and editor logic under test. Full design in §8.18; §7.5, §8.9 and §15 updated.
+>
+> **v1.10 (2026-12-08):** UI art drop, level difficulty tiers and a Settings popup (sound / haptics), from GDD v1.7 (§8.19).
+
 ---
 
 ## 1. Architecture Overview
@@ -111,7 +114,8 @@ Project-specific additions:
 | FailTimerSystem | App | Ticks FailTimer, publishes `LevelFailedMessage` |
 | MessagePipeGameEventSink | App | `IGameEventSink` → MessagePipe publishers |
 | SaveService | App | PlayerPrefs level index |
-| AudioService / HapticsService | App | Pooled SFX; iOS haptics bridge |
+| AudioService / HapticsService | App | Pooled SFX; iOS haptics bridge; both honor `IGameSettings` (sound / haptics switches) |
+| IGameSettings / PlayerPrefsGameSettings | Logic / App | Player sound and haptics switches, persisted in PlayerPrefs |
 | InputView / InputGate | Presentation / Logic | Pointer tap → tube hit → session; block flags |
 | BoardView | Presentation | Builds the board from pools; mirrors stacks; reacts to messages |
 | PalView / PalMotionDirector | Presentation | Per-Pal animation states, DOTween sequences, fast-forward |
@@ -194,7 +198,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 
 | Message | Payload | Fired when |
 |---|---|---|
-| `LevelStartedMessage` | levelIndex | Session started or restarted |
+| `LevelStartedMessage` | levelIndex, difficulty | Session started or restarted |
 | `GroupLiftedMessage` | tubeId, count | 1st tap or switch |
 | `GroupDroppedMessage` | tubeId, count | Deselect or before a switch |
 | `PalsMovedMessage` | fromTube, toTube, movedCount, returnedCount, isUndo | A move or undo is applied |
@@ -204,7 +208,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 | `GiverRefilledMessage` | tubeId, count, remaining | Refill |
 | `GiverClosedMessage` | tubeId | Giver empty |
 | `ExtraTubeAddedMessage` | tubeId | Booster |
-| `BoosterStateChangedMessage` | canUndo, canExtraTube | After any change |
+| `BoosterStateChangedMessage` | canUndo, canExtraTube, unlocked, undoCount, extraTubesLeft | After any change |
 | `NoMovesMessage` / `MovesRestoredMessage` | — | Move check result changes |
 | `LevelWonMessage` | levelIndex | Last color locked |
 | `WinPresentationDoneMessage` | — | Last completion animation finished (from view) |
@@ -439,6 +443,7 @@ Pure math in a static `BoardLayout` class (Presentation, EditMode-tested). Recom
 - Land SFX/haptic is timed by the animation, not by logic. `BoardView` calls `IAudioService.Play(Land)` and `IHapticsService.Impact(Light)` from the Pal landing callback, at most once per tube per 50 ms so a group landing doesn't stack sounds. *(v1.9: `PalLandFeedback` (Game scope singleton) owns the throttle and plays `HapticsConfig.Land`.)*
 - `AudioService` (Root scope) builds its 8 pooled AudioSources once, on construction, under an "Audio" GameObject in the Boot scene. This is an accepted deviation from "no runtime GameObject creation": it happens once at boot, never during play, and Boot is never unloaded.
 - *(v1.9)* `HapticsConfig.HapticsEnabled` is applied once by `ConfiguredHapticsService` (Decorator); the platform adapters stay dumb. `AudioService` pool size comes from `AudioConfig.SourcePoolSize` (default 8).
+- *(v1.10)* `IGameSettings` (`SoundOn`, `HapticsOn`; `PlayerPrefsGameSettings`, default on, Root scope). `AudioService.Play` returns early while sound is off; `ConfiguredHapticsService` forwards only when `HapticsConfig.HapticsEnabled` and `HapticsOn` are both true.
 - Haptics: `IosHapticsService` (`DllImport("__Internal")` into `GhostPalsHaptics.mm` → `UIImpactFeedbackGenerator`), compiled only under `UNITY_IOS && !UNITY_EDITOR`; `NullHapticsService` otherwise.
 
 ### 8.16 Solver & Validator (Logic, used by the editor and tests)
@@ -521,6 +526,58 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 - New tests: `LevelFlowStateMachine` transitions; `LevelFlowController` with fakes (start from save / override / pin, win commits once, Restart after win replays, pinned win doesn't save, Next from pin → index 0, empty catalog error); `LevelProgressService`; `FailTimerSystem` via `Tick(dt)`; `SfxHapticsReactor` mapping; `MessagePipeGameEventSink`; `ConfiguredHapticsService`; `BoardSettleTracker`; `TravelRoute`; `ITubeShape` geometry; Pal look state transitions (pure part); `BoardReader` masking; `NullGameEventSink`/`MysteryReveal`; `StateHasher`; `BoardModel` clone isolation; seeded random move→undo round trip; solver ordering agrees with lock rules; editor `TubeCapacityRules`, `LevelTally`, `CanvasTransform`, SetKind keeps queue.
 - PlayMode (done): tests wait on `BoardView.IsIdle` (no running Pal motion, nothing between tubes; times out with a failure) instead of fixed seconds; one test taps through `InputView` with a virtual mouse; Next-after-win asserts the saved level index. `UnityEditor.TestRunner` / unused references removed from the PlayMode asmdef.
 
+### 8.19 UI Art, Difficulty Tiers and Settings (v1.10)
+Implements GDD v1.7. Game rules do not change.
+
+#### 8.19.1 Logic and data
+- `LevelDifficulty` (Logic/Model, persisted, append-only): `Normal = 0, Hard = 1, SuperHard = 2`.
+- `LevelDefinition` gains `[SerializeField] private LevelDifficulty m_Difficulty;` (new field, so existing assets load Normal; no rename). `LevelData.Difficulty` (init property, default Normal); `LevelDataConverter` maps it.
+- `LevelStartedMessage` gains `Difficulty` (from the level being started; a pinned test level uses its own asset's tier).
+- `BoosterStateChangedMessage` gains `UndoCount` (current `UndoHistory.Count`) and `ExtraTubesLeft` (1 before use, 0 after). `CanUndo` / `CanExtraTube` are computed from the counts (one source of truth). `GameSession` publishes it whenever a count changes, including when an irreversible move clears the history (tested).
+- `IGameSettings` (Logic/Services, the view-facing interface): `bool SoundOn`, `bool HapticsOn`, `void SetSoundOn(bool)`, `void SetHapticsOn(bool)`. App: `PlayerPrefsGameSettings` (keys `gps.sound_on`, `gps.haptics_on`, default on; keys live with the other PlayerPrefs keys). Registered in `RootLifetimeScope`.
+- `AudioService.Play` returns early when `!SoundOn`. `ConfiguredHapticsService` forwards only when `HapticsConfig.HapticsEnabled && settings.HapticsOn` (still the single Decorator; no second decorator).
+- `InputBlockReason.Settings` (value 8) blocks input while the settings popup is open. `BoosterState.Refresh` now also reports a change when the history count changes, so `BoosterStateChangedMessage` is published after every move and undo.
+- **Tests:** converter maps difficulty; session publishes `UndoCount`/`ExtraTubesLeft` (move → 1, undo → 0, irreversible move → 0, extra used → 0 left); `PlayerPrefsGameSettings` round trip and defaults; haptics decorator respects both switches; audio service mute.
+
+#### 8.19.2 Difficulty seeding and editor
+- Level editor header: a `Difficulty` popup (through `LevelEditCommands`, one named Undo group). The roster list shows a short tier tag (H / SH) next to non-Normal levels.
+- One-time seeding (run once through Unity MCP `execute_code`, not shipped as a menu): roster levels 1–4 stay Normal; for the rest, run the solver and rank by search effort (explored states; use the solver's existing counters, or move count if no effort counter exists). Top ~25% → Hard, the top 2 → SuperHard. Write through `SerializedObject` so only `m_Difficulty` lines change in the level assets.
+- **Seeded (effort = `SolverResult.ExploredStates`, default budget; 18 roster levels, levels 5-18 ranked, top 4 of 14 = Hard, top 2 = SuperHard):**
+
+| Level | Asset | Explored states | Tier |
+|---|---|---|---|
+| 1 | Level_001 | 11 | Normal (fixed) |
+| 2 | Level_002 | 14 | Normal (fixed) |
+| 3 | Level_003 | 16 | Normal (fixed) |
+| 4 | Level_004 | 22 | Normal (fixed) |
+| 5 | Level_005 | 15 | Normal |
+| 6 | Level_006 | 20 | Normal |
+| 7 | Level_007 | 22 | Normal |
+| 8 | Level_008 | 17 | Normal |
+| 9 | Level_009 | 21 | Normal |
+| 10 | Level_010 | 23 | Normal |
+| 11 | Level_011 | 15 | Normal |
+| 12 | Level_012 | 23 | Normal |
+| 13 | Level_013 | 32 | Hard |
+| 14 | Level_014 | 32 | Hard |
+| 15 | Level_015 | 26 | Normal |
+| 16 | Level_016 | 20 | Normal |
+| 17 | Level_017 | 65 | SuperHard |
+| 18 | Level_018 | 10478 | SuperHard |
+
+#### 8.19.3 Presentation
+- **Art:** `Assets/Art/UI/{Hud,Boosters,Settings,Popups,Loading}` (sprites, imported as Sprite (2D and UI), no mipmaps, max size 1024 except Loading 2048), `Assets/Art/Fonts/Fredoka-SemiBold.ttf` → `Fredoka-SemiBold SDF` TMP font asset (LiberationSans as fallback), `Assets/Art/Icon/AppIcon.png` (1024, set as the iOS/default app icon). One `UIAtlas.spriteatlasv2` in `Assets/Art/Atlases/` packs Hud, Boosters, Settings and Popups (tight packing off for UI 9-slice safety, allow rotation off, max 2048). The loading screen is not in the atlas (Boot only, unloaded with it).
+- **Buttons:** uGUI `Button` with `Transition = SpriteSwap` (pressed sprite; booster passive sprite as `disabledSprite`); the HUD punch stays.
+- **HudView:** level badge `Image` + Fredoka label; a `LevelBadgeView` (or a serialized sprite table on HudView, indexed by `LevelDifficulty`) swaps the badge sprite and punches it for Hard/SuperHard on level start. Booster count labels (Fredoka, dark purple) sit on the baked badge circles; hidden when the button is not interactable. Undo text: `0..99`, `99+` above (no allocations: `SetText("{0}", n)`). Settings button opens `SettingsPopup`. Restart button uses the Reset sprites.
+- **SettingsPopup** (Presentation/Ui, on `Canvas_Popups` above the end screens): `PopupView` show/hide, dim backdrop button (tap outside closes), `Cancel` close button, Sound and Haptics buttons whose sprite follows `IGameSettings`; blocks input through `IInputGate` while open; closes on `LevelStartedMessage`, `LevelWonMessage`, `LevelFailedMessage`.
+- **End screens:** `LevelCompletePopup` / `NoMovesPopup` prefabs rebuilt to the reference: full-screen gradient backdrop (`Popups/Backdrop.png`, generated purple gradient), title art, ghost art, Continue/Retry buttons. Win: the flare `Image` rotates slowly (DOTween, `SetLoops(-1)`, killed on hide) and the ghost bobs; fail: the ghost sways. All tweens start on show and are killed on hide/destroy. Show keeps `FlowConfig.PopupDelay`.
+- **LoadingScreenView** (Presentation/Ui, Boot scene, own overlay canvas, sort order above everything): full-screen `Image` with `AspectRatioFitter` (EnvelopeParent) showing `LoadingScreen.png`; fades out (0.3 s) on the first `LevelStartedMessage` after the Game scene is up (Boot's `BootLoader` can also hide it after the additive load completes; pick the path that needs no cross-scope message and document it), then disables its canvas.
+- **DebugLevelNav:** Backward/Forward sprites.
+- **Board fit:** update `BoardLayoutConfig` top/bottom reserved HUD heights so tubes never sit under the badge or the booster row; editor phone frame follows automatically.
+
+#### 8.19.4 Tests
+- EditMode tests per 8.19.1. PlayMode: existing 12 stay green (their popup helpers look up `PopupView` CanvasGroups; keep that structure); add one PlayMode test that opens Settings, toggles sound off, checks `IGameSettings.SoundOn == false` and that a board tap is ignored while open, then closes it and restores the setting.
+
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
 - **Canvases:** `Canvas_Hud` (level label, Restart, Undo, Extra; changes on events only), `Canvas_Popups` (Level Complete, No Moves Left; hidden with CanvasGroup alpha 0 + `blocksRaycasts=false`), `Canvas_Debug` (dev builds only).
@@ -529,7 +586,7 @@ Behavior-preserving except the bug fixes in §8.18.1. Every step keeps all exist
 - Safe area: `SafeAreaFitter` on HUD roots.
 
 ## 10. Data Architecture
-- **Save:** PlayerPrefs `gps.level_index` (int). Nothing else persists.
+- **Save:** PlayerPrefs `gps.level_index` (int). *(v1.10)* Settings: `gps.sound_on`, `gps.haptics_on` (int 0/1, default 1; constants on `PlayerPrefsGameSettings`). Level data: `LevelDefinition.m_Difficulty` (`LevelDifficulty`, append-only; assets without the field load as Normal).
 - **Runtime flow:** `LevelDefinition (SO)` → `LevelDataConverter` → `LevelData (record)` → `LevelBuilder` → `BoardModel` → events → views.
 - **Shelves (v1.4):** `LevelDefinition` gains `[SerializeField] private List<Vector2> m_Shelves = new();` (new field: existing level assets load it empty; no rename, no migration). `LevelDataConverter` maps it to `ShelfData`; (v1.9: the sample-level writer is gone; level assets are authored in the level editor.)
 - **Giver (v1.6):** no new fields. `m_GiverVisibleSlots` and `m_Capacity` stay in the assets; for givers both are 1 after migration. The validator keeps them equal; the runtime model uses `Capacity` only.
@@ -630,6 +687,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `BoardReader` | Proxy | *(v1.9)* Stable read view over the current `BoardModel`, masks hidden info; the model no longer implements `IBoardReader` |
 | Pal reveal look | State (objects) | *(v1.9)* Hidden / Revealing / Revealed own their material and wipe tween on enter/exit |
 | `LevelFlowStateMachine` | State machine (enum + transition table) | *(v1.9)* Wave-template `GameState` style; guarded, tested |
+| `IGameSettings` / `PlayerPrefsGameSettings` | Interface + DI-swapped implementation (persistence behind an interface) | *(v1.10)* Views and services read the player switches without knowing about PlayerPrefs; tests use a fake |
 | `ConfiguredHapticsService` | Decorator | *(v1.9)* The on/off setting wraps any platform haptics adapter |
 | `ILevelStartOverride` (Editor prefs / none) | Strategy via DI | *(v1.9)* Editor-only start override without static state or `#if` in the flow |
 | IGameEventSink → MessagePipe | Observer / Adapter | Engine-free logic, decoupled views |

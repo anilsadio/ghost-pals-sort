@@ -24,7 +24,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | PopupInputBlocker | Blocks/unblocks `IInputGate` per flow message | — | App |
 | FailTimerSystem | Ticks FailTimer, publishes `LevelFailedMessage` | ITickable | App |
 | MessagePipeGameEventSink | `IGameEventSink` → MessagePipe publishers | — | App |
-| Save / Audio / Haptics | PlayerPrefs level index; pooled SFX; iOS haptics behind `ConfiguredHapticsService` (on/off decorator) | `ISaveService`, `IAudioService`, `IHapticsService` | App |
+| Save / Audio / Haptics / Settings | PlayerPrefs level index; pooled SFX; iOS haptics behind `ConfiguredHapticsService` (decorator, config and player switch); sound and haptics switches in `PlayerPrefsGameSettings` | `ISaveService`, `IAudioService`, `IHapticsService`, `IGameSettings` | App |
 | BoardView + BoardMirror | Mirrors stacks; reacts to messages; drives PalMotionDirector; tube hit target | `ITubeHitTarget`, `IPalMotionListener` | Presentation |
 | BoardSettleTracker | Pure view sequencing: lock after last landing, reveal after departures, cover/win gates | — | Presentation |
 | BoardSpawner / PalLandFeedback | Pools, material sets, reveal pool, tube/Pal/shelf spawn; land SFX/haptic throttle | — | Presentation |
@@ -88,7 +88,7 @@ Assets/
 ## Message Types
 
 All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
-- `LevelStartedMessage` — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem
+- `LevelStartedMessage` (level index, difficulty tier) — session start/restart → BoardView, BoardFitter, HUD, FailTimerSystem
 - `GroupLiftedMessage` / `GroupDroppedMessage` — selection change → BoardView, SFX
 - `PalsMovedMessage` — move or undo applied (moved/returned/isUndo) → BoardView
 - `PalRevealedMessage` — Mystery reaches top → BoardView (reveal on last landing), SFX
@@ -96,7 +96,7 @@ All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
 - `CoverOpenedMessage` — cover lifted → BoardView, SFX
 - `GiverRefilledMessage` / `GiverClosedMessage` — giver supply → BoardView
 - `ExtraTubeAddedMessage` — booster → BoardView, BoardFitter (refit)
-- `BoosterStateChangedMessage` — canUndo/canExtraTube → HUD
+- `BoosterStateChangedMessage` — canUndo/canExtraTube/undoCount/extraTubesLeft → HUD
 - `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
 - `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, BoardView, SFX
 - `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController (popup), PopupInputBlocker
