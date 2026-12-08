@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.19
+**Version:** 1.20
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -44,6 +44,8 @@
 > **v1.18 (2026-12-08):** Travel is speed-based: duration = arc length / `TravelSpeed` (9 board units/s), clamped to `TravelMinDuration` 0.4 – `TravelMaxDuration` 0.85 s. `TravelDuration` is renamed `StepOutDuration` (`[FormerlySerializedAs]`, back to 0.42 s; only the giver step-out uses it). The trail now copies the selection sparkle (small warm dots, the sparkle's colour fade, shrinking over life) instead of large dust puffs, and its transform is reset to unit scale on attach and on detach: detaching with world position kept had baked the Pal's scale (up to ~250×) into a pooled trail, which made later trails huge (§8.22.2).
 >
 > **v1.19 (2026-12-08):** `PopupView` is merged into the `Popup` base class. It was a separate component on the same GameObject only because it predates `Popup` (v1.12 wrapped it to keep the prefab references). `Popup` now owns the show / hide tweens, the `CanvasGroup` + `Content` references, the durations and the `UiIdleMotion` list (`[RequireComponent(typeof(CanvasGroup))]`); the three popup prefabs were migrated (values copied, the old component removed). Base `OnDisable` is `protected virtual` (kills the tween, applies the hidden state); popups that override it call `base.OnDisable()`.
+>
+> **v1.20 (2026-12-08):** `Pal_Hidden` `_QuestionContinuousSize` 2.4 -> 1.44 (question marks 40% smaller); the pooled reveal clones copy it.
 
 ---
 

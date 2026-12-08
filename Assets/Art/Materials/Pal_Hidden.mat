@@ -150,7 +150,7 @@ Material:
     - _OutlineTone: 0.15
     - _OutlineWidth: 0.45
     - _QuestionContinuous: 1
-    - _QuestionContinuousSize: 2.4
+    - _QuestionContinuousSize: 1.44
     - _QuestionIntensity: 1
     - _QuestionWipe: 1
     - _QuestionWipeAngle: 0

@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.12
+**Version:** 1.13
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -27,6 +27,8 @@
 > **v1.10 (2026-12-08):** The level badge and settings sit nearer the top edge and the booster row nearer the bottom, so the board gets more room and reads larger, especially on small levels.
 > **v1.11 (2026-12-08):** Moving Pals fly a softer, slower arc that passes in front of the other tubes. They swell a little in the air and shrink back as they drop into the target tube. A soft dust trail follows each flying Pal, and the selection sparkle uses the same soft dust instead of square pixels.
 > **v1.12 (2026-12-08):** Flying Pals move at a steady speed, so near moves are quick and far moves take a little longer. Their trail is a light sparkle, like the one on a lifted Pal, instead of large dust clouds.
+>
+> **v1.13 (2026-12-08):** The question marks on Mystery Pals are 40% smaller (denser pattern over the body).
 ---
 
 ## 1. Executive Summary
