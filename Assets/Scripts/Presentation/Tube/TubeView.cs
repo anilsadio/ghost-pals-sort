@@ -1,3 +1,4 @@
+using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Layout;
@@ -10,6 +11,11 @@ namespace GhostPalsSort.Presentation.Tube
     // TubePartPools the first time the tube needs them and go back on despawn; a call for an absent part does nothing.
     public sealed class TubeView : MonoBehaviour, IPoolable
     {
+        private const float k_SquishWidenShare = 0.6f;
+        private const float k_SquishPressShare = 0.25f;
+        private const float k_SquishOvershoot = 1f;
+        private const float k_SquishPeriod = 0.3f;
+
         [SerializeField] private SpriteRenderer m_BodySprite;
         [SerializeField] private Transform m_PalAnchor;
 
@@ -21,6 +27,8 @@ namespace GhostPalsSort.Presentation.Tube
         private ColorLabelVisual m_ColorLabel;
         private TubeCapVisual m_Cap;
         private ReserveBadgeVisual m_ReserveBadge;
+        private Sequence m_Squish;
+        private TweenCallback m_OnSquishDone;
         private int m_Capacity;
 
         public int TubeId { get; private set; } = TubeIds.k_NoTube;
@@ -31,8 +39,14 @@ namespace GhostPalsSort.Presentation.Tube
         {
         }
 
+        private void OnDestroy()
+        {
+            KillSquish();
+        }
+
         public void OnDespawn()
         {
+            KillSquish();
             TubeId = TubeIds.k_NoTube;
             m_Capacity = 0;
             m_Shape = StandardTubeShape.Instance;
@@ -105,12 +119,17 @@ namespace GhostPalsSort.Presentation.Tube
             }
         }
 
+        // The cap drops after delay; when it lands the whole tube (glass, cap and the Pals under PalAnchor) squashes
+        // toward its base and springs back.
         public void PlayCap(float delay)
         {
-            if (EnsureCap())
+            if (!EnsureCap())
             {
-                m_Cap.Play(delay);
+                return;
             }
+
+            m_Cap.Play(delay);
+            PlaySquish(delay + m_Cap.LandTime);
         }
 
         public void ConfigureObstacles(PalColor bound, PalColor cover, bool covered, PalCatalog catalog)
@@ -178,10 +197,49 @@ namespace GhostPalsSort.Presentation.Tube
             }
 
             m_Cap = Attach(m_Parts.GetCap());
-            m_Cap.Place(RimTopLocalY, m_Settings.Metrics.TubeWidth * m_Settings.CapWidthRatio, m_Settings.CapDropHeight,
-                m_Settings.CapDropDuration, m_Settings.PartsZ);
+            m_Cap.Place(RimTopLocalY - m_Settings.CapSeatDepth, m_Settings.Metrics.TubeWidth * m_Settings.CapWidthRatio,
+                m_Settings.CapDropHeight, m_Settings.CapDropDuration, m_Settings.CapLandSquash, m_Settings.PartsZ);
             m_Cap.Hide();
             return true;
+        }
+
+        // The root's pivot is the tube's base, so Y squashes downward onto it.
+        private void PlaySquish(float delay)
+        {
+            KillSquish();
+            float amount = m_Settings.TubeSquish;
+            float duration = m_Settings.TubeSquishDuration;
+            if (amount <= 0f || duration <= 0f)
+            {
+                return;
+            }
+
+            Transform self = transform;
+            float press = duration * k_SquishPressShare;
+            m_OnSquishDone ??= ClearSquish;
+            m_Squish = DOTween.Sequence()
+                .SetDelay(delay)
+                .OnComplete(m_OnSquishDone);
+            m_Squish.Append(self.DOScale(new Vector3(1f + amount * k_SquishWidenShare, 1f - amount, 1f), press)
+                .SetEase(Ease.OutQuad));
+            m_Squish.Append(self.DOScale(Vector3.one, duration - press)
+                .SetEase(Ease.OutElastic, k_SquishOvershoot, k_SquishPeriod));
+        }
+
+        private void ClearSquish()
+        {
+            m_Squish = null;
+        }
+
+        private void KillSquish()
+        {
+            if (m_Squish != null)
+            {
+                m_Squish.Kill();
+                m_Squish = null;
+            }
+
+            transform.localScale = Vector3.one;
         }
 
         private void PlaceArch()

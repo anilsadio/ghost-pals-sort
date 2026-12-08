@@ -102,14 +102,14 @@ namespace GhostPalsSort.Presentation.Tests
         public void ReleasedCap_IsUnplaced_SoShowDoesNothingUntilPlacedAgain()
         {
             TubeCapVisual cap = m_Pools.GetCap();
-            cap.Place(1f, 1f, 0.5f, 0.2f, 0f);
+            cap.Place(1f, 1f, 0.5f, 0.2f, 0.25f, 0f);
             m_Pools.Release(cap);
 
             TubeCapVisual reused = m_Pools.GetCap();
             reused.gameObject.SetActive(false);
             reused.Show();
             bool shownUnplaced = reused.gameObject.activeSelf;
-            reused.Place(2f, 1f, 0.5f, 0.2f, 0f);
+            reused.Place(2f, 1f, 0.5f, 0.2f, 0.25f, 0f);
             reused.Show();
 
             Assert.That(shownUnplaced, Is.False);
