@@ -22,8 +22,8 @@ MonoBehaviour:
       see their true colors!
   - m_Id: ColorTube
     m_LevelNumber: 53
-    m_Image: {fileID: 21300000, guid: 6c7d4caab698b467e89357e843b933c7, type: 3}
-    m_ImageTint: {r: 0.714, g: 0, b: 0, a: 1}
+    m_Image: {fileID: 21300000, guid: b4cf5fd7f049243b48594a683d46e944, type: 3}
+    m_ImageTint: {r: 1, g: 1, b: 1, a: 1}
     m_DisplayName: Color Tube
     m_Description: This tube only takes Pals of its color, so save it for the right
       crew!

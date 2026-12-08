@@ -262,7 +262,7 @@ namespace GhostPalsSort.Presentation.Tube
                 m_Settings.Metrics.TubeWidth * m_Settings.LabelWidthRatio,
                 m_Settings.Metrics.BaseHeight * m_Settings.LabelRibbonBaseFraction,
                 m_Settings.PartsZ);
-            m_ColorLabel.Show(visual.DisplayTint);
+            m_ColorLabel.Show(visual.LabelSprite);
         }
 
         private T Attach<T>(T part) where T : Component

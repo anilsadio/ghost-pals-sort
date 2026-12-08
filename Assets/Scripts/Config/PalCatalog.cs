@@ -19,6 +19,8 @@ namespace GhostPalsSort.Config
             [SerializeField] private Mesh m_Mesh;
             [Tooltip("Eyes material of this color; empty = the catalog's shared eyes material.")]
             [SerializeField] private Material m_EyesMaterial;
+            [Tooltip("Color label sprite of this color (bound tubes and covers); drawn untinted.")]
+            [SerializeField] private Sprite m_LabelSprite;
 
             public PalColor Color => m_Color;
             public Material Material => m_Material;
@@ -26,6 +28,7 @@ namespace GhostPalsSort.Config
             public Color DisplayTint => m_DisplayTint;
             public Mesh Mesh => m_Mesh;
             public Material EyesMaterial => m_EyesMaterial;
+            public Sprite LabelSprite => m_LabelSprite;
         }
 
         [Tooltip("One entry per playable color: its normal and dimmed material, the tint used in the UI, its face mesh and eyes.")]
