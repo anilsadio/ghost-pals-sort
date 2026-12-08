@@ -20,8 +20,8 @@ namespace GhostPalsSort.Editor.LevelEditor
 
         // BoardLayoutConfig defaults, used only when the asset is missing.
         private const float k_DefaultSidePadding = 0.35f;
-        private const float k_DefaultHudTopToWidth = 0.37f;
-        private const float k_DefaultHudBottomToWidth = 0.39f;
+        private const float k_DefaultHudTopToWidth = 0.22f;
+        private const float k_DefaultHudBottomToWidth = 0.275f;
         private const float k_DefaultMinScale = 0.5f;
 
         private Vector2[] m_Positions = new Vector2[16];

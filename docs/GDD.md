@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.9
+**Version:** 1.10
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -24,6 +24,7 @@
 > **v1.8 (2026-12-08):** The board fills more of tall phones: the space kept free for the HUD now follows the HUD's real size, and Levels 17 and 18 use two rows instead of three so their tubes read larger (5.9).
 >
 > **v1.9 (2026-12-08):** Popups load when first needed instead of living in the game screen. Level Complete and No Moves Left are separate popups; Settings never stays open under an end screen (7.1). No change for the player.
+> **v1.10 (2026-12-08):** The level badge and settings sit nearer the top edge and the booster row nearer the bottom, so the board gets more room and reads larger, especially on small levels.
 ---
 
 ## 1. Executive Summary

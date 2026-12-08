@@ -24,10 +24,10 @@ namespace GhostPalsSort.Config
         [Header("Board fit")]
         [Tooltip("Height kept free at the top for the HUD, as a fraction of the safe-area width (the HUD canvas scales with width).")]
         [FormerlySerializedAs("m_HudTopMarginFraction")]
-        [SerializeField, Range(0f, 1f)] private float m_HudTopBandToWidth = 0.37f;
+        [SerializeField, Range(0f, 1f)] private float m_HudTopBandToWidth = 0.22f;
         [Tooltip("Height kept free at the bottom for the HUD, as a fraction of the safe-area width (the HUD canvas scales with width).")]
         [FormerlySerializedAs("m_HudBottomMarginFraction")]
-        [SerializeField, Range(0f, 1f)] private float m_HudBottomBandToWidth = 0.39f;
+        [SerializeField, Range(0f, 1f)] private float m_HudBottomBandToWidth = 0.275f;
         [Tooltip("The board never shrinks below this scale when it fits the screen.")]
         [SerializeField, Range(0.05f, 1f)] private float m_MinBoardScale = 0.5f;
         [Tooltip("Board units kept free at the left and right edges.")]
