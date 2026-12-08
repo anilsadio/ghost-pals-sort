@@ -43,7 +43,7 @@ MonoBehaviour:
       m_IsMystery: 0
     - m_Color: 7
       m_IsMystery: 0
-    - m_Color: 5
+    - m_Color: 2
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
@@ -71,7 +71,7 @@ MonoBehaviour:
     m_Contents:
     - m_Color: 1
       m_IsMystery: 0
-    - m_Color: 2
+    - m_Color: 5
       m_IsMystery: 0
     - m_Color: 2
       m_IsMystery: 0
@@ -97,7 +97,9 @@ MonoBehaviour:
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 3.325, y: -2}
   m_Shelves:
-  - {x: 0, y: -1.75}
+  - {x: -1.4625, y: -1.75}
+  - {x: 1.4625, y: -1.75}
   m_ShelfWidths:
-  - 4.140863
+  - 2.2288
+  - 2.2288
   m_TubeScale: 1

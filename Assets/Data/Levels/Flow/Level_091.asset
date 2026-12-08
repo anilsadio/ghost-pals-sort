@@ -25,9 +25,9 @@ MonoBehaviour:
       m_IsMystery: 0
     - m_Color: 9
       m_IsMystery: 0
-    - m_Color: 7
+    - m_Color: 3
       m_IsMystery: 1
-    - m_Color: 4
+    - m_Color: 10
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
@@ -41,7 +41,7 @@ MonoBehaviour:
       m_IsMystery: 0
     - m_Color: 4
       m_IsMystery: 0
-    - m_Color: 7
+    - m_Color: 10
       m_IsMystery: 1
     - m_Color: 6
       m_IsMystery: 0
@@ -71,9 +71,9 @@ MonoBehaviour:
     m_Contents:
     - m_Color: 5
       m_IsMystery: 0
-    - m_Color: 4
-      m_IsMystery: 0
     - m_Color: 5
+      m_IsMystery: 0
+    - m_Color: 4
       m_IsMystery: 1
     - m_Color: 3
       m_IsMystery: 0
@@ -87,11 +87,11 @@ MonoBehaviour:
     m_Contents:
     - m_Color: 2
       m_IsMystery: 0
-    - m_Color: 2
+    - m_Color: 7
       m_IsMystery: 0
-    - m_Color: 9
+    - m_Color: 7
       m_IsMystery: 1
-    - m_Color: 6
+    - m_Color: 4
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
@@ -101,11 +101,11 @@ MonoBehaviour:
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 10
-      m_IsMystery: 0
     - m_Color: 3
       m_IsMystery: 0
-    - m_Color: 7
+    - m_Color: 1
+      m_IsMystery: 0
+    - m_Color: 2
       m_IsMystery: 1
     - m_Color: 2
       m_IsMystery: 0
@@ -119,7 +119,7 @@ MonoBehaviour:
     m_Contents:
     - m_Color: 9
       m_IsMystery: 0
-    - m_Color: 3
+    - m_Color: 9
       m_IsMystery: 0
     - m_Color: 10
       m_IsMystery: 1
@@ -149,11 +149,11 @@ MonoBehaviour:
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 10
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 7
       m_IsMystery: 0
     - m_Color: 5
-      m_IsMystery: 0
-    - m_Color: 1
       m_IsMystery: 1
     - m_Color: 1
       m_IsMystery: 0
@@ -177,9 +177,11 @@ MonoBehaviour:
     m_GiverQueue: []
   m_ExtraTubeSpot: {x: 2.85, y: -2}
   m_Shelves:
-  - {x: 0, y: 2.1}
+  - {x: -1.4625, y: 2.1}
+  - {x: 1.4625, y: 2.1}
   - {x: 0, y: -1.75}
   m_ShelfWidths:
-  - 4.140863
-  - 3.4684153
+  - 2.2288
+  - 2.2288
+  - 3.7338
   m_TubeScale: 1

@@ -174,8 +174,10 @@ MonoBehaviour:
   m_ExtraTubeSpot: {x: 3.325, y: -2}
   m_Shelves:
   - {x: 0, y: 2.1}
-  - {x: 0, y: -1.75}
+  - {x: -1.4625, y: -1.75}
+  - {x: 1.4625, y: -1.75}
   m_ShelfWidths:
-  - 2.7959673
-  - 4.140863
+  - 3.0099
+  - 2.2288
+  - 2.2288
   m_TubeScale: 1

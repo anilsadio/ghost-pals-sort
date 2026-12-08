@@ -21,14 +21,12 @@ MonoBehaviour:
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 8
+    - m_Color: 9
       m_IsMystery: 0
     - m_Color: 3
       m_IsMystery: 0
     - m_Color: 6
       m_IsMystery: 1
-    - m_Color: 4
-      m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 0
@@ -37,11 +35,11 @@ MonoBehaviour:
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
+    - m_Color: 3
+      m_IsMystery: 0
     - m_Color: 7
       m_IsMystery: 0
-    - m_Color: 5
-      m_IsMystery: 0
-    - m_Color: 2
+    - m_Color: 1
       m_IsMystery: 1
     - m_Color: 3
       m_IsMystery: 0
@@ -55,11 +53,9 @@ MonoBehaviour:
     m_Contents:
     - m_Color: 1
       m_IsMystery: 0
-    - m_Color: 4
-      m_IsMystery: 0
-    - m_Color: 8
+    - m_Color: 1
       m_IsMystery: 1
-    - m_Color: 9
+    - m_Color: 10
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
@@ -71,9 +67,7 @@ MonoBehaviour:
     m_Contents:
     - m_Color: 2
       m_IsMystery: 0
-    - m_Color: 4
-      m_IsMystery: 0
-    - m_Color: 5
+    - m_Color: 6
       m_IsMystery: 1
     - m_Color: 9
       m_IsMystery: 0
@@ -85,41 +79,39 @@ MonoBehaviour:
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 4
+    - m_Color: 8
+      m_IsMystery: 0
+    - m_Color: 3
+      m_IsMystery: 1
+    - m_Color: 10
+      m_IsMystery: 0
+    m_GiverVisibleSlots: 0
+    m_GiverQueue: []
+  - m_Kind: 0
+    m_Capacity: 4
+    m_Position: {x: -2.675, y: -2}
+    m_BoundColor: 0
+    m_CoverColor: 0
+    m_Contents:
+    - m_Color: 5
       m_IsMystery: 0
     - m_Color: 6
       m_IsMystery: 0
     - m_Color: 5
-      m_IsMystery: 1
-    - m_Color: 10
+      m_IsMystery: 0
+    - m_Color: 5
       m_IsMystery: 0
     m_GiverVisibleSlots: 0
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: -1.9, y: -2}
+    m_Position: {x: -1.725, y: -2}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 1
-      m_IsMystery: 0
-    - m_Color: 6
-      m_IsMystery: 0
     - m_Color: 9
       m_IsMystery: 0
-    - m_Color: 9
-      m_IsMystery: 0
-    m_GiverVisibleSlots: 0
-    m_GiverQueue: []
-  - m_Kind: 0
-    m_Capacity: 4
-    m_Position: {x: -0.95, y: -2}
-    m_BoundColor: 0
-    m_CoverColor: 0
-    m_Contents:
-    - m_Color: 6
-      m_IsMystery: 0
-    - m_Color: 7
+    - m_Color: 5
       m_IsMystery: 0
     - m_Color: 10
       m_IsMystery: 0
@@ -129,15 +121,15 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0, y: -2}
+    m_Position: {x: 0.775, y: -2}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents:
-    - m_Color: 3
+    - m_Color: 2
       m_IsMystery: 0
     - m_Color: 2
       m_IsMystery: 0
-    - m_Color: 10
+    - m_Color: 9
       m_IsMystery: 1
     - m_Color: 10
       m_IsMystery: 0
@@ -145,7 +137,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 0.95, y: -2}
+    m_Position: {x: 1.725, y: -2}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -153,7 +145,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 0
     m_Capacity: 4
-    m_Position: {x: 1.9, y: -2}
+    m_Position: {x: 2.675, y: -2}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -161,7 +153,7 @@ MonoBehaviour:
     m_GiverQueue: []
   - m_Kind: 2
     m_Capacity: 2
-    m_Position: {x: 0, y: -5.2}
+    m_Position: {x: -0.475, y: -1.5}
     m_BoundColor: 0
     m_CoverColor: 0
     m_Contents: []
@@ -171,23 +163,25 @@ MonoBehaviour:
       m_IsMystery: 0
     - m_Color: 7
       m_IsMystery: 0
-    - m_Color: 1
-      m_IsMystery: 0
-    - m_Color: 5
-      m_IsMystery: 0
     - m_Color: 8
-      m_IsMystery: 0
-    - m_Color: 2
-      m_IsMystery: 0
-    - m_Color: 3
       m_IsMystery: 0
     - m_Color: 7
       m_IsMystery: 0
-  m_ExtraTubeSpot: {x: 2.85, y: -2}
+    - m_Color: 8
+      m_IsMystery: 0
+    - m_Color: 7
+      m_IsMystery: 0
+    - m_Color: 6
+      m_IsMystery: 0
+    - m_Color: 2
+      m_IsMystery: 0
+  m_ExtraTubeSpot: {x: 3.625, y: -2}
   m_Shelves:
   - {x: 0, y: 2.1}
-  - {x: 0, y: -1.75}
+  - {x: -2.2, y: -1.75}
+  - {x: 1.725, y: -1.75}
   m_ShelfWidths:
-  - 3.4684153
-  - 3.4684153
+  - 3.7338
+  - 1.5621
+  - 2.286
   m_TubeScale: 1
