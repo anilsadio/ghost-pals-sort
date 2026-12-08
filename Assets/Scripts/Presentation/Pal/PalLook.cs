@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Pal
 {
-    // The materials one Pal shows: the context its look states (Hidden / Revealing / Revealed) work on.
-    // Owned by PalView. Assigns shared material arrays only (no .material, no MaterialPropertyBlock).
+    // The materials and face mesh one Pal shows: the context its look states (Hidden / Revealing / Revealed) work on.
+    // Owned by PalView. Assigns shared material arrays and shared meshes only (no .material, no MaterialPropertyBlock).
     public sealed class PalLook
     {
         private const int k_MaterialSlots = 2;
@@ -98,6 +98,10 @@ namespace GhostPalsSort.Presentation.Pal
             PalColor = PalColor.None;
             IsDimmed = false;
             TransitionTo(PalRevealedState.Instance);
+            if (MaterialSets != null)
+            {
+                ShowMesh(MaterialSets.NeutralMesh);
+            }
         }
 
         internal void TransitionTo(IPalLookState next)
@@ -112,6 +116,15 @@ namespace GhostPalsSort.Presentation.Pal
             if (materials != null && m_Renderer != null)
             {
                 m_Renderer.sharedMaterials = materials;
+            }
+        }
+
+        // Swaps the face; a null mesh is never assigned (the current one stays), an unchanged one is not re-assigned.
+        internal void ShowMesh(Mesh mesh)
+        {
+            if (mesh != null && m_Renderer != null && m_Renderer.sharedMesh != mesh)
+            {
+                m_Renderer.sharedMesh = mesh;
             }
         }
 

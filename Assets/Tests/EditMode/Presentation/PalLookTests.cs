@@ -20,6 +20,9 @@ namespace GhostPalsSort.Presentation.Tests
         private PalMaterialSets m_Sets;
         private RevealMaterialPool m_Pool;
         private PalLook m_Look;
+        private Mesh m_NeutralMesh;
+        private Mesh m_RedMesh;
+        private Material m_RedEyes;
 
         [SetUp]
         public void SetUp()
@@ -212,6 +215,115 @@ namespace GhostPalsSort.Presentation.Tests
             Assert.That(log[log.Count - 1], Is.EqualTo("state.FastForward(3)"));
         }
 
+        // Face mesh
+
+        [Test]
+        public void Show_Hidden_ShowsNeutralMesh()
+        {
+            m_Look.Show(PalColor.Red, false);
+
+            m_Look.Show(PalColor.Red, true);
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_NeutralMesh));
+        }
+
+        [Test]
+        public void Show_Revealed_ShowsColorMesh()
+        {
+            m_Look.Show(PalColor.Red, false);
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_RedMesh));
+        }
+
+        [Test]
+        public void PlayRevealWipe_CloneFree_ShowsColorMeshAtWipeStart()
+        {
+            m_Pool.Warm(m_Catalog.HiddenMaterial, 1);
+            m_Look.Show(PalColor.Red, true);
+
+            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, m_Pool);
+
+            Assert.That(m_Look.State, Is.SameAs(PalRevealingState.Instance));
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_RedMesh));
+        }
+
+        [Test]
+        public void PlayRevealWipe_Instant_ShowsColorMesh()
+        {
+            m_Look.Show(PalColor.Red, true);
+
+            m_Look.PlayRevealWipe(PalColor.Red, 0.4f, null);
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_RedMesh));
+        }
+
+        [Test]
+        public void SetDimmed_KeepsColorMesh()
+        {
+            m_Look.Show(PalColor.Red, false);
+
+            m_Look.SetDimmed(true);
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_RedMesh));
+        }
+
+        [Test]
+        public void Clear_AfterReveal_RestoresNeutralMesh()
+        {
+            m_Look.Show(PalColor.Red, false);
+
+            m_Look.Clear();
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_NeutralMesh));
+        }
+
+        [Test]
+        public void Show_ColorWithoutMesh_KeepsCurrentMesh()
+        {
+            m_Look.Show(PalColor.Red, false);
+
+            m_Look.Show(PalColor.Blue, false);
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_RedMesh));
+        }
+
+        [Test]
+        public void Show_NoNeutralMesh_KeepsCurrentMesh()
+        {
+            var catalog = ScriptableObject.CreateInstance<PalCatalog>();
+            m_Created.Add(catalog);
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("m_EyesMaterial").objectReferenceValue = CreateMaterial("Eyes");
+            serialized.FindProperty("m_HiddenMaterial").objectReferenceValue = CreateMaterial("Hidden");
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            m_Look.Show(PalColor.Red, false);
+            m_Look.Configure(new PalMaterialSets(catalog));
+
+            m_Look.Show(PalColor.Red, true);
+
+            Assert.That(m_Renderer.sharedMesh, Is.SameAs(m_RedMesh));
+        }
+
+        // Material sets
+
+        [Test]
+        public void MaterialSets_EntryEyes_OverrideCatalogEyes()
+        {
+            Assert.That(m_Sets.Get(PalColor.Red, false)[1], Is.SameAs(m_RedEyes));
+            Assert.That(m_Sets.Get(PalColor.Red, true)[1], Is.SameAs(m_RedEyes));
+            Assert.That(m_Sets.Get(PalColor.Blue, false)[1], Is.SameAs(m_Catalog.EyesMaterial));
+            Assert.That(m_Sets.Mystery[1], Is.SameAs(m_Catalog.EyesMaterial));
+        }
+
+        [Test]
+        public void MaterialSets_GetMesh_ReturnsEntryMeshOrNull()
+        {
+            Assert.That(m_Sets.GetMesh(PalColor.Red), Is.SameAs(m_RedMesh));
+            Assert.That(m_Sets.GetMesh(PalColor.Blue), Is.Null);
+            Assert.That(m_Sets.GetMesh(PalColor.Hidden), Is.Null);
+            Assert.That(m_Sets.NeutralMesh, Is.SameAs(m_NeutralMesh));
+        }
+
         private void AssertLook(IPalLookState state, Material[] materials)
         {
             Assert.That(m_Look.State, Is.SameAs(state));
@@ -225,14 +337,19 @@ namespace GhostPalsSort.Presentation.Tests
             var serialized = new SerializedObject(catalog);
             serialized.FindProperty("m_EyesMaterial").objectReferenceValue = CreateMaterial("Eyes");
             serialized.FindProperty("m_HiddenMaterial").objectReferenceValue = CreateMaterial("Hidden");
+            m_NeutralMesh = CreateMesh("Neutral");
+            m_RedMesh = CreateMesh("RedFace");
+            m_RedEyes = CreateMaterial("RedEyes");
+            serialized.FindProperty("m_NeutralMesh").objectReferenceValue = m_NeutralMesh;
             SerializedProperty entries = serialized.FindProperty("m_Entries");
-            AddEntry(entries, PalColor.Red, CreateMaterial("Red"), CreateMaterial("RedDimmed"));
-            AddEntry(entries, PalColor.Blue, CreateMaterial("Blue"), null);
+            AddEntry(entries, PalColor.Red, CreateMaterial("Red"), CreateMaterial("RedDimmed"), m_RedMesh, m_RedEyes);
+            AddEntry(entries, PalColor.Blue, CreateMaterial("Blue"), null, null, null);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return catalog;
         }
 
-        private static void AddEntry(SerializedProperty entries, PalColor color, Material material, Material dimmed)
+        private static void AddEntry(SerializedProperty entries, PalColor color, Material material, Material dimmed,
+            Mesh mesh, Material eyes)
         {
             entries.arraySize++;
             SerializedProperty entry = entries.GetArrayElementAtIndex(entries.arraySize - 1);
@@ -240,6 +357,15 @@ namespace GhostPalsSort.Presentation.Tests
             entry.FindPropertyRelative("m_Material").objectReferenceValue = material;
             entry.FindPropertyRelative("m_DimmedMaterial").objectReferenceValue = dimmed;
             entry.FindPropertyRelative("m_DisplayTint").colorValue = Color.white;
+            entry.FindPropertyRelative("m_Mesh").objectReferenceValue = mesh;
+            entry.FindPropertyRelative("m_EyesMaterial").objectReferenceValue = eyes;
+        }
+
+        private Mesh CreateMesh(string name)
+        {
+            var mesh = new Mesh { name = name };
+            m_Created.Add(mesh);
+            return mesh;
         }
 
         private Material CreateMaterial(string name)

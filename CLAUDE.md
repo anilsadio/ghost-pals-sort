@@ -31,9 +31,10 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
 | PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` (straight, or the arc a moved Pal flies in front of the tubes at `TravelSpeed`, swelling mid-flight) + `MotionSpec`, fast-forward | — | Presentation |
 | PalTrailFx / PalTrailPool | Pooled dust trail (`Prefabs/Board/PalTrail`, `Dust` material) that rides a flying Pal, then lingers and returns; pool owned by `BoardSpawner` | `IPoolable` | Presentation |
-| PalLook | Look State pattern: Hidden / Revealing (top-down wipe on a pooled `Pal_Hidden` clone, eyes kept) / Revealed (normal or dimmed) | `IPalLookState` | Presentation |
+| PalLook | Look State pattern: Hidden / Revealing (top-down wipe on a pooled `Pal_Hidden` clone, eyes kept) / Revealed (normal or dimmed); swaps the face mesh with the look (Hidden → the catalog's neutral face, Revealing/Revealed → the color's face from `PalMaterialSets`, `Clear` → neutral; assigned only on change) | `IPalLookState` | Presentation |
 | TubeView / TubeHitTester / BoardFitter | Tube visuals (glass body; cover, giver arch, color label, cap and reserve badge are pooled part prefabs from `TubePartPools`, attached on demand; the landing cap squishes the tube root with its Pals) + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
 | ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
+| LevelDebugOptions | SRDebugger Options tab (editor/dev builds; bottom-left triple tap): Target Level, Go To Target Level, Complete Level, Fail Level | `ILevelDebugNavigation` | App |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap`; editor/dev `Debug` map: C → `ForceWin`, F → `ForceFail` | `ILevelDebugNavigation` | Presentation |
 | HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |
 | Popups | Prefabs in `PopupCatalog` (`PopupInfo` SOs), created on first `Show<T>` via `IObjectResolver.Instantiate` under `PopupRoot` (`Canvas_Popups`) and reused; `PopupService` stacks them (canvas off when none on screen); `PopupPresenter` opens them from flow messages. `Popup` base (Open/Close/CloseImmediate, `OnOpening`/`OnClosed`, show/hide tweens + `UiIdleMotion` loops); `LevelCompletePopup` and `NoMovesPopup` (separate); `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input) | `IPopupService`, `IGameSettings`, `IInputGate` | Presentation |
@@ -46,7 +47,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 Assets/
   Art/ (Pals, Tubes, FX, UI/{Hud,Boosters,Settings,Popups,Loading}, Fonts, Icon, Materials, Shaders, Atlases/)   Audio/Sfx/
   Data/Config/ (Motion, Flow, Input, BoardLayout, PalCatalog, Audio, Haptics, Popups/)  Data/Levels/ (Level_###.asset, LevelSequence.asset)
-  Input/GameControls.inputactions   Plugins/Demigiant/DOTween   Plugins/iOS/
+  Input/GameControls.inputactions   Plugins/Demigiant/DOTween   Plugins/StompyRobot/ (SRDebugger)   Plugins/iOS/
   Prefabs/Board/  Prefabs/UI/   Scenes/Boot.unity  Scenes/Game.unity
   Scripts/
     Logic/        Model/ Rules/ Rules/Tube/ Session/ Undo/ Flow/ Solving/ Validation/ Events/ Services/
@@ -62,7 +63,7 @@ Assets/
 - `GhostPalsSort.Logic` — no references, `noEngineReferences: true` (no UnityEngine, MessagePipe, VContainer)
 - `GhostPalsSort.Config` → Logic
 - `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI (`TweenBootstrap` initializes DOTween)
-- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask (no DOTween)
+- `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask, StompyRobot.SRDebugger (no DOTween)
 - `GhostPalsSort.Editor` (Editor only) → Logic, Config, Presentation (shared `BoardLayout` fit), App
 - Tests (EditMode): `GhostPalsSort.Logic.Tests` → Logic, Tests.Support; `.Config.Tests` → Logic, Config; `.Presentation.Tests` → Logic, Config, Presentation, Tests.Support, Tests.Fixtures, VContainer; `.App.Tests` → Logic, Config, App, Tests.Support, MessagePipe, VContainer; `.Editor.Tests` → Editor, Logic, Config, Presentation, App (sees Editor internals). PlayMode: `.PlayMode.Tests` → Logic, Config, Presentation, App, VContainer, TextMeshPro, InputSystem; `GhostPalsSort.Tests.Support` (shared fakes and `LevelDataFactory`); `GhostPalsSort.Tests.Fixtures` (→ Presentation, `UNITY_INCLUDE_TESTS`; test MonoBehaviours such as fake popups, which an editor-only assembly cannot host); `GhostPalsSort.Tests.Tooling` (PlayMode run menu)
 - Presentation never references App. Interfaces views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.

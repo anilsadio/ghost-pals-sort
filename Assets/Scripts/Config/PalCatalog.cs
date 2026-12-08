@@ -15,25 +15,34 @@ namespace GhostPalsSort.Config
             [SerializeField] private Material m_Material;
             [SerializeField] private Material m_DimmedMaterial;
             [SerializeField] private Color m_DisplayTint;
+            [Tooltip("Face mesh of this color (body + its own eyes, on the shared Pal rig).")]
+            [SerializeField] private Mesh m_Mesh;
+            [Tooltip("Eyes material of this color; empty = the catalog's shared eyes material.")]
+            [SerializeField] private Material m_EyesMaterial;
 
             public PalColor Color => m_Color;
             public Material Material => m_Material;
             public Material DimmedMaterial => m_DimmedMaterial;
             public Color DisplayTint => m_DisplayTint;
+            public Mesh Mesh => m_Mesh;
+            public Material EyesMaterial => m_EyesMaterial;
         }
 
-        [Tooltip("One entry per playable color: its normal and dimmed material and the tint used in the UI.")]
+        [Tooltip("One entry per playable color: its normal and dimmed material, the tint used in the UI, its face mesh and eyes.")]
         [SerializeField] private List<ColorVisual> m_Entries = new();
         [Tooltip("Shared material of the Pal eyes.")]
         [SerializeField] private Material m_EyesMaterial;
         [Tooltip("Material of the Mystery question marks.")]
         [SerializeField] private Material m_HiddenMaterial;
+        [Tooltip("Face a Mystery Pal shows; never reveals its color.")]
+        [SerializeField] private Mesh m_NeutralMesh;
 
         private ColorVisual[] m_Lookup;
         private bool[] m_Present;
 
         public Material EyesMaterial => m_EyesMaterial;
         public Material HiddenMaterial => m_HiddenMaterial;
+        public Mesh NeutralMesh => m_NeutralMesh;
 
         public bool TryGet(PalColor color, out ColorVisual entry)
         {
@@ -94,11 +103,22 @@ namespace GhostPalsSort.Config
                 {
                     Debug.LogWarning($"PalCatalog: entry {entryIndex} ({entry.Color}) is missing its material or dimmed material.", this);
                 }
+
+                if (entry.Mesh == null)
+                {
+                    Debug.LogWarning($"PalCatalog: entry {entryIndex} ({entry.Color}) has no face mesh.", this);
+                }
             }
 
             if (m_EyesMaterial == null || m_HiddenMaterial == null)
             {
                 Debug.LogWarning("PalCatalog: the eyes or hidden material is not assigned.", this);
+            }
+
+            // Without it a Mystery Pal keeps whatever face it last showed, which can give its color away.
+            if (m_NeutralMesh == null)
+            {
+                Debug.LogWarning("PalCatalog: the neutral (Mystery) mesh is not assigned.", this);
             }
         }
 #endif

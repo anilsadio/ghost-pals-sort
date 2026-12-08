@@ -39,6 +39,8 @@
 > **v1.17 (2026-12-08):** The lock cap is smaller and sits right on the glass mouth (it used to float above the rim). It now falls stretched, squashes as it lands and springs back; on impact the whole tube, with the Pals inside it, squashes slightly toward its base and wobbles back. Debug shortcuts (editor and development builds): **C** wins the level, **F** fails it.
 >
 > **v1.18 (2026-12-08):** The cap no longer waits in the air: it appears just above the rim and drops in at once.
+>
+> **v1.19 (2026-12-08):** Every color has its own Pal face from the artist (same body and animations, a different expression per color) and the artist's body colors: Red, Orange, Yellow, Green (light green), Teal (dark green), Blue, Purple, Pink, White, Black, plus a new 11th color **Brown** (available in the level editor; no shipped level uses it yet). Black, Purple and Brown have light eyes. A Mystery Pal shows a neutral face, so its expression never gives its color away; the real face appears when it is revealed.
 ---
 
 ## 1. Executive Summary

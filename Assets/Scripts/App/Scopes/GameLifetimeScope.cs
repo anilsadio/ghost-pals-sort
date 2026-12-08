@@ -45,6 +45,10 @@ namespace GhostPalsSort.App.Scopes
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             levelFlow.As<ILevelDebugNavigation>();
 #endif
+#if !DISABLE_SRDEBUGGER && (UNITY_EDITOR || DEVELOPMENT_BUILD)
+            // SRDebugger's Options tab: target level, complete, fail.
+            builder.RegisterEntryPoint<LevelDebugOptions>();
+#endif
             builder.RegisterEntryPoint<PopupInputBlocker>();
             builder.RegisterEntryPoint<FailTimerSystem>();
             builder.RegisterEntryPoint<SfxHapticsReactor>();

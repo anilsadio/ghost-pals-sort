@@ -16,42 +16,69 @@ MonoBehaviour:
   - m_Color: 1
     m_Material: {fileID: 2100000, guid: c232cc183fd7443e19b5d626cb62a807, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: d3cd24118177a4f2ca55209f503d5221, type: 2}
-    m_DisplayTint: {r: 0.9, g: 0.19999996, b: 0.19999996, a: 1}
+    m_DisplayTint: {r: 0.714, g: 0, b: 0, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 35fa425b6534d4ae696de2d2d5e55584, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 2
     m_Material: {fileID: 2100000, guid: f5933cdf828574c428f0942b955ff45b, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 05e703d46ddb64defabdfe16c16990ca, type: 2}
-    m_DisplayTint: {r: 1, g: 0.54999995, b: 0.09999997, a: 1}
+    m_DisplayTint: {r: 1, g: 0.553, b: 0.013, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 47643474f18f8447ab4fcddc2edb50c7, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 3
     m_Material: {fileID: 2100000, guid: 90485bb8bbf334072a7d37f7246d90d2, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 1d434cfc7e7904953954c7c45b52be01, type: 2}
-    m_DisplayTint: {r: 1, g: 0.88, b: 0.14999998, a: 1}
+    m_DisplayTint: {r: 0.961, g: 0.953, b: 0.086, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 598ff88480793411ab7d26fa07a40240, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 4
     m_Material: {fileID: 2100000, guid: 2c69331be40c5458ea1902d7fce14000, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: f51638f5c8fc242ec99fe0dfd15b6f84, type: 2}
-    m_DisplayTint: {r: 0.24999997, g: 0.78, b: 0.29999998, a: 1}
+    m_DisplayTint: {r: 0.416, g: 0.8, b: 0.128, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 0fd11a5405aa446b1b8a045e2d2c5e04, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 5
     m_Material: {fileID: 2100000, guid: 81b7d334d629b4a15bc52d15ca55d00e, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 85f87d720970040e9a69d26820793a08, type: 2}
-    m_DisplayTint: {r: 0.09999997, g: 0.72, b: 0.7, a: 1}
+    m_DisplayTint: {r: 0.086, g: 0.321, b: 0.093, a: 1}
+    m_Mesh: {fileID: 4300000, guid: b3175cfe4aa4b404b848bd11b13a968e, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 6
     m_Material: {fileID: 2100000, guid: ed97c6c7d239947348c70ef60c091f3b, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: ed69248925e834a379c97e3bab70e458, type: 2}
-    m_DisplayTint: {r: 0.19999996, g: 0.39999998, b: 0.95, a: 1}
+    m_DisplayTint: {r: 0, g: 0.643, b: 0.835, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 10f6bb9806d0041d0a2ace0316d191f0, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 7
     m_Material: {fileID: 2100000, guid: f1d14c0cf54a64be0ba1450f6ad0e80c, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 9b6abd9e16e6e4f36afc9d0a8ce83194, type: 2}
-    m_DisplayTint: {r: 0.6, g: 0.29999998, b: 0.85, a: 1}
+    m_DisplayTint: {r: 0.297, g: 0.026, b: 0.62, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 2517998b5b7a342ea81e5476a792aed5, type: 2}
+    m_EyesMaterial: {fileID: 2100000, guid: 32d9db18476054a02b8d04e413443f5d, type: 2}
   - m_Color: 8
     m_Material: {fileID: 2100000, guid: 195486651f975418691f054637ff3922, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: 1d24760e9ab844579b0dd54c0e7e9a33, type: 2}
-    m_DisplayTint: {r: 1, g: 0.5, b: 0.75, a: 1}
+    m_DisplayTint: {r: 0.796, g: 0, b: 0.835, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 42798fe8aba9b4d588c42346104ecc6a, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 9
     m_Material: {fileID: 2100000, guid: 0c315cf9b64114977b382723908ac04e, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: b82a907b5b7c94d0ab8adfbf0e79de12, type: 2}
-    m_DisplayTint: {r: 0.96, g: 0.96, b: 0.96, a: 1}
+    m_DisplayTint: {r: 0.745, g: 0.745, b: 0.737, a: 1}
+    m_Mesh: {fileID: 4300000, guid: 88db24936306147db9da9876fefa6650, type: 2}
+    m_EyesMaterial: {fileID: 0}
   - m_Color: 10
     m_Material: {fileID: 2100000, guid: c51727f5e0d754066b58294a3b535ecd, type: 2}
     m_DimmedMaterial: {fileID: 2100000, guid: b50da628195a64174a062b30e489c7e5, type: 2}
     m_DisplayTint: {r: 0.11999995, g: 0.11999995, b: 0.13999996, a: 1}
+    m_Mesh: {fileID: 4300000, guid: d19fac91a777d4c66a243c73e0f9c52c, type: 2}
+    m_EyesMaterial: {fileID: 2100000, guid: 32d9db18476054a02b8d04e413443f5d, type: 2}
+  - m_Color: 11
+    m_Material: {fileID: 2100000, guid: 780e56655f8334fc0a2289e024ca0c69, type: 2}
+    m_DimmedMaterial: {fileID: 2100000, guid: cb9849551d909426b8cd2e1a573b4780, type: 2}
+    m_DisplayTint: {r: 0.289, g: 0.19, b: 0.19, a: 1}
+    m_Mesh: {fileID: 4300000, guid: a33dea9d831034115aef620f4062de66, type: 2}
+    m_EyesMaterial: {fileID: 2100000, guid: 32d9db18476054a02b8d04e413443f5d, type: 2}
   m_EyesMaterial: {fileID: 2100000, guid: ec3e3ba520b224fff90ada2076ed696a, type: 2}
   m_HiddenMaterial: {fileID: 2100000, guid: 653f79f53ea95419d981f700bb167d4f, type: 2}
+  m_NeutralMesh: {fileID: -6857689473578963052, guid: 6e976d045eaca492d8ad489313da2cbe, type: 3}
