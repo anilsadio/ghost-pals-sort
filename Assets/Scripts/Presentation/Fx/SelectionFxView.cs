@@ -4,16 +4,21 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Fx
 {
-    // Sparkles around every Pal of the lifted group. m_Sparkle is the template: a pool clones it once under this
-    // object, one per possible group member, and the set is reused. Hiding stops emitting, so sparkles fade out.
+    // Sparkles under every Pal of the lifted group (m_DropBelowPal puts the emitter at its feet). m_Sparkle is the
+    // template: a pool prewarms k_PrewarmCount clones under this object; a larger group rents more once (editor
+    // warning) and keeps them. The rented set is reused; hiding stops emitting, so sparkles fade out.
     public sealed class SelectionFxView : MonoBehaviour
     {
         private const int k_MaxGroup = 11;
+        private const int k_PrewarmCount = 5;
 
         [SerializeField] private ParticleSystem m_Sparkle;
+        [Tooltip("Emitter height below the Pal's centre, in tube-local units (the Pal mesh reaches about -0.32).")]
+        [SerializeField] private float m_DropBelowPal = 0.3f;
 
         private readonly ParticleSystem[] m_Sparkles = new ParticleSystem[k_MaxGroup];
         private ComponentPool<ParticleSystem> m_Pool;
+        private int m_RentedCount;
         private int m_PlayingCount;
 
         private void Awake()
@@ -25,13 +30,9 @@ namespace GhostPalsSort.Presentation.Fx
 
             m_Sparkle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_Sparkle.gameObject.SetActive(false);
-            m_Pool = new ComponentPool<ParticleSystem>(m_Sparkle, transform, k_MaxGroup);
+            m_Pool = new ComponentPool<ParticleSystem>(m_Sparkle, transform, k_PrewarmCount);
             m_Pool.Prewarm();
-            for (int index = 0; index < k_MaxGroup; index++)
-            {
-                m_Sparkles[index] = m_Pool.Rent();
-                m_Sparkles[index].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            }
+            EnsureRented(k_PrewarmCount);
         }
 
         private void OnDestroy()
@@ -48,10 +49,13 @@ namespace GhostPalsSort.Presentation.Fx
             }
 
             int count = Mathf.Min(Mathf.Clamp(groupCount, 1, k_MaxGroup), topSlot + 1);
+            EnsureRented(count);
             for (int index = 0; index < count; index++)
             {
                 ParticleSystem sparkle = m_Sparkles[index];
-                sparkle.transform.position = tube.PalAnchor.TransformPoint(tube.GetLiftLocalPosition(topSlot - index, lift));
+                Vector3 local = tube.GetLiftLocalPosition(topSlot - index, lift);
+                local.y -= m_DropBelowPal;
+                sparkle.transform.position = tube.PalAnchor.TransformPoint(local);
                 sparkle.Play(true);
             }
 
@@ -66,6 +70,17 @@ namespace GhostPalsSort.Presentation.Fx
             }
 
             m_PlayingCount = 0;
+        }
+
+        private void EnsureRented(int count)
+        {
+            while (m_RentedCount < count)
+            {
+                ParticleSystem sparkle = m_Pool.Rent();
+                sparkle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                m_Sparkles[m_RentedCount] = sparkle;
+                m_RentedCount++;
+            }
         }
     }
 }
