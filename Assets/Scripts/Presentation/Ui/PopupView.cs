@@ -1,3 +1,4 @@
+using System;
 using DG.Tweening;
 using UnityEngine;
 
@@ -17,6 +18,8 @@ namespace GhostPalsSort.Presentation.Ui
         private Sequence m_Sequence;
 
         public bool IsShown { get; private set; }
+
+        public event Action Hidden;
 
         private void Awake()
         {
@@ -41,6 +44,7 @@ namespace GhostPalsSort.Presentation.Ui
         private void OnDestroy()
         {
             KillSequence();
+            Hidden = null;
         }
 
         public void Show(float delay)
@@ -87,6 +91,7 @@ namespace GhostPalsSort.Presentation.Ui
         {
             m_Sequence = null;
             ApplyHidden();
+            Hidden?.Invoke();
         }
 
         private void SetInteractive()

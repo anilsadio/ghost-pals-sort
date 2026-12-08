@@ -2,6 +2,7 @@ using System;
 using DG.Tweening;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Session;
+using GhostPalsSort.Presentation.Ui.Popups;
 using MessagePipe;
 using TMPro;
 using UnityEngine;
@@ -21,12 +22,12 @@ namespace GhostPalsSort.Presentation.Ui
         [SerializeField] private Button m_ExtraButton;
         [SerializeField] private TMP_Text m_ExtraCountLabel;
         [SerializeField] private Button m_SettingsButton;
-        [SerializeField] private SettingsPopup m_SettingsPopup;
         [SerializeField, Min(0f)] private float m_PunchStrength = 0.15f;
         [SerializeField, Min(0f)] private float m_PunchDuration = 0.2f;
 
         private IGameSession m_Session;
         private ILevelFlow m_LevelFlow;
+        private IPopupService m_Popups;
         private IDisposable m_Subscriptions;
         private Transform m_RestartTransform;
         private Transform m_UndoTransform;
@@ -37,12 +38,14 @@ namespace GhostPalsSort.Presentation.Ui
         public void Construct(
             IGameSession session,
             ILevelFlow levelFlow,
+            IPopupService popups,
             ISubscriber<LevelStartedMessage> levelStarted,
             ISubscriber<LevelWonMessage> levelWon,
             ISubscriber<BoosterStateChangedMessage> boosterState)
         {
             m_Session = session;
             m_LevelFlow = levelFlow;
+            m_Popups = popups;
 
             var bag = DisposableBag.CreateBuilder();
             levelStarted.Subscribe(OnLevelStarted).AddTo(bag);
@@ -146,7 +149,7 @@ namespace GhostPalsSort.Presentation.Ui
         private void OnSettingsClicked()
         {
             Punch(m_SettingsTransform);
-            m_SettingsPopup.Open();
+            m_Popups.Show<SettingsPopup>();
         }
 
         private void Punch(Transform target)

@@ -1,19 +1,15 @@
-using System;
 using DG.Tweening;
-using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
-using MessagePipe;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
 
-namespace GhostPalsSort.Presentation.Ui
+namespace GhostPalsSort.Presentation.Ui.Popups
 {
-    // Sound and haptics switches. Blocks board input while open; any level start, win or fail closes it.
-    public sealed class SettingsPopup : MonoBehaviour
+    // Sound and haptics switches. Blocks board input while open; PopupPresenter closes it on a level start, win or fail.
+    public sealed class SettingsPopup : Popup
     {
-        [SerializeField] private PopupView m_Popup;
         [SerializeField] private Button m_BackdropButton;
         [SerializeField] private Button m_CloseButton;
         [SerializeField] private Button m_SoundButton;
@@ -29,11 +25,9 @@ namespace GhostPalsSort.Presentation.Ui
         private IInputGate m_Gate;
         private IAudioService m_Audio;
         private IHapticsService m_Haptics;
-        private IDisposable m_Subscriptions;
+        private IPopupService m_Popups;
         private Image m_SoundImage;
         private Image m_HapticsImage;
-
-        public bool IsOpen { get; private set; }
 
         [Inject]
         public void Construct(
@@ -41,95 +35,59 @@ namespace GhostPalsSort.Presentation.Ui
             IInputGate gate,
             IAudioService audio,
             IHapticsService haptics,
-            ISubscriber<LevelStartedMessage> levelStarted,
-            ISubscriber<LevelWonMessage> levelWon,
-            ISubscriber<LevelFailedMessage> levelFailed)
+            IPopupService popups)
         {
             m_Settings = settings;
             m_Gate = gate;
             m_Audio = audio;
             m_Haptics = haptics;
-
-            var bag = DisposableBag.CreateBuilder();
-            levelStarted.Subscribe(OnLevelStarted).AddTo(bag);
-            levelWon.Subscribe(OnLevelWon).AddTo(bag);
-            levelFailed.Subscribe(OnLevelFailed).AddTo(bag);
-            m_Subscriptions = bag.Build();
+            m_Popups = popups;
         }
 
-        private void Awake()
+        protected override void Awake()
         {
+            base.Awake();
             m_SoundImage = (Image)m_SoundButton.targetGraphic;
             m_HapticsImage = (Image)m_HapticsButton.targetGraphic;
         }
 
         private void OnEnable()
         {
-            m_BackdropButton.onClick.AddListener(Close);
-            m_CloseButton.onClick.AddListener(Close);
+            m_BackdropButton.onClick.AddListener(OnCloseClicked);
+            m_CloseButton.onClick.AddListener(OnCloseClicked);
             m_SoundButton.onClick.AddListener(OnSoundClicked);
             m_HapticsButton.onClick.AddListener(OnHapticsClicked);
         }
 
         private void OnDisable()
         {
-            m_BackdropButton.onClick.RemoveListener(Close);
-            m_CloseButton.onClick.RemoveListener(Close);
+            m_BackdropButton.onClick.RemoveListener(OnCloseClicked);
+            m_CloseButton.onClick.RemoveListener(OnCloseClicked);
             m_SoundButton.onClick.RemoveListener(OnSoundClicked);
             m_HapticsButton.onClick.RemoveListener(OnHapticsClicked);
         }
 
-        private void OnDestroy()
+        protected override void OnDestroy()
         {
-            m_Subscriptions?.Dispose();
+            base.OnDestroy();
             DOTween.Kill(m_SoundImage.transform);
             DOTween.Kill(m_HapticsImage.transform);
         }
 
-        public void Open()
+        protected override void OnOpening()
         {
-            if (IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = true;
             RefreshIcons();
             m_Gate.Block(InputBlockReason.Settings);
-            m_Popup.Show(0f);
         }
 
-        public void Close()
+        protected override void OnClosed()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
             m_Gate.Unblock(InputBlockReason.Settings);
-            m_Popup.Hide();
         }
 
-        private void OnLevelStarted(LevelStartedMessage message)
+        private void OnCloseClicked()
         {
-            if (IsOpen)
-            {
-                IsOpen = false;
-                m_Gate.Unblock(InputBlockReason.Settings);
-            }
-
-            m_Popup.HideImmediate();
-        }
-
-        private void OnLevelWon(LevelWonMessage message)
-        {
-            Close();
-        }
-
-        private void OnLevelFailed(LevelFailedMessage message)
-        {
-            Close();
+            m_Popups.Close(this);
         }
 
         private void OnSoundClicked()

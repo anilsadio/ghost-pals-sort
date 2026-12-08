@@ -8,7 +8,9 @@ using GhostPalsSort.Presentation.Input;
 using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Tube;
 using GhostPalsSort.Presentation.Ui;
+using GhostPalsSort.Presentation.Ui.Popups;
 using MessagePipe;
+using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
@@ -16,6 +18,8 @@ namespace GhostPalsSort.App.Scopes
 {
     public sealed class GameLifetimeScope : LifetimeScope
     {
+        [SerializeField] private PopupCatalog m_PopupCatalog;
+
         protected override void Configure(IContainerBuilder builder)
         {
             MessagePipeOptions options = builder.RegisterMessagePipe();
@@ -51,9 +55,10 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterComponentInHierarchy<ScreenWatcher>();
             builder.RegisterComponentInHierarchy<InputView>();
             builder.RegisterComponentInHierarchy<HudView>();
-            builder.RegisterComponentInHierarchy<LevelCompletePopup>();
-            builder.RegisterComponentInHierarchy<NoMovesPopup>();
-            builder.RegisterComponentInHierarchy<SettingsPopup>();
+            builder.RegisterInstance(m_PopupCatalog);
+            builder.RegisterComponentInHierarchy<PopupRoot>();
+            builder.Register<PopupService>(Lifetime.Singleton).As<IPopupService>();
+            builder.RegisterEntryPoint<PopupPresenter>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             builder.RegisterComponentInHierarchy<DebugLevelNav>();
 #endif
