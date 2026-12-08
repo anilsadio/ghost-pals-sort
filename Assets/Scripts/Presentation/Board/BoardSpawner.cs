@@ -56,6 +56,7 @@ namespace GhostPalsSort.Presentation.Board
 
         public IReadOnlyList<TubeView> Tubes => m_Tubes;
         public BoardMirror Mirror { get; } = new(BoardLayout.k_MaxTubes, k_PalsPerTube);
+        public RevealMaterialPool RevealPool { get; } = new();
         public PalTrailPool Trails { get; }
 
         // Releases the previous level and spawns the shelves; tubes follow through SpawnTube.
@@ -64,6 +65,7 @@ namespace GhostPalsSort.Presentation.Board
             ReleaseAll();
             m_TubeSettings = new TubeViewSettings(m_Layout, m_Motion);
             m_PalSettings = new PalViewSettings(m_Motion, m_Layout, m_MaterialSets);
+            RevealPool.Warm(m_Catalog.HiddenMaterial, m_Layout.RevealPoolSize);
             SpawnShelves();
         }
 
@@ -100,6 +102,7 @@ namespace GhostPalsSort.Presentation.Board
 
         public void Dispose()
         {
+            RevealPool.Dispose();
             Trails.Dispose();
             m_PalPool.Dispose();
             m_TubePool.Dispose();

@@ -5,8 +5,9 @@
 // Ramp: half-lambert (N.L*0.5+0.5) -> shadow | base | light bands with soft edges, lit by a fixed
 // camera-relative light (_LightYaw / _LightPitch, frame tilted by _CLViewPitch). Received main light
 // shadows pull toward the shadow color. Bottom Gradient: the lower body fades into the shadow color.
-// Question marks: a scrolling pattern projected on the camera plane covers the body. A revealed Pal swaps to
-// its color material at once (no wipe).
+// Question marks: a scrolling pattern projected on the camera plane covers the body; _QuestionIntensity
+// 1 -> 0 wipes the hidden look away along a wavy bright line over the _BoxCenter/_BoxExtents box (top to bottom at
+// _QuestionWipeAngle 180); the uncovered part is lit like the Pal's Simple Lit color material in _RevealColor.
 // Outline (ToonGhostOutline.hlsl): inverted hull, width constant on screen, flat _OutlineColor. The lit pass
 // writes the stencil so only the outer silhouette is outlined (one extra draw per object).
 Shader "GhostPalsSort/ToonGhost"
@@ -52,6 +53,17 @@ Shader "GhostPalsSort/ToonGhost"
         [NoScaleOffset] _QuestionTex ("Question Pattern", 2D) = "black" {}
         _QuestionSize ("Pattern Size (world units)", Range(0.05, 10)) = 1
         _QuestionScroll ("Scroll Speed", Vector) = (0.05, -0.08, 0, 0)
+        _RevealColor ("Reveal Color (set per reveal from the color material)", Color) = (1, 1, 1, 1)
+        _QuestionIntensity ("Reveal (1 = hidden, 0 = wiped away)", Range(0, 1)) = 1
+        _QuestionWipeEdgeColor ("Wipe Edge Color", Color) = (1, 1, 1, 1)
+        _QuestionWipeEdgeWidth ("Wipe Edge Width (share of height)", Range(0, 0.3)) = 0.05
+        _QuestionWipeSoftness ("Wipe Softness", Range(0.001, 0.1)) = 0.01
+        _QuestionWipeWave ("Wipe Wave Height (share of height)", Range(0, 0.3)) = 0.05
+        _QuestionWipeWaveCount ("Wipe Wave Count (across the box)", Range(0, 12)) = 5
+        _QuestionWipeWaveSpeed ("Wipe Wave Speed", Range(-10, 10)) = 2
+        _QuestionWipeAngle ("Wipe Angle (0 = bottom to top, 180 = top to bottom, + = toward the left)", Range(-180, 180)) = 0
+        _BoxCenter ("Wipe Box Center (object space)", Vector) = (0, 0.5, 0, 0)
+        _BoxExtents ("Wipe Box Half Size (object space)", Vector) = (0.5, 0.5, 0.5, 0)
     }
 
     SubShader

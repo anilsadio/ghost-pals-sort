@@ -137,7 +137,28 @@ half4 frag(Varyings input) : SV_Target
     float2 quv  = input.uvQuestion + _Time.y * _QuestionScroll.xy;
     half4  qTex = SAMPLE_TEXTURE2D(_QuestionTex, sampler_QuestionTex, quv);
 
-    half qMask = qTex.a;
+    // Wipe: as _QuestionIntensity goes 1 -> 0 the hidden look leaves along the camera's up axis (from the bottom
+    // at _QuestionWipeAngle 0, from the top at 180, so it reads the same however the Pal turns), along a wavy
+    // line with a bright edge, over the wipe box.
+    float3 camUp    = normalize(UNITY_MATRIX_V[1].xyz);
+    float3 camSide  = normalize(UNITY_MATRIX_V[0].xyz);
+    float  wa       = radians(_QuestionWipeAngle);   // + tilts the line so the reveal runs toward the left
+    float3 upWS     = normalize(cos(wa) * camUp - sin(wa) * camSide);
+    float3 sideWS   = normalize(cos(wa) * camSide + sin(wa) * camUp);
+    float3 centerWS = TransformObjectToWorld(_BoxCenter.xyz);
+    float3 ax = UNITY_MATRIX_M._m00_m10_m20, ay = UNITY_MATRIX_M._m01_m11_m21, az = UNITY_MATRIX_M._m02_m12_m22;
+    float  halfUp   = abs(dot(upWS, ax)) * _BoxExtents.x + abs(dot(upWS, ay)) * _BoxExtents.y + abs(dot(upWS, az)) * _BoxExtents.z;
+    float  halfSide = abs(dot(sideWS, ax)) * _BoxExtents.x + abs(dot(sideWS, ay)) * _BoxExtents.y + abs(dot(sideWS, az)) * _BoxExtents.z;
+    float3 wp       = input.positionWS - centerWS;
+    float  hn       = (dot(wp, upWS) + halfUp) / max(2.0 * halfUp, 1e-4);
+    float  across   = dot(wp, sideWS) / max(halfSide, 1e-4);
+    float  wave     = sin(across * 3.14159265 * _QuestionWipeWaveCount * 0.5 + _Time.y * _QuestionWipeWaveSpeed) * _QuestionWipeWave;
+    float  reach    = _QuestionWipeEdgeWidth + _QuestionWipeWave + _QuestionWipeSoftness;
+    float  level    = lerp(-reach, 1.0 + reach, 1.0 - _QuestionIntensity);
+    float  d        = hn + wave - level;
+    half   hiddenMask = (half)smoothstep(-_QuestionWipeSoftness, _QuestionWipeSoftness, d);
+    half   qMask    = qTex.a;
+    half   wipeEdge = (half)(1.0 - smoothstep(0.0, max(_QuestionWipeEdgeWidth, 1e-4), abs(d))) * _QuestionWipeEdgeColor.a;
 
     half baseLum = max(Luminance(baseCol), 1e-3h);
     shadowCol = lerp(shadowCol, qTex.rgb * (Luminance(shadowCol) / baseLum), qMask);
@@ -156,6 +177,28 @@ half4 frag(Varyings input) : SV_Target
     half bottom = pow(1.0h - saturate(input.positionOS.y / _BottomGradientHeight), _BottomGradientFalloff);
     color = lerp(color, shadowCol * (1.0h - _BottomGradientDarken), bottom * _BottomGradientStrength);
 
+    // Uncovered part: lit like the Pal's own Simple Lit color material (URP Blinn-Phong, diffuse only, main
+    // light + shadows + ambient SH) in _RevealColor, so the swap to that material when the wipe ends is seamless.
+    if (hiddenMask < 0.999h)
+    {
+        InputData inputData = (InputData)0;
+        inputData.positionWS = input.positionWS;
+        inputData.normalWS = N;
+        inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+        inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+        inputData.fogCoord = input.fogFactor;
+        inputData.bakedGI = SampleSH(N);
+        inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionHCS);
+        inputData.shadowMask = half4(1, 1, 1, 1);
+        SurfaceData surface = (SurfaceData)0;
+        surface.albedo = _RevealColor.rgb;
+        surface.alpha = 1.0h;
+        surface.occlusion = 1.0h;
+        half3 revealed = UniversalFragmentBlinnPhong(inputData, surface).rgb;
+        color = lerp(revealed, color, hiddenMask);
+    }
+
+    color = lerp(color, _QuestionWipeEdgeColor.rgb, wipeEdge);   // the bright line the reveal wipes along
     color = MixFog(color, input.fogFactor);
     return half4(color, 1.0h);
 }

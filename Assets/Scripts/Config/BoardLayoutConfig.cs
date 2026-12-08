@@ -44,6 +44,10 @@ namespace GhostPalsSort.Config
         [Tooltip("How far in front of the board plane a Pal in flight is drawn.")]
         [SerializeField] private float m_AirborneZ = 0.6f;
 
+        [Header("Pooling")]
+        [Tooltip("Pooled Pal_Hidden clones for simultaneous reveal wipes.")]
+        [SerializeField, Min(0)] private int m_RevealPoolSize = 8;
+
         [Header("Giver, cap and cover art")]
         [Tooltip("Giver arch width as a multiple of the tube width (PalGiver.png keeps its 949:1147 aspect).")]
         [SerializeField, Min(0.1f)] private float m_GiverWidthRatio = 1.15f;
@@ -70,6 +74,7 @@ namespace GhostPalsSort.Config
         [Tooltip("Layer of a selected Pal; the URP Render Objects feature draws its outline.")]
         [SerializeField] private string m_SelectedPalLayer = "SelectedPal";
 
+        public int RevealPoolSize => m_RevealPoolSize;
         public float CoverLiftDistance => m_CoverLiftDistance;
         public float GiverStepOutDepth => m_GiverStepOutDepth;
         public string PalLayer => m_PalLayer;

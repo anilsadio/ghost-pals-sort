@@ -62,6 +62,17 @@ namespace GhostPalsSort.Presentation.Pal
             m_Look.Show(color, hidden);
         }
 
+        // True when the wipe started; false when the Pal was revealed at once (no clone free).
+        public bool PlayRevealWipe(PalColor color, float duration, RevealMaterialPool pool)
+        {
+            return m_Look.PlayRevealWipe(color, duration, pool);
+        }
+
+        public void FastForwardWipe(float multiplier)
+        {
+            m_Look.FastForward(multiplier);
+        }
+
         public void SetDimmed(bool dimmed)
         {
             m_Look.SetDimmed(dimmed);

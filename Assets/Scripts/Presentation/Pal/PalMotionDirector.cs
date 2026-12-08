@@ -19,12 +19,15 @@ namespace GhostPalsSort.Presentation.Pal
 
         private readonly MotionConfig m_Motion;
         private readonly IPalMotionListener m_Listener;
+        private readonly RevealMaterialPool m_RevealPool;
         private readonly List<PalMotion> m_Active;
 
-        public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, PalTrailPool trails, int capacity)
+        public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, RevealMaterialPool revealPool,
+            PalTrailPool trails, int capacity)
         {
             m_Motion = motion ?? throw new ArgumentNullException(nameof(motion));
             m_Listener = listener ?? throw new ArgumentNullException(nameof(listener));
+            m_RevealPool = revealPool ?? throw new ArgumentNullException(nameof(revealPool));
             Trails = trails ?? throw new ArgumentNullException(nameof(trails));
             m_Active = new List<PalMotion>(capacity);
         }
@@ -47,6 +50,8 @@ namespace GhostPalsSort.Presentation.Pal
                 {
                     sequence.timeScale = multiplier;
                 }
+
+                motion.View.FastForwardWipe(multiplier);
             }
         }
 
@@ -160,8 +165,8 @@ namespace GhostPalsSort.Presentation.Pal
             }
         }
 
-        // The Pal takes its color at once. A moving one only changes color; a resting one also gives a light
-        // scale punch in place (no Animator state, so its pose and position stay as they are).
+        // A moving Pal only changes color; a resting one gets the question-mark wipe and a light scale punch
+        // in place (no Animator state, so its pose and position stay as they are).
         public void Reveal(PalView pal, PalColor color)
         {
             PalMotion motion = GetMotion(pal);
@@ -171,19 +176,19 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
-            pal.Apply(color, false);
-            if (m_Motion.RevealPunch <= 0f || m_Motion.RevealDuration <= 0f)
-            {
-                return;
-            }
-
             Vector3 position = pal.transform.localPosition;
             Sequence sequence = DOTween.Sequence();
             motion.Begin(sequence, TravelRoute.Straight(position, position));
             m_Active.Add(motion);
-            pal.ResetScale();
-            sequence.Append(pal.transform.DOPunchScale(pal.BaseScale * m_Motion.RevealPunch, m_Motion.RevealDuration, k_RevealPunchVibrato, 0f));
-            sequence.AppendCallback(motion.RevealDoneCallback);
+            bool wiping = pal.PlayRevealWipe(color, m_Motion.RevealWipeDuration, m_RevealPool);
+            float duration = wiping ? Mathf.Max(m_Motion.RevealDuration, m_Motion.RevealWipeDuration) : m_Motion.RevealDuration;
+            if (m_Motion.RevealPunch > 0f && m_Motion.RevealDuration > 0f)
+            {
+                pal.ResetScale();
+                sequence.Insert(0f, pal.transform.DOPunchScale(pal.BaseScale * m_Motion.RevealPunch, m_Motion.RevealDuration, k_RevealPunchVibrato, 0f));
+            }
+
+            sequence.InsertCallback(duration, motion.RevealDoneCallback);
         }
 
         internal void Remove(PalMotion motion)

@@ -35,6 +35,7 @@ MonoBehaviour:
   m_SleepLeadIn: 0.3
   m_RevealDuration: 0.3
   m_RevealPunch: 0.12
+  m_RevealWipeDuration: 0.45
   m_IdleSpeed:
     Min: 0.85
     Max: 1.15

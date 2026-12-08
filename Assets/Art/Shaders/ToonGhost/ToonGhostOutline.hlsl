@@ -24,7 +24,8 @@ Varyings OutlineVert(Attributes input)
     // Scaling by w keeps the width constant on screen; the aspect fix keeps it even on both axes.
     float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
     float2 normalCS = mul((float3x3)UNITY_MATRIX_VP, normalWS).xy;
-    float2 offset   = normalize(normalCS + float2(1e-5, 1e-5)) * (_OutlineWidth * 0.01);
+    // The outline thins out with the reveal wipe, so it is gone when the Pal swaps to its color material.
+    float2 offset   = normalize(normalCS + float2(1e-5, 1e-5)) * (_OutlineWidth * 0.01 * _QuestionIntensity);
     offset.x *= _ScreenParams.y / _ScreenParams.x;
     output.positionHCS.xy += offset * output.positionHCS.w;
     return output;
