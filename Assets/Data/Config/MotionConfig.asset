@@ -30,7 +30,7 @@ MonoBehaviour:
   m_LandSquashDuration: 0.07
   m_StepOutStartScale: 0.6
   m_CompletionStagger: 0.08
-  m_LockedSinkDepth: 0.15
+  m_LockedSinkDepth: 0
   m_SinkDuration: 0.25
   m_SleepLeadIn: 0.3
   m_RevealDuration: 0.3
@@ -48,5 +48,3 @@ MonoBehaviour:
   m_CapLandSquash: 0.25
   m_TubeSquish: 0.06
   m_TubeSquishDuration: 0.45
-  m_LabelGlowScale: 1.1
-  m_LabelGlowPulseDuration: 0.5
