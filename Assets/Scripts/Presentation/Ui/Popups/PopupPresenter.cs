@@ -11,6 +11,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
     {
         private readonly IPopupService m_Popups;
         private readonly FlowConfig m_Flow;
+        private readonly UnlockPopupGate m_UnlockGate;
         private readonly ISubscriber<LevelStartedMessage> m_LevelStarted;
         private readonly ISubscriber<LevelWonMessage> m_LevelWon;
         private readonly ISubscriber<WinPresentationDoneMessage> m_WinPresentationDone;
@@ -20,6 +21,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
         public PopupPresenter(
             IPopupService popups,
             FlowConfig flow,
+            UnlockPopupGate unlockGate,
             ISubscriber<LevelStartedMessage> levelStarted,
             ISubscriber<LevelWonMessage> levelWon,
             ISubscriber<WinPresentationDoneMessage> winPresentationDone,
@@ -27,6 +29,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
         {
             m_Popups = popups;
             m_Flow = flow;
+            m_UnlockGate = unlockGate;
             m_LevelStarted = levelStarted;
             m_LevelWon = levelWon;
             m_WinPresentationDone = winPresentationDone;
@@ -51,6 +54,14 @@ namespace GhostPalsSort.Presentation.Ui.Popups
         private void OnLevelStarted(LevelStartedMessage message)
         {
             m_Popups.CloseAll();
+            if (m_UnlockGate.TryTake(message.LevelIndex, out UnlockMilestone milestone))
+            {
+                NewItemUnlockedPopup popup = m_Popups.Show<NewItemUnlockedPopup>(m_Flow.PopupDelay);
+                if (popup != null)
+                {
+                    popup.Setup(milestone);
+                }
+            }
         }
 
         private void OnLevelWon(LevelWonMessage message)

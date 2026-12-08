@@ -9,6 +9,7 @@ namespace GhostPalsSort.Logic.Session
         Popup = 1,
         Refit = 2,
         WinPresenting = 4,
-        Settings = 8
+        Settings = 8,
+        Unlock = 16
     }
 }
