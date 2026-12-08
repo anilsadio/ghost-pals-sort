@@ -46,7 +46,9 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
-> **v1.30 (2026-12-08):** The New Item Unlocked popup shows a short description under the obstacle's name, written per obstacle in the milestone config. Mystery Pal: "Its color stays a secret until it reaches the top of its tube." Color Tube: "Only Pals of its label's color can complete this tube. Others may rest in it." Covered Tube: "Complete the color on its label to lift the cloth and see what's inside." Pal Giver: "Hands out Pals one by one. Tap it to take the ghost inside."
+> **v1.31 (2026-12-08):** Booster inventory (5.6). Undo and Extra tube are now counted items the player owns, saved on the device. A new player starts with 5 Undo and 3 Extra tube (config). Each Undo spends one Undo; each Extra tube spends one Extra tube. Stock does not refill in play (no coins, no rewards); it is only added through the designer's inventory window in the editor and the debug menu. The badges show the stock (Undo badge: Undos owned, up to 99 / "99+"; Extra badge: Extra tubes owned). At 0 the badge shows 0 and the tap does nothing; nothing else changes. The rest stays: the buttons still go passive when there is nothing to undo or the level's one Extra tube is used (the badge stays, showing the stock; the passive Undo and Extra art now carry the badge circle in muted tones), Extra tube is still once per level, boosters still unlock at level 5.
+
+> **v1.30 (2026-12-08):** The New Item Unlocked popup shows a short description under the obstacle's name, written per obstacle in the milestone config. Mystery Pal: "Some Pals are hiding in disguise; clear the ones above them to see their true colors!" Color Tube: "This tube only takes Pals of its color, so save it for the right crew!" Covered Tube: "This tube is under wraps; complete the color on its tag to lift the cloth and see what's inside!" Pal Giver: "Pals pop out of this stone arch one at a time; move them out to make room for the next!"
 
 > **v1.29 (2026-12-08):** New Item Unlocked popup. When a level that introduces an obstacle starts for the first time, a popup shows before play: the "New Item Unlocked" title art at the top, the obstacle's picture in the middle with its name under it, and "Tap to continue" at the bottom instead of a button (tap anywhere closes it). It reuses the Level Completed popup's layout. The board does not take input while it is open. Each obstacle's popup shows once per player (saved). A milestone config lists the obstacle, its level, its picture and its name: Mystery Pal (level 5, the hidden Pal picture), Color Tube (level 8, the label art tinted red), Covered Tube (level 11, the covered tube art), Pal Giver (level 14, the giver arch art).
 
@@ -195,22 +197,24 @@ A tube does **not** lock if it is a reserve tube, if it holds one color below ca
 
 **Unlock (v1.2):** Levels 1–4 are onboarding: the Undo and Extra tube buttons are hidden and the boosters do nothing. They unlock at level 5 (`LevelSequence.BoosterUnlockLevel`). The onboarding flow (hand pointer, red cross, green checkmark) is being prepared; those three assets are pending with Art.
 
-**Counter badges (v1.7):** the Extra tube button shows the uses left in its badge (1); once it is used (0 left) the button turns passive and the badge hides; the Undo button shows how many moves can be undone right now (the undo history length, shown up to 99, "99+" above). A button with nothing left switches to its *passive* (greyed) art and hides the badge. An irreversible move clears the history, so the Undo count drops to 0 and the player sees why Undo went grey.
+**Inventory (v1.31):** Undo and Extra tube are counted items the player owns, saved on the device. A new player starts with 5 Undo and 3 Extra tube (config). Stock never refills in play (no coins, no rewards); it is only added through the designer's inventory window and the debug menu.
 
-Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited (Undo) or once per level (Extra tube); there is no booster economy. Boosters are **not** offered on the fail screen.
+**Counter badges (v1.31):** each button's badge shows the stock: Undo the Undos owned (up to 99, "99+" above), Extra tube the Extra tubes owned. At 0 the badge reads 0 and a tap does nothing. A button still switches to its *passive* (greyed) art when there is nothing to undo (empty history; an irreversible move clears the history, so the player sees why Undo went grey) or the level's one Extra tube is used, and the badge stays, showing the stock.
+
+Both boosters are available in the HUD from level 5. **(v1.31)** Each use spends one from the stock; Extra tube is still once per level. Boosters are **not** offered on the fail screen.
 
 #### 5.6.1 Undo
 - Takes back the last move, including a partial placement, in one step.
-- Unlimited uses while there is history.
+- Each Undo spends one Undo from the stock (v1.31); it needs history and stock.
 - **Irreversible moves:** A move during which a tube locked, a covered tube opened, a Pal Giver released new Pals, or a Pal Giver emptied for good (its door closed) cannot be undone. After such a move, the history is cleared, so earlier moves can't be undone either.
 - A revealed Mystery Pal stays revealed after undo, even when Pals are put back on top of it.
 - Undo while a group is selected: the selection drops back first, then the undo applies.
-- Undo button is disabled (dimmed, no action) when the history is empty.
+- Undo button is disabled (dimmed, no action) when the history is empty; with stock 0 a tap does nothing (v1.31).
 - Undo plays the reverse travel animation (same stagger/phase rules) and accepts fast repeated taps like normal moves.
 
 #### 5.6.2 Extra tube
 - Adds one empty **reserve** tube with capacity = the level's **Extra tube capacity** (4–11, set in the level editor; v1.21). It never locks.
-- Once per level. After use, the button is disabled for the rest of the level. Restart resets it.
+- Once per level, and each use spends one Extra tube from the stock (v1.31); with stock 0 a tap does nothing. After use, the button is disabled for the rest of the level. Restart resets the once-per-level use, not the stock.
 - Placement: each level defines an **Extra tube spot** (a position set in the level editor). The new tube appears there with a spawn animation.
 - The board then refits (5.9). If the board's bounds change, all tubes smoothly slide/scale to their new screen positions (≤ 0.4 s). Pals move with their tube. A selected (lifted) group moves with its tube.
 - Using Extra tube cannot be undone, and it does not clear the undo history.

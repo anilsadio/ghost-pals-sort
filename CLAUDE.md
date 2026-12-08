@@ -38,6 +38,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap`; editor/dev `Debug` map: C → `ForceWin`, F → `ForceFail` | `ILevelDebugNavigation` | Presentation |
 | HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |
 | Popups | Prefabs in `PopupCatalog` (`PopupInfo` SOs), created on first `Show<T>` via `IObjectResolver.Instantiate` under `PopupRoot` (`Canvas_Popups`) and reused; `PopupService` stacks them (canvas off when none on screen); `PopupPresenter` opens them from flow messages. `Popup` base (Open/Close/CloseImmediate, `OnOpening`/`OnClosed`, show/hide tweens + `UiIdleMotion` loops); `LevelCompletePopup` and `NoMovesPopup` (separate); `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input); `NewItemUnlockedPopup` (obstacle intro, tap anywhere closes, blocks input) | `IPopupService`, `IGameSettings`, `IInputGate` | Presentation |
+| Booster inventory | Saved Undo / Extra tube stock (`InventoryItemType`, append-only); `PlayerPrefsInventoryService` grants each catalog item's start amount once and publishes `InventoryChangedMessage`; `GameSession` spends one per applied use; `BoosterStockRefresher` re-emits booster state on stock change; `InventoryDebugOptions` SRDebugger tab; editor *GhostPalsSort/Inventory Editor* | `IInventoryService` | Logic / Config / App / Editor |
 | Unlock milestones | `UnlockMilestoneConfig` SO (obstacle id, level number, image, tint, name, description); `UnlockPopupGate` picks the row for a started level once per player (`IUnlockSeenStore`, PlayerPrefs in App) | `IUnlockSeenStore` | Config / Presentation |
 | Loading | `LoadingScreenView` (Boot overlay), hidden by `BootLoader` once Game is up | — | Presentation |
 | LevelEditorWindow | Drag-position level authoring, validation, solver, play level; split into `LevelEditCommands` (named Undo groups), `LevelCanvasDrawer` + `BoardPainter`/`BoardHitTester`/`DragStateMachine`/`CanvasTransform`, and `*Inspector` panels | `IRosterQuery` | Editor |
@@ -78,7 +79,8 @@ Assets/
 - **Tubes are composed behavior:** stateless singleton rules + data on `TubeModel`. `MoveRules`/`MoveExecutor` never switch on `TubeKind`. A new obstacle = new rule class + `TubeRuleComposer` row.
 - **Hidden info stays in Logic:** the reader masks hidden Pals/covered contents as `PalColor.Hidden`. Reveal events carry the color.
 - **Fail = no valid move anywhere → 2 s grace → popup.** Undo/Extra during grace cancels it. No loop detection.
-- **Undo:** unlimited, one step per move (partial included). Moves that lock, open a cover or refill a giver are irreversible and clear history. A revealed Mystery stays revealed.
+- **Boosters are stock:** Undo and Extra tube are saved counted items (start 5 / 3, no refill in play); each applied use spends one. Extra tube stays once per level.
+- **Undo:** one step per move (partial included). Moves that lock, open a cover or refill a giver are irreversible and clear history. A revealed Mystery stays revealed.
 - **Capacity and lock:** each target tube has its own capacity (4–11). A full one-color tube locks only if the rest of that color still fits other unlocked accepting targets exactly (ulong subset sum, zero alloc); other colors are not considered. A color counts as locked when its last Pal locks. The validator requires each color total to be an exact cover of distinct target capacities.
 - **Extra tube:** once per level, reserve, capacity = the level's extra tube capacity, appears at the level's extra-tube spot. The board refits.
 - **Rendering:** ortho camera, per-color shared materials (normal + dimmed), **no MaterialPropertyBlock** (keeps SRP Batcher). Outline = layer swap to `SelectedPal` + URP Render Objects feature.
@@ -102,7 +104,8 @@ All publishers are `MessagePipeGameEventSink` (from `GameSession`) unless noted.
 - `CoverOpenedMessage` — cover lifted → BoardView, SFX
 - `GiverRefilledMessage` / `GiverClosedMessage` — giver supply → BoardView
 - `ExtraTubeAddedMessage` — booster → BoardView, BoardFitter (refit)
-- `BoosterStateChangedMessage` — canUndo/canExtraTube/undoCount/extraTubesLeft → HUD
+- `InventoryChangedMessage` (item type, new amount) — `PlayerPrefsInventoryService` (Root-scope broker) → BoosterStockRefresher, InventoryDebugOptions
+- `BoosterStateChangedMessage` — unlocked/undoStock/extraStock/canUndo/canExtraTube (move, undo, booster, stock change) → HUD
 - `NoMovesMessage` / `MovesRestoredMessage` — move availability changes → FailTimerSystem
 - `LevelWonMessage` — last color locked → LevelFlowController, PopupInputBlocker, PopupPresenter (closes Settings), BoardView, SFX
 - `WinPresentationDoneMessage` — BoardView after last completion anim → LevelFlowController, PopupPresenter (Level Complete popup), PopupInputBlocker
