@@ -7,12 +7,13 @@ using VContainer;
 
 namespace GhostPalsSort.Presentation.Ui.Popups
 {
-    // Introduces an obstacle: its picture and name, "Tap to continue" instead of a button. Blocks board input while open.
+    // Introduces an obstacle: its picture, name and description, "Tap to continue" instead of a button. Blocks board input while open.
     public sealed class NewItemUnlockedPopup : Popup
     {
         [SerializeField] private Button m_BackdropButton;
         [SerializeField] private Image m_ItemImage;
         [SerializeField] private TMP_Text m_NameLabel;
+        [SerializeField] private TMP_Text m_DescriptionLabel;
 
         private IInputGate m_Gate;
         private IPopupService m_Popups;
@@ -40,6 +41,7 @@ namespace GhostPalsSort.Presentation.Ui.Popups
             m_ItemImage.sprite = milestone.Image;
             m_ItemImage.color = milestone.ImageTint;
             m_NameLabel.SetText(milestone.DisplayName);
+            m_DescriptionLabel.SetText(milestone.Description);
         }
 
         protected override void OnOpening()

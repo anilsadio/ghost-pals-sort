@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace GhostPalsSort.Config
 {
-    // One obstacle introduced at a level: the New Item Unlocked popup shows its picture and name.
+    // One obstacle introduced at a level: the New Item Unlocked popup shows its picture, name and description.
     [Serializable]
     public struct UnlockMilestone
     {
@@ -14,12 +14,15 @@ namespace GhostPalsSort.Config
         [SerializeField] private Sprite m_Image;
         [SerializeField] private Color m_ImageTint;
         [SerializeField] private string m_DisplayName;
+        [TextArea(2, 4)]
+        [SerializeField] private string m_Description;
 
         public string Id => m_Id;
         public int LevelNumber => m_LevelNumber;
         public Sprite Image => m_Image;
         public Color ImageTint => m_ImageTint;
         public string DisplayName => m_DisplayName;
+        public string Description => m_Description;
     }
 
     // Which level introduces which obstacle. Persisted ids (seen flags) must never be renamed.
