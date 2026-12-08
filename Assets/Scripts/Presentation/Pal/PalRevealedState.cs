@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace GhostPalsSort.Presentation.Pal
 {
-    // The Pal's own color, normal or dimmed (a locked tube). A color without a dimmed material stays normal.
+    // The Pal's own color and face, normal or dimmed (a locked tube). A color without a dimmed material stays normal;
+    // a color without a face mesh keeps the current mesh.
     internal sealed class PalRevealedState : IPalLookState
     {
         public static readonly PalRevealedState Instance = new();
@@ -19,6 +20,7 @@ namespace GhostPalsSort.Presentation.Pal
                 return;
             }
 
+            look.ShowMesh(sets.GetMesh(look.PalColor));
             Material[] dimmed = look.IsDimmed ? sets.Get(look.PalColor, true) : null;
             look.ShowMaterials(dimmed ?? sets.Get(look.PalColor, false));
         }

@@ -1,6 +1,6 @@
 namespace GhostPalsSort.Presentation.Pal
 {
-    // Mystery: the question-mark material on body and eyes; the true color stays unknown to the view.
+    // Mystery: the neutral face and the question-mark material on body and eyes; the true color stays unknown to the view.
     internal sealed class PalHiddenState : IPalLookState
     {
         public static readonly PalHiddenState Instance = new();
@@ -13,6 +13,7 @@ namespace GhostPalsSort.Presentation.Pal
         {
             if (look.MaterialSets != null)
             {
+                look.ShowMesh(look.MaterialSets.NeutralMesh);
                 look.ShowMaterials(look.MaterialSets.Mystery);
             }
         }
