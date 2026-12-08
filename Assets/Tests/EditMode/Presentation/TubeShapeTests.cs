@@ -89,17 +89,28 @@ namespace GhostPalsSort.Presentation.Tests
         [Test]
         public void Giver_RimTopLocalY_IsArchHeight()
         {
-            float expected = 1.15f * 1147f / 949f;
+            float expected = BoardLayout.GiverWidth(s_Metrics) * 1530f / 1052f;
 
             Assert.That(GiverArchShape.Instance.RimTopLocalY(1, s_Metrics), Is.EqualTo(expected).Within(k_Eps));
         }
 
         [Test]
-        public void Giver_BoundsRect_EqualsGiverBoundsWhateverTheCapacity()
+        public void Giver_RimTopLocalY_GrowsOneSlotHeightPerSlot()
         {
-            Rect bounds = GiverArchShape.Instance.BoundsRect(new Vector2(2f, 1f), 7, s_Metrics);
+            float one = GiverArchShape.Instance.RimTopLocalY(1, s_Metrics);
+            float three = GiverArchShape.Instance.RimTopLocalY(3, s_Metrics);
 
-            Assert.That(bounds, Is.EqualTo(BoardLayout.GiverBounds(new Vector2(2f, 1f), s_Metrics)));
+            Assert.That(three - one, Is.EqualTo(2f * s_Metrics.SlotHeight).Within(k_Eps));
+        }
+
+        [TestCase(1)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void Giver_BoundsRect_EqualsGiverBoundsForTheCapacity(int capacity)
+        {
+            Rect bounds = GiverArchShape.Instance.BoundsRect(new Vector2(2f, 1f), capacity, s_Metrics);
+
+            Assert.That(bounds, Is.EqualTo(BoardLayout.GiverBounds(new Vector2(2f, 1f), capacity, s_Metrics)));
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Pooling;
 using TMPro;
 using UnityEngine;
@@ -21,7 +22,9 @@ namespace GhostPalsSort.Presentation.Tube
             ShowCounter();
         }
 
-        public void PlaceArch(float width, float backZ)
+        // The arch sprite is 9-sliced (pillars stretch only): scaled uniformly to the width, its sliced size makes it
+        // `height` tall in world units.
+        public void PlaceArch(float width, float height, float backZ)
         {
             if (m_ArchRenderer == null || m_ArchRenderer.sprite == null)
             {
@@ -30,11 +33,15 @@ namespace GhostPalsSort.Presentation.Tube
 
             Vector2 spriteSize = m_ArchRenderer.sprite.bounds.size;
             float scale = spriteSize.x > 0f ? width / spriteSize.x : 1f;
+            m_ArchRenderer.drawMode = SpriteDrawMode.Sliced;
+            m_ArchRenderer.size = new Vector2(spriteSize.x, height / scale);
             Transform arch = m_ArchRenderer.transform;
             arch.localScale = new Vector3(scale, scale, 1f);
             arch.localPosition = new Vector3(0f, 0f, backZ);
-            float archHeight = spriteSize.y * scale;
-            m_Counter.transform.localPosition = new Vector3(0f, archHeight * m_CounterHeightFraction, backZ - m_CounterFrontOffsetZ);
+            // The top block keeps its size however tall the arch grows: hang the counter from the top.
+            float oneSlotHeight = width * BoardLayout.k_GiverAspect;
+            float counterY = height - oneSlotHeight * (1f - m_CounterHeightFraction);
+            m_Counter.transform.localPosition = new Vector3(0f, counterY, backZ - m_CounterFrontOffsetZ);
         }
 
         public void Activate()

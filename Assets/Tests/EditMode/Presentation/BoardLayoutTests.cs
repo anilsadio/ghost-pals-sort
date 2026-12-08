@@ -430,7 +430,7 @@ namespace GhostPalsSort.Presentation.Tests
         {
             var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
 
-            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, metrics);
+            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, 1, metrics);
 
             Assert.That(bounds.width, Is.EqualTo(1.2f).Within(k_Eps));
         }
@@ -440,15 +440,47 @@ namespace GhostPalsSort.Presentation.Tests
         {
             var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
 
-            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, metrics);
+            Rect bounds = BoardLayout.GiverBounds(Vector2.zero, 1, metrics);
 
-            Assert.That(bounds.height / bounds.width, Is.EqualTo(1147f / 949f).Within(k_Eps));
+            Assert.That(bounds.height / bounds.width, Is.EqualTo(1530f / 1052f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverHeight_OneSlot_IsWidthTimesAspect()
+        {
+            var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
+
+            Assert.That(BoardLayout.GiverHeight(1, metrics), Is.EqualTo(1.2f * 1530f / 1052f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverHeight_ThreeSlots_AddsTwoSlotHeights()
+        {
+            var metrics = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0.3f, 1.2f);
+
+            Assert.That(BoardLayout.GiverHeight(3, metrics), Is.EqualTo(1.2f * 1530f / 1052f + 2f * 0.5f).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverHeight_ZeroSlots_CountsAsOne()
+        {
+            Assert.That(BoardLayout.GiverHeight(0, s_Metrics), Is.EqualTo(BoardLayout.GiverHeight(1, s_Metrics)).Within(k_Eps));
+        }
+
+        [Test]
+        public void GiverBounds_MoreSlots_GrowsTallerWithSameWidth()
+        {
+            Rect one = BoardLayout.GiverBounds(Vector2.zero, 1, s_Metrics);
+            Rect three = BoardLayout.GiverBounds(Vector2.zero, 3, s_Metrics);
+
+            Assert.That(three.width, Is.EqualTo(one.width).Within(k_Eps));
+            Assert.That(three.height, Is.EqualTo(one.height + 2f * s_Metrics.SlotHeight).Within(k_Eps));
         }
 
         [Test]
         public void GiverBounds_AtPosition_IsBottomCentered()
         {
-            Rect bounds = BoardLayout.GiverBounds(new Vector2(3f, 2f), s_Metrics);
+            Rect bounds = BoardLayout.GiverBounds(new Vector2(3f, 2f), 1, s_Metrics);
 
             Assert.That((bounds.center.x, bounds.yMin), Is.EqualTo((3f, 2f)));
         }
@@ -459,7 +491,7 @@ namespace GhostPalsSort.Presentation.Tests
             var noHeadroom = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 0f);
             var headroom = new LayoutMetrics(1f, 0.5f, 0.2f, 0.1f, 5f);
 
-            Assert.That(BoardLayout.GiverBounds(Vector2.zero, headroom), Is.EqualTo(BoardLayout.GiverBounds(Vector2.zero, noHeadroom)));
+            Assert.That(BoardLayout.GiverBounds(Vector2.zero, 1, headroom), Is.EqualTo(BoardLayout.GiverBounds(Vector2.zero, 1, noHeadroom)));
         }
 
         [Test]
@@ -471,7 +503,7 @@ namespace GhostPalsSort.Presentation.Tests
 
             Rect bounds = Bounds(positions, capacities, shapes);
 
-            Rect arch = BoardLayout.GiverBounds(positions[1], s_Metrics);
+            Rect arch = BoardLayout.GiverBounds(positions[1], 1, s_Metrics);
             float tubeTop = Bounds(new[] { positions[0] }, new[] { 4 }).yMax;
             Assert.That((bounds.xMax, bounds.yMax), Is.EqualTo((arch.xMax, Mathf.Max(arch.yMax + 0.3f, tubeTop))));
         }
@@ -484,7 +516,7 @@ namespace GhostPalsSort.Presentation.Tests
 
             Rect bounds = Bounds(positions, capacities, new ITubeShape[] { GiverArchShape.Instance });
 
-            Rect arch = BoardLayout.GiverBounds(positions[0], s_Metrics);
+            Rect arch = BoardLayout.GiverBounds(positions[0], 1, s_Metrics);
             Assert.That(bounds.height, Is.EqualTo(arch.height + 0.3f).Within(k_Eps));
         }
     }
