@@ -18,6 +18,7 @@ namespace GhostPalsSort.App.Flow
         private readonly ISubscriber<MovesRestoredMessage> m_MovesRestored;
         private readonly ISubscriber<LevelStartedMessage> m_LevelStarted;
         private readonly ISubscriber<LevelWonMessage> m_LevelWon;
+        private readonly ISubscriber<LevelFailedMessage> m_LevelFailed;
         private IDisposable m_Subscriptions;
 
         public FailTimerSystem(
@@ -26,7 +27,8 @@ namespace GhostPalsSort.App.Flow
             ISubscriber<NoMovesMessage> noMoves,
             ISubscriber<MovesRestoredMessage> movesRestored,
             ISubscriber<LevelStartedMessage> levelStarted,
-            ISubscriber<LevelWonMessage> levelWon)
+            ISubscriber<LevelWonMessage> levelWon,
+            ISubscriber<LevelFailedMessage> levelFailed)
         {
             m_Flow = flow;
             m_FailedPublisher = failedPublisher;
@@ -34,6 +36,7 @@ namespace GhostPalsSort.App.Flow
             m_MovesRestored = movesRestored;
             m_LevelStarted = levelStarted;
             m_LevelWon = levelWon;
+            m_LevelFailed = levelFailed;
         }
 
         public void Initialize()
@@ -43,6 +46,8 @@ namespace GhostPalsSort.App.Flow
             m_MovesRestored.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);
             m_LevelStarted.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);
             m_LevelWon.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);
+            // A fail from elsewhere (the debug shortcut) ends the grace too, so it does not fail twice.
+            m_LevelFailed.Subscribe(_ => m_Timer.Cancel()).AddTo(bag);
             m_Subscriptions = bag.Build();
         }
 

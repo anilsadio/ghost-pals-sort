@@ -23,6 +23,9 @@ namespace GhostPalsSort.App.Flow
         private readonly ISubscriber<LevelFailedMessage> m_LevelFailed;
         private readonly ISubscriber<LevelWonMessage> m_LevelWon;
         private readonly ISubscriber<WinPresentationDoneMessage> m_WinPresentationDone;
+        private readonly IPublisher<MovesRestoredMessage> m_MovesRestoredPublisher;
+        private readonly IPublisher<LevelWonMessage> m_LevelWonPublisher;
+        private readonly IPublisher<LevelFailedMessage> m_LevelFailedPublisher;
         private readonly LevelFlowStateMachine m_State = new LevelFlowStateMachine();
         private ICurrentLevel m_Current;
         private IDisposable m_Subscriptions;
@@ -36,7 +39,10 @@ namespace GhostPalsSort.App.Flow
             ISubscriber<MovesRestoredMessage> movesRestored,
             ISubscriber<LevelFailedMessage> levelFailed,
             ISubscriber<LevelWonMessage> levelWon,
-            ISubscriber<WinPresentationDoneMessage> winPresentationDone)
+            ISubscriber<WinPresentationDoneMessage> winPresentationDone,
+            IPublisher<MovesRestoredMessage> movesRestoredPublisher,
+            IPublisher<LevelWonMessage> levelWonPublisher,
+            IPublisher<LevelFailedMessage> levelFailedPublisher)
         {
             m_Session = session;
             m_Catalog = catalog;
@@ -47,6 +53,9 @@ namespace GhostPalsSort.App.Flow
             m_LevelFailed = levelFailed;
             m_LevelWon = levelWon;
             m_WinPresentationDone = winPresentationDone;
+            m_MovesRestoredPublisher = movesRestoredPublisher;
+            m_LevelWonPublisher = levelWonPublisher;
+            m_LevelFailedPublisher = levelFailedPublisher;
         }
 
         public LevelFlowState State => m_State.State;
@@ -82,6 +91,28 @@ namespace GhostPalsSort.App.Flow
         public void Load(int index)
         {
             Begin(LevelStartRequest.Roster(index));
+        }
+
+        // The board is left as it is; the win runs the usual presentation and popup path (and saves progress).
+        public void ForceWin()
+        {
+            if (m_State.State == LevelFlowState.FailGrace)
+            {
+                m_MovesRestoredPublisher.Publish(new MovesRestoredMessage());
+            }
+
+            if (m_State.State == LevelFlowState.Playing)
+            {
+                m_LevelWonPublisher.Publish(new LevelWonMessage(m_Current.Index));
+            }
+        }
+
+        public void ForceFail()
+        {
+            if (m_State.TryEnter(LevelFlowState.FailGrace) || m_State.State == LevelFlowState.FailGrace)
+            {
+                m_LevelFailedPublisher.Publish(new LevelFailedMessage());
+            }
         }
 
         public void Dispose()

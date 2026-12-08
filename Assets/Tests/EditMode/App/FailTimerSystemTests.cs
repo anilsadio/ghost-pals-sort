@@ -35,7 +35,7 @@ namespace GhostPalsSort.App.Tests
             m_MovesRestored = new MessageChannel<MovesRestoredMessage>();
             m_LevelStarted = new MessageChannel<LevelStartedMessage>();
             m_LevelWon = new MessageChannel<LevelWonMessage>();
-            m_System = new FailTimerSystem(m_Config, m_Failed, m_NoMoves, m_MovesRestored, m_LevelStarted, m_LevelWon);
+            m_System = new FailTimerSystem(m_Config, m_Failed, m_NoMoves, m_MovesRestored, m_LevelStarted, m_LevelWon, m_Failed);
             m_System.Initialize();
         }
 
