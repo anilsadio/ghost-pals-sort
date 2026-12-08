@@ -83,8 +83,8 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.19139999, g: 0.39600003, b: 0.38940004, a: 1}
-    - _Color: {r: 0.19139996, g: 0.396, b: 0.3894, a: 1}
+    - _BaseColor: {r: 0.09900001, g: 0.17655002, b: 0.10131001, a: 1}
+    - _Color: {r: 0.09900001, g: 0.17655002, b: 0.10131001, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []
