@@ -32,7 +32,6 @@ namespace GhostPalsSort.Presentation.Board
         [SerializeField] private GiverVisual m_GiverPartPrefab;
         [SerializeField] private ColorLabelVisual m_ColorLabelPartPrefab;
         [SerializeField] private TubeCapVisual m_CapPartPrefab;
-        [SerializeField] private ReserveBadgeVisual m_ReserveBadgePartPrefab;
         [SerializeField] private PalTrailFx m_PalTrailPrefab;
         [SerializeField] private Transform m_TrailPoolRoot;
 
@@ -93,7 +92,7 @@ namespace GhostPalsSort.Presentation.Board
             m_WinDonePublisher = winDonePublisher;
             m_Spawner = new BoardSpawner(
                 new BoardSpawnerSetup(m_PalPrefab, m_TubePrefab, m_ShelfPrefab, m_BoardRoot, m_ShelvesRoot, m_PalPoolRoot, m_TubePoolRoot,
-                    m_CoverPartPrefab, m_GiverPartPrefab, m_ColorLabelPartPrefab, m_CapPartPrefab, m_ReserveBadgePartPrefab,
+                    m_CoverPartPrefab, m_GiverPartPrefab, m_ColorLabelPartPrefab, m_CapPartPrefab,
                     m_PalTrailPrefab, m_TrailPoolRoot),
                 reader, layout, motion, catalog);
             m_Director = new PalMotionDirector(motion, this, m_Spawner.RevealPool, m_Spawner.Trails, BoardSpawner.k_PalPoolSize);

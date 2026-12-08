@@ -21,6 +21,7 @@ namespace GhostPalsSort.Presentation.Ui
         [SerializeField] private TMP_Text m_UndoCountLabel;
         [SerializeField] private Button m_ExtraButton;
         [SerializeField] private TMP_Text m_ExtraCountLabel;
+        [SerializeField] private Sprite m_ExtraUsedSprite;
         [SerializeField] private Button m_SettingsButton;
         [SerializeField, Min(0f)] private float m_PunchStrength = 0.15f;
         [SerializeField, Min(0f)] private float m_PunchDuration = 0.2f;
@@ -33,6 +34,7 @@ namespace GhostPalsSort.Presentation.Ui
         private Transform m_UndoTransform;
         private Transform m_ExtraTransform;
         private Transform m_SettingsTransform;
+        private Sprite m_ExtraPassiveSprite;
 
         [Inject]
         public void Construct(
@@ -60,6 +62,7 @@ namespace GhostPalsSort.Presentation.Ui
             m_UndoTransform = m_UndoButton.transform;
             m_ExtraTransform = m_ExtraButton.transform;
             m_SettingsTransform = m_SettingsButton.transform;
+            m_ExtraPassiveSprite = m_ExtraButton.spriteState.disabledSprite;
         }
 
         private void OnEnable()
@@ -107,9 +110,20 @@ namespace GhostPalsSort.Presentation.Ui
             m_ExtraButton.interactable = message.CanExtraTube;
             ShowCount(m_UndoCountLabel, message.UndoCount);
             ShowCount(m_ExtraCountLabel, message.ExtraTubesLeft);
+            ShowExtraUsed(message.Unlocked && !message.CanExtraTube);
         }
 
-        // The label shows the player's stock; it stays on the button, passive or not, and reads 0 when the stock is out.
+        // Once the Extra tube is used this level its badge goes: the count label hides and the passive sprite swaps to
+        // one without the badge circle. Both come back with the next level.
+        private void ShowExtraUsed(bool used)
+        {
+            m_ExtraCountLabel.gameObject.SetActive(!used);
+            SpriteState state = m_ExtraButton.spriteState;
+            state.disabledSprite = used && m_ExtraUsedSprite != null ? m_ExtraUsedSprite : m_ExtraPassiveSprite;
+            m_ExtraButton.spriteState = state;
+        }
+
+        // The label shows the player's stock; it stays on the button while passive, and reads 0 when the stock is out.
         private static void ShowCount(TMP_Text label, int count)
         {
             label.gameObject.SetActive(true);

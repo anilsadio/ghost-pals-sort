@@ -8,7 +8,7 @@ namespace GhostPalsSort.Presentation.Tests
     [TestFixture]
     public sealed class TubePartPoolsTests
     {
-        private const int k_PrewarmTotal = 4 + 4 + 6 + BoardLayout.k_MaxTubes + 4;
+        private const int k_PrewarmTotal = 4 + 4 + 6 + BoardLayout.k_MaxTubes;
 
         private GameObject m_Templates;
         private Transform m_PoolRoot;
@@ -26,7 +26,6 @@ namespace GhostPalsSort.Presentation.Tests
                 CreateTemplate<GiverVisual>(),
                 CreateTemplate<ColorLabelVisual>(),
                 CreateTemplate<TubeCapVisual>(),
-                CreateTemplate<ReserveBadgeVisual>(),
                 m_PoolRoot);
         }
 
@@ -57,15 +56,13 @@ namespace GhostPalsSort.Presentation.Tests
             GiverVisual giver = m_Pools.GetGiver();
             ColorLabelVisual label = m_Pools.GetLabel();
             TubeCapVisual cap = m_Pools.GetCap();
-            ReserveBadgeVisual badge = m_Pools.GetBadge();
 
             Assert.That(cover.gameObject.activeSelf && giver.gameObject.activeSelf && label.gameObject.activeSelf
-                && cap.gameObject.activeSelf && badge.gameObject.activeSelf, Is.True);
+                && cap.gameObject.activeSelf, Is.True);
             Assert.That(m_Pools.ActiveCovers, Is.EqualTo(1));
             Assert.That(m_Pools.ActiveGivers, Is.EqualTo(1));
             Assert.That(m_Pools.ActiveLabels, Is.EqualTo(1));
             Assert.That(m_Pools.ActiveCaps, Is.EqualTo(1));
-            Assert.That(m_Pools.ActiveBadges, Is.EqualTo(1));
         }
 
         [Test]
@@ -87,12 +84,10 @@ namespace GhostPalsSort.Presentation.Tests
             CoverVisual cover = m_Pools.GetCover();
             GiverVisual giver = m_Pools.GetGiver();
             TubeCapVisual cap = m_Pools.GetCap();
-            ReserveBadgeVisual badge = m_Pools.GetBadge();
 
             m_Pools.Release(cover);
             m_Pools.Release(giver);
             m_Pools.Release(cap);
-            m_Pools.Release(badge);
 
             Assert.That(ActiveTotal(), Is.Zero);
             Assert.That(m_PoolRoot.childCount, Is.EqualTo(k_PrewarmTotal));
@@ -128,7 +123,7 @@ namespace GhostPalsSort.Presentation.Tests
 
         private int ActiveTotal()
         {
-            return m_Pools.ActiveCovers + m_Pools.ActiveGivers + m_Pools.ActiveLabels + m_Pools.ActiveCaps + m_Pools.ActiveBadges;
+            return m_Pools.ActiveCovers + m_Pools.ActiveGivers + m_Pools.ActiveLabels + m_Pools.ActiveCaps;
         }
 
         private T CreateTemplate<T>() where T : Component

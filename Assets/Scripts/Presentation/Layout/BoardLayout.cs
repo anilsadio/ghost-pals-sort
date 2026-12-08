@@ -18,6 +18,9 @@ namespace GhostPalsSort.Presentation.Layout
         // Hard cap on shelves per level: BoardSpawner pool size and BoardFitter buffer.
         public const int k_MaxShelves = 16;
 
+        // Shelf slots a board can use: the level's shelves plus the one under the Extra tube.
+        public const int k_MaxShelfSlots = k_MaxShelves + 1;
+
         // The established shelf look is 366:154 (Shelf.png itself is 1067x393 px, so it is drawn a little squashed);
         // the aspect fixes the height from the natural width, and stretching a shelf widens it only.
         public const float k_ShelfAspect = 154f / 366f;

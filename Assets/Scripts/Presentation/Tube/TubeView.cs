@@ -26,7 +26,6 @@ namespace GhostPalsSort.Presentation.Tube
         private GiverVisual m_Giver;
         private ColorLabelVisual m_ColorLabel;
         private TubeCapVisual m_Cap;
-        private ReserveBadgeVisual m_ReserveBadge;
         private Sequence m_Squish;
         private TweenCallback m_OnSquishDone;
         private int m_Capacity;
@@ -67,11 +66,6 @@ namespace GhostPalsSort.Presentation.Tube
             m_BodySprite.enabled = m_Shape.Body == TubeBody.Glass;
             m_BodySprite.size = new Vector2(metrics.TubeWidth, BoardLayout.TubeHeight(capacity, metrics.SlotHeight, metrics.BaseHeight, metrics.RimHeight));
             m_BodySprite.transform.localPosition = new Vector3(0f, 0f, -settings.FrontZ);
-            if (kind == TubeKind.Reserve && m_ReserveBadge == null)
-            {
-                m_ReserveBadge = Attach(m_Parts.GetBadge());
-            }
-
             PlaceArch();
             SetLocked(false);
         }
@@ -291,12 +285,6 @@ namespace GhostPalsSort.Presentation.Tube
             {
                 m_Parts.Release(m_Cap);
                 m_Cap = null;
-            }
-
-            if (m_ReserveBadge != null)
-            {
-                m_Parts.Release(m_ReserveBadge);
-                m_ReserveBadge = null;
             }
         }
 

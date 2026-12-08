@@ -47,24 +47,24 @@ namespace GhostPalsSort.PlayMode.Tests
             m_Helpers.Session.Start(BuildPartsLevel(), 0, true);
             yield return m_Helpers.WaitForBoardIdle();
 
-            AssertParts(k_PlainA, 0, 0, 0, 0, 0);
-            AssertParts(k_PlainB, 0, 0, 0, 0, 0);
-            AssertParts(k_Covered, 1, 0, 0, 0, 0);
-            AssertParts(k_Giver, 0, 1, 0, 0, 0);
-            AssertParts(k_Bound, 0, 0, 1, 0, 0);
+            AssertParts(k_PlainA, 0, 0, 0, 0);
+            AssertParts(k_PlainB, 0, 0, 0, 0);
+            AssertParts(k_Covered, 1, 0, 0, 0);
+            AssertParts(k_Giver, 0, 1, 0, 0);
+            AssertParts(k_Bound, 0, 0, 1, 0);
             AssertPartsMatchBoard();
 
             m_Helpers.Session.UseExtraTube();
             yield return m_Helpers.WaitForBoardIdle();
             int extraTube = m_Helpers.Board.Tubes.Count - 1;
-            AssertParts(extraTube, 0, 0, 0, 0, 1);
+            AssertParts(extraTube, 0, 0, 0, 0);
 
             m_Helpers.Session.Tap(k_PlainB);
             m_Helpers.Session.Tap(k_PlainA);
             yield return m_Helpers.WaitForBoardIdle();
             Assert.That(m_Helpers.Reader.IsLocked(k_PlainA), Is.True, "The red move must lock the tube");
-            AssertParts(k_PlainA, 0, 0, 0, 1, 0);
-            AssertParts(k_PlainB, 0, 0, 0, 0, 0);
+            AssertParts(k_PlainA, 0, 0, 0, 1);
+            AssertParts(k_PlainB, 0, 0, 0, 0);
 
             m_Helpers.Flow.Restart();
             yield return m_Helpers.WaitForBoardIdle();
@@ -98,7 +98,7 @@ namespace GhostPalsSort.PlayMode.Tests
             return pals;
         }
 
-        private void AssertParts(int tubeId, int covers, int givers, int labels, int caps, int badges)
+        private void AssertParts(int tubeId, int covers, int givers, int labels, int caps)
         {
             Transform tube = m_Helpers.Board.Tubes[tubeId].transform;
             string where = "tube " + tubeId + ": ";
@@ -106,7 +106,6 @@ namespace GhostPalsSort.PlayMode.Tests
             Assert.That(CountParts<GiverVisual>(tube), Is.EqualTo(givers), where + "givers");
             Assert.That(CountParts<ColorLabelVisual>(tube), Is.EqualTo(labels), where + "color labels");
             Assert.That(CountParts<TubeCapVisual>(tube), Is.EqualTo(caps), where + "caps");
-            Assert.That(CountParts<ReserveBadgeVisual>(tube), Is.EqualTo(badges), where + "reserve badges");
         }
 
         // Every tube holds what the board needs, and every part no tube holds is inactive back in its pool.
@@ -120,9 +119,8 @@ namespace GhostPalsSort.PlayMode.Tests
                 int givers = kind == TubeKind.Giver ? 1 : 0;
                 int labels = m_Helpers.Reader.GetBoundColor(tubeId) != PalColor.None ? 1 : 0;
                 int caps = m_Helpers.Reader.IsLocked(tubeId) && kind != TubeKind.Giver ? 1 : 0;
-                int badges = kind == TubeKind.Reserve ? 1 : 0;
-                AssertParts(tubeId, covers, givers, labels, caps, badges);
-                attached += covers + givers + labels + caps + badges;
+                AssertParts(tubeId, covers, givers, labels, caps);
+                attached += covers + givers + labels + caps;
             }
 
             int pooledActive = 0;
@@ -131,7 +129,6 @@ namespace GhostPalsSort.PlayMode.Tests
             CountLoose<GiverVisual>(ref heldByTubes, ref pooledActive);
             CountLoose<ColorLabelVisual>(ref heldByTubes, ref pooledActive);
             CountLoose<TubeCapVisual>(ref heldByTubes, ref pooledActive);
-            CountLoose<ReserveBadgeVisual>(ref heldByTubes, ref pooledActive);
             Assert.That(heldByTubes, Is.EqualTo(attached), "Parts held by tubes");
             Assert.That(pooledActive, Is.Zero, "Pooled parts must be inactive");
         }

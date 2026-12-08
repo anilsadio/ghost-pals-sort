@@ -3,6 +3,7 @@ using System.Diagnostics;
 using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Events;
+using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
 using MessagePipe;
 using UnityEngine;
@@ -21,8 +22,8 @@ namespace GhostPalsSort.Presentation.Layout
         private readonly Vector2[] m_Positions = new Vector2[BoardLayout.k_MaxTubes];
         private readonly int[] m_Capacities = new int[BoardLayout.k_MaxTubes];
         private readonly ITubeShape[] m_Shapes = new ITubeShape[BoardLayout.k_MaxTubes];
-        private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
-        private readonly float[] m_ShelfWidths = new float[BoardLayout.k_MaxShelves];
+        private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelfSlots];
+        private readonly float[] m_ShelfWidths = new float[BoardLayout.k_MaxShelfSlots];
 
         private IBoardLayout m_Board;
         private BoardLayoutConfig m_Layout;
@@ -131,17 +132,44 @@ namespace GhostPalsSort.Presentation.Layout
                 m_ShelfWidths[shelfIndex] = m_Board.GetShelfWidth(shelfIndex);
             }
 
+            LayoutMetrics metrics = m_Layout.ToMetrics();
+            shelfCount = AddExtraTubeShelf(count, shelfCount, metrics);
+
             Rect bounds = BoardLayout.BoardBounds(
                 new ReadOnlySpan<Vector2>(m_Positions, 0, count),
                 new ReadOnlySpan<int>(m_Capacities, 0, count),
                 new ReadOnlySpan<ITubeShape>(m_Shapes, 0, count),
-                m_Layout.ToMetrics(),
+                metrics,
                 new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
                 m_Layout.ShelfWidthRatio,
                 new ReadOnlySpan<float>(m_ShelfWidths, 0, shelfCount));
 
             return BoardLayout.FitBoard(bounds, GetSafeWorldRect(), m_Layout.SidePadding,
                 m_Layout.HudTopBandToWidth, m_Layout.HudBottomBandToWidth, m_Layout.MinBoardScale);
+        }
+
+        private int AddExtraTubeShelf(int tubeCount, int shelfCount, LayoutMetrics metrics)
+        {
+            for (int tubeId = 0; tubeId < tubeCount; tubeId++)
+            {
+                if (m_Board.GetKind(tubeId) != TubeKind.Reserve)
+                {
+                    continue;
+                }
+
+                bool added = ExtraTubeShelf.TryPlan(
+                    new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, shelfCount),
+                    new ReadOnlySpan<float>(m_ShelfWidths, 0, shelfCount),
+                    m_Positions[tubeId], metrics, m_Layout.ShelfWidthRatio, out Vector2 shelfPosition);
+                if (added)
+                {
+                    m_ShelfPositions[shelfCount] = shelfPosition;
+                    m_ShelfWidths[shelfCount] = 1f;
+                    shelfCount++;
+                }
+            }
+
+            return shelfCount;
         }
 
         private Rect GetSafeWorldRect()

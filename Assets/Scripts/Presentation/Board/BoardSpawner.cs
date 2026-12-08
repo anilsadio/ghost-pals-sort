@@ -31,7 +31,9 @@ namespace GhostPalsSort.Presentation.Board
         private readonly TubePartPools m_PartPools;
         private readonly PalMaterialSets m_MaterialSets;
         private readonly List<TubeView> m_Tubes = new(BoardLayout.k_MaxTubes);
-        private readonly List<ShelfView> m_Shelves = new(BoardLayout.k_MaxShelves);
+        private readonly List<ShelfView> m_Shelves = new(BoardLayout.k_MaxShelfSlots);
+        private readonly Vector2[] m_ShelfPositions = new Vector2[BoardLayout.k_MaxShelves];
+        private readonly float[] m_ShelfWidths = new float[BoardLayout.k_MaxShelves];
         private TubeViewSettings m_TubeSettings;
         private PalViewSettings m_PalSettings;
 
@@ -48,10 +50,10 @@ namespace GhostPalsSort.Presentation.Board
             m_PalPool.Prewarm();
             m_TubePool = new ComponentPool<TubeView>(setup.TubePrefab, setup.TubePoolRoot, BoardLayout.k_MaxTubes);
             m_TubePool.Prewarm();
-            m_ShelfPool = new ComponentPool<ShelfView>(setup.ShelfPrefab, setup.ShelvesRoot, BoardLayout.k_MaxShelves);
+            m_ShelfPool = new ComponentPool<ShelfView>(setup.ShelfPrefab, setup.ShelvesRoot, BoardLayout.k_MaxShelfSlots);
             m_ShelfPool.Prewarm();
             m_PartPools = new TubePartPools(setup.CoverPrefab, setup.GiverPrefab, setup.ColorLabelPrefab, setup.CapPrefab,
-                setup.ReserveBadgePrefab, setup.TubePoolRoot);
+    setup.TubePoolRoot);
             m_MaterialSets = new PalMaterialSets(catalog);
             Trails = new PalTrailPool(setup.TrailPrefab, setup.TrailPoolRoot != null ? setup.TrailPoolRoot : setup.PalPoolRoot,
                 motion.TrailLinger);
@@ -86,6 +88,10 @@ namespace GhostPalsSort.Presentation.Board
                 new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId)), m_TubeSettings, m_PartPools);
             ConfigureState(tubeId, tube);
             m_Tubes.Add(tube);
+            if (m_Reader.GetKind(tubeId) == TubeKind.Reserve)
+            {
+                SpawnExtraTubeShelf(tubeId);
+            }
 
             int count = m_Reader.GetCount(tubeId);
             for (int slot = 0; slot < count; slot++)
@@ -158,6 +164,30 @@ namespace GhostPalsSort.Presentation.Board
                     m_Layout.ShelfZ);
                 m_Shelves.Add(shelf);
             }
+        }
+
+        private void SpawnExtraTubeShelf(int tubeId)
+        {
+            int levelShelves = Mathf.Min(m_Reader.ShelfCount, BoardLayout.k_MaxShelves);
+            for (int shelfIndex = 0; shelfIndex < levelShelves; shelfIndex++)
+            {
+                m_ShelfPositions[shelfIndex] = new Vector2(m_Reader.GetShelfX(shelfIndex), m_Reader.GetShelfY(shelfIndex));
+                m_ShelfWidths[shelfIndex] = m_Reader.GetShelfWidth(shelfIndex);
+            }
+
+            LayoutMetrics metrics = m_TubeSettings.Metrics;
+            var tubeBase = new Vector2(m_Reader.GetTubeX(tubeId), m_Reader.GetTubeY(tubeId));
+            if (!ExtraTubeShelf.TryPlan(new ReadOnlySpan<Vector2>(m_ShelfPositions, 0, levelShelves),
+                    new ReadOnlySpan<float>(m_ShelfWidths, 0, levelShelves), tubeBase, metrics, m_Layout.ShelfWidthRatio,
+                    out Vector2 shelfPosition))
+            {
+                return;
+            }
+
+            ShelfView shelf = m_ShelfPool.Rent();
+            shelf.transform.SetParent(m_ShelvesRoot, false);
+            shelf.Place(shelfPosition, metrics, m_Layout.ShelfWidthRatio, 1f, m_Layout.ShelfZ);
+            m_Shelves.Add(shelf);
         }
 
         private void ReleaseAll()
