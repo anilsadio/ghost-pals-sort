@@ -67,7 +67,7 @@ namespace GhostPalsSort.App.Scopes
 
             builder.Register<PalLandFeedback>(Lifetime.Singleton);
             builder.RegisterComponentInHierarchy<BoardView>().AsSelf().As<ITubeHitTarget>();
-            builder.RegisterComponentInHierarchy<BoardFitter>();
+            builder.RegisterComponentInHierarchy<BoardFitter>().AsSelf().As<IFlightCeiling>();
             builder.RegisterComponentInHierarchy<ScreenWatcher>();
             builder.RegisterInstance(m_TutorialConfig);
             builder.RegisterComponentInHierarchy<TutorialOverlayView>().As<ITutorialView>();

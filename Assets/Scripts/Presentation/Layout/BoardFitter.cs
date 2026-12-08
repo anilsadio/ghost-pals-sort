@@ -14,7 +14,7 @@ namespace GhostPalsSort.Presentation.Layout
     // Scales and centers the board root inside the safe area, between the HUD bands. Reads the logic's board layout,
     // not the views, so it fits in the same message that starts a level (before its first frame). The extra tube
     // refits animated, blocking input until the board has settled.
-    public sealed class BoardFitter : MonoBehaviour
+    public sealed class BoardFitter : MonoBehaviour, IFlightCeiling
     {
         [SerializeField] private Transform m_BoardRoot;
         [SerializeField] private Camera m_Camera;
@@ -170,6 +170,15 @@ namespace GhostPalsSort.Presentation.Layout
             }
 
             return shelfCount;
+        }
+
+        public float WorldTopY
+        {
+            get
+            {
+                Rect safe = GetSafeWorldRect();
+                return safe.yMax - safe.width * m_Layout.HudTopBandToWidth;
+            }
         }
 
         private Rect GetSafeWorldRect()
