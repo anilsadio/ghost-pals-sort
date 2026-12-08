@@ -47,22 +47,5 @@ namespace GhostPalsSort.Editor.Tests
 
             Assert.That(tally.CountOf(PalColor.Green), Is.EqualTo(0));
         }
-
-        [Test]
-        public void Needed_UsedColor_IsTargetCapacity()
-        {
-            var tally = new LevelTally();
-            tally.Add(PalColor.Pink);
-
-            Assert.That(tally.Needed(PalColor.Pink, 5), Is.EqualTo(5));
-        }
-
-        [Test]
-        public void Needed_UnusedColor_IsZero()
-        {
-            var tally = new LevelTally();
-
-            Assert.That(tally.Needed(PalColor.Pink, 5), Is.EqualTo(0));
-        }
     }
 }

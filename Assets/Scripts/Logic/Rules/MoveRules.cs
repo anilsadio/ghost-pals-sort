@@ -80,7 +80,16 @@ namespace GhostPalsSort.Logic.Rules
                 throw new ArgumentNullException(nameof(tube));
             }
 
-            return !tube.IsLocked && tube.Lock.CanLock(tube, board);
+            if (board == null)
+            {
+                throw new ArgumentNullException(nameof(board));
+            }
+
+            // Per-tube rule first (full, one color, allowed here), then the rest of the color must still fit.
+            return !tube.IsLocked
+                && !tube.IsCovered
+                && tube.Lock.CanLock(tube, board)
+                && board.CanPlaceRest(tube.PeekAt(0).Color, tube, 0);
         }
     }
 }

@@ -101,7 +101,11 @@ namespace GhostPalsSort.Logic.Rules
 
             MysteryReveal.RevealAll(dst, sink);
             dst.MarkLocked();
-            board.AddLockedColor();
+            if (board.IsColorLocked(color))
+            {
+                board.AddLockedColor();
+            }
+
             sink.OnTubeLocked(new TubeLockedMessage(dst.Id, color));
             return true;
         }

@@ -29,16 +29,16 @@ namespace GhostPalsSort.Editor.LevelEditor
             return Mathf.Clamp(capacity, Min(kind), Max(kind));
         }
 
-        // A new tube: targets take the level's target capacity, every other kind starts at one slot.
-        public static int ForNewTube(TubeKind kind, int levelTargetCapacity)
+        // A new tube: targets take the Extra tube capacity, every other kind starts at one slot.
+        public static int ForNewTube(TubeKind kind, int extraTubeCapacity)
         {
-            return kind == TubeKind.Target ? Clamp(kind, levelTargetCapacity) : k_MinOtherCapacity;
+            return kind == TubeKind.Target ? Clamp(kind, extraTubeCapacity) : k_MinOtherCapacity;
         }
 
-        // The capacity a tube gets when its kind changes: targets follow the level, a tube that becomes a giver shows one
+        // The capacity a tube gets when its kind changes: targets start at the Extra tube capacity, a tube that becomes a giver shows one
         // ghost, a giver's queue is kept whole (no Pal is dropped) unless the tube becomes a target, and the result stays
         // within the new kind's range.
-        public static int ForKindChange(TubeKind previous, TubeKind kind, int currentCapacity, int levelTargetCapacity, int giverQueueCount)
+        public static int ForKindChange(TubeKind previous, TubeKind kind, int currentCapacity, int extraTubeCapacity, int giverQueueCount)
         {
             if (kind == TubeKind.Giver && previous != TubeKind.Giver)
             {
@@ -46,7 +46,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return LevelValidator.k_MinGiverSlots;
             }
 
-            int capacity = kind == TubeKind.Target ? levelTargetCapacity : currentCapacity;
+            int capacity = kind == TubeKind.Target ? extraTubeCapacity : currentCapacity;
             if (previous == TubeKind.Giver && kind != TubeKind.Target)
             {
                 capacity = Mathf.Max(capacity, giverQueueCount);

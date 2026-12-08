@@ -10,6 +10,7 @@ namespace GhostPalsSort.Config.Levels
     public sealed class LevelDefinition : ScriptableObject
     {
         [SerializeField] private string m_Id;
+        [Tooltip("Capacity of the reserve tube the Extra tube booster adds (4-11). Target tubes have their own capacity.")]
         [SerializeField] private int m_TargetCapacity = 4;
         [Tooltip("Normal, Hard or SuperHard. Drives the HUD badge look; no gameplay effect.")]
         [SerializeField] private LevelDifficulty m_Difficulty;
@@ -18,7 +19,7 @@ namespace GhostPalsSort.Config.Levels
         [SerializeField] private List<Vector2> m_Shelves = new();
 
         public string Id => m_Id;
-        public int TargetCapacity => m_TargetCapacity;
+        public int ExtraTubeCapacity => m_TargetCapacity;
         public LevelDifficulty Difficulty => m_Difficulty;
         public IReadOnlyList<TubeDefinition> Tubes => m_Tubes;
         public Vector2 ExtraTubeSpot => m_ExtraTubeSpot;

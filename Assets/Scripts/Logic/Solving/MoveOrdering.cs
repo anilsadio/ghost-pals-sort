@@ -42,7 +42,7 @@ namespace GhostPalsSort.Logic.Solving
         public static int Score(TubeModel src, TubeModel dst, TopGroup group, BoardModel board)
         {
             int moved = MoveRules.MoveCount(group.Count, dst);
-            if (dst.Lock.WouldLockWith(dst, group.Color, moved, board))
+            if (dst.Lock.WouldLockWith(dst, group.Color, moved, board) && board.CanPlaceRest(group.Color, dst, moved))
             {
                 return k_ScoreLock;
             }

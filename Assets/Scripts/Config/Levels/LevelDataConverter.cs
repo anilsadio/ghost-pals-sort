@@ -24,7 +24,7 @@ namespace GhostPalsSort.Config.Levels
 
             return new LevelData(
                 definition.Id,
-                definition.TargetCapacity,
+                definition.ExtraTubeCapacity,
                 tubes,
                 definition.ExtraTubeSpot.x,
                 definition.ExtraTubeSpot.y)

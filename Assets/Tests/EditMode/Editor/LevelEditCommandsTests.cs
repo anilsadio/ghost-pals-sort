@@ -53,11 +53,11 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void AddTube_Target_UsesLevelTargetCapacity()
+        public void AddTube_Target_StartsAtExtraTubeCapacity()
         {
             SerializedTube tube = AddTubeOfKind(TubeKind.Target);
 
-            Assert.That(tube.Capacity, Is.EqualTo(m_State.TargetCapacity));
+            Assert.That(tube.Capacity, Is.EqualTo(m_State.ExtraTubeCapacity));
         }
 
         [Test]
@@ -166,15 +166,26 @@ namespace GhostPalsSort.Editor.Tests
         }
 
         [Test]
-        public void SetTargetCapacity_ResizesTargetTubesOnly()
+        public void SetExtraTubeCapacity_SetsOnlyTheField()
         {
             AddTubeOfKind(TubeKind.Target);
-            AddTubeOfKind(TubeKind.Reserve);
+            int before = m_State.GetTube(0).Capacity;
 
-            m_Commands.SetTargetCapacity(7);
+            m_Commands.SetExtraTubeCapacity(7);
 
-            Assert.That(m_State.GetTube(0).Capacity, Is.EqualTo(7));
-            Assert.That(m_State.GetTube(1).Capacity, Is.EqualTo(1));
+            Assert.That(m_State.ExtraTubeCapacity, Is.EqualTo(7));
+            Assert.That(m_State.GetTube(0).Capacity, Is.EqualTo(before));
+        }
+
+        [Test]
+        public void SetCapacity_Target_ResizesThatTubeInOneUndoGroup()
+        {
+            AddTubeOfKind(TubeKind.Target);
+
+            m_Commands.SetCapacity(0, 9);
+
+            Assert.That(m_State.GetTube(0).Capacity, Is.EqualTo(9));
+            Assert.That(Undo.GetCurrentGroupName(), Is.EqualTo("Set Tube Capacity"));
         }
 
         [Test]

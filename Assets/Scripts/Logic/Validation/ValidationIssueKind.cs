@@ -14,6 +14,9 @@ namespace GhostPalsSort.Logic.Validation
         BoundColorUnused = 9,
         CoverColorMissing = 10,
         ContentsExceedCapacity = 11,
-        ExtraTubeSpotMissing = 12
+        ExtraTubeSpotMissing = 12,
+        ExtraTubeCapacityOutOfRange = 13,
+        ColorTotalTooLarge = 14,
+        LockTrap = 15
     }
 }

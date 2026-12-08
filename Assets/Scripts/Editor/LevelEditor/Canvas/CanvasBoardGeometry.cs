@@ -30,7 +30,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         public int ShelfCount => m_State.ShelfCount;
 
         public Rect ExtraArea => m_Transform.ToCanvas(
-            StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.TargetCapacity, m_State.LayoutMetrics));
+            StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.ExtraTubeCapacity, m_State.LayoutMetrics));
 
         public Vector2 ExtraMarker => m_Transform.ToCanvas(m_State.ExtraSpotProperty.vector2Value);
 

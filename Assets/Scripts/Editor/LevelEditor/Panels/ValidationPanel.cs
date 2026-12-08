@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,8 @@ namespace GhostPalsSort.Editor.LevelEditor
     {
         private const float k_SidePanelWidth = 280f;
         private const float k_PlayButtonHeight = 24f;
+
+        private static readonly Color s_WarningTint = new Color(1f, 0.85f, 0.2f);
 
         private readonly LevelEditorState m_State;
         private readonly IRosterQuery m_Roster;
@@ -122,7 +125,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             {
                 EditorGUILayout.HelpBox(m_Error, MessageType.Error);
             }
-            else if (m_Report != null && m_Report.IsValid)
+            else if (m_Report != null && m_Report.IsValid && m_Report.Warnings.Count == 0)
             {
                 EditorGUILayout.LabelField("No issues.");
             }
@@ -132,15 +135,30 @@ namespace GhostPalsSort.Editor.LevelEditor
                 {
                     DrawIssue(m_Report.Issues[issueIndex]);
                 }
+
+                DrawWarnings(m_Report.Warnings);
             }
 
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
         }
 
-        private void DrawIssue(ValidationIssue issue)
+        // Warnings never block saving or playing; they are tinted yellow under the issues.
+        private void DrawWarnings(IReadOnlyList<ValidationIssue> warnings)
         {
-            string tube = issue.TubeIndex >= 0 ? $"Tube {issue.TubeIndex}: " : string.Empty;
+            Color previous = GUI.backgroundColor;
+            GUI.backgroundColor = s_WarningTint;
+            for (int warningIndex = 0; warningIndex < warnings.Count; warningIndex++)
+            {
+                DrawIssue(warnings[warningIndex], "Warning: ");
+            }
+
+            GUI.backgroundColor = previous;
+        }
+
+        private void DrawIssue(ValidationIssue issue, string prefix = "")
+        {
+            string tube = prefix + (issue.TubeIndex >= 0 ? $"Tube {issue.TubeIndex}: " : string.Empty);
             if (GUILayout.Button($"{tube}{issue.Message}", EditorStyles.helpBox) && issue.TubeIndex >= 0 && issue.TubeIndex < m_State.TubeCount)
             {
                 m_State.SelectTube(issue.TubeIndex, -1);

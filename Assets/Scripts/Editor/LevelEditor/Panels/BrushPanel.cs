@@ -58,7 +58,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 BrushTool.Select => "👆 Click a ghost to edit it below; click inside a tube next to the ghosts to edit the tube. Drag a tube to move it.",
                 BrushTool.Erase => "🧽 Click a ghost to remove it; the ghosts above it drop down.",
                 _ => $"Click an empty slot: add a {m_State.BrushColor} ghost on top. Click a ghost: repaint it. Right-click a ghost: "
-                    + "remove it. Drag a tube to move it. Numbers: ghosts of that color / target capacity."
+                    + "remove it. Drag a tube to move it. Numbers: ghosts of that color."
             };
         }
 
@@ -76,12 +76,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                     m_State.BrushColor = color;
                 }
 
-                int have = m_Tally.CountOf(color);
-                int need = m_Tally.Needed(color, m_State.TargetCapacity);
-                Color previous = GUI.contentColor;
-                GUI.contentColor = have == need ? previous : LevelEditorStyles.Warning;
-                GUILayout.Label(new GUIContent(have + "/" + need, color.ToString()), EditorStyles.centeredGreyMiniLabel);
-                GUI.contentColor = previous;
+                GUILayout.Label(new GUIContent(m_Tally.CountOf(color).ToString(), color.ToString()), EditorStyles.centeredGreyMiniLabel);
             }
         }
 

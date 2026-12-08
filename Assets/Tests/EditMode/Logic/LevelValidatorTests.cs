@@ -30,6 +30,33 @@ namespace GhostPalsSort.Logic.Tests
             return false;
         }
 
+        private static bool HasWarning(ValidationReport report, ValidationIssueKind kind, int tubeIndex)
+        {
+            for (int index = 0; index < report.Warnings.Count; index++)
+            {
+                if (report.Warnings[index].Kind == kind && report.Warnings[index].TubeIndex == tubeIndex)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static int Count(ValidationReport report, ValidationIssueKind kind)
+        {
+            int count = 0;
+            for (int index = 0; index < report.Issues.Count; index++)
+            {
+                if (report.Issues[index].Kind == kind)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         // Replaces one tube of the valid fixture.
         private static LevelData WithTube(int tubeIndex, Func<TubeData, TubeData> change)
         {
@@ -62,25 +89,159 @@ namespace GhostPalsSort.Logic.Tests
         }
 
         [Test]
-        public void Validate_FewerTargetsThanColors_ReportsNotEnoughTargets()
+        public void Validate_FewerTargetsThanColors_ReportsTheUnplacedColor()
         {
             ValidationReport report = Validate("T4:RRRR|R3:BBB|R1:B");
 
-            Assert.That(Has(report, ValidationIssueKind.NotEnoughTargets, -1), Is.True);
+            Assert.That(Has(report, ValidationIssueKind.ColorTotalMismatch, -1), Is.True);
+            Assert.That(Has(report, ValidationIssueKind.NotEnoughTargets, -1), Is.False);
         }
 
         [Test]
-        public void Validate_TargetCapacityDiffersFromLevel_ReportsTargetCapacityMismatch()
+        public void Validate_TenOfAColorOverA4AndA6Target_IsValid()
         {
-            ValidationReport report = Validate("cap=4 T5:RRRR|T4:");
+            ValidationReport report = Validate("cap=4 T4:YYYY|T6:YYYYYY");
 
-            Assert.That(Has(report, ValidationIssueKind.TargetCapacityMismatch, 0), Is.True);
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_TenAndSixOverTargets4And6And6WithReserves_IsValid()
+        {
+            ValidationReport report = Validate("cap=4 T4:YYYY|T6:YYYYYY|T6:BBB|R3:BBB");
+
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_ColorFitsOnlyIfAnotherColorGivesWay_FindsTheCover()
+        {
+            // Greedy would give 6 to the 6-tube and leave 10 = 4 + 6 impossible; the cover puts 6 in the second 6-tube.
+            ValidationReport report = Validate("cap=4 T6:BBBBBB|T4:YYYY|T6:YYYYYY|T5:GGGGG");
+
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_BoundColorSpreadOverItsTubeAndAFreeTarget_ReportsColorTotalMismatch()
+        {
+            ValidationReport report = Validate("cap=4 T4@R:RRRR|T4:RRRR");
+
+            Assert.That(Has(report, ValidationIssueKind.ColorTotalMismatch, -1), Is.True);
+        }
+
+        [TestCase(63, false)]
+        [TestCase(64, true)]
+        public void Validate_ColorTotal_IsCappedAt63(int total, bool rejected)
+        {
+            ValidationReport report = Validate("T4:RRRR|G1:queue=" + new string('Y', total));
+
+            Assert.That(Has(report, ValidationIssueKind.ColorTotalTooLarge, -1), Is.EqualTo(rejected));
+        }
+
+        [Test]
+        public void Validate_YellowCanLockTheFourTubeOf4And6And10WithSixBlues_WarnsLockTrapButStaysValid()
+        {
+            ValidationReport report = Validate("cap=4 T4:YYY|T6:BBBBBY|T10:YYYYYYB|R2:");
+
+            Assert.That((report.IsValid, HasWarning(report, ValidationIssueKind.LockTrap, 0)), Is.EqualTo((true, true)));
+        }
+
+        [Test]
+        public void Validate_TenYellowsOver4And6Alone_DoesNotWarn()
+        {
+            ValidationReport report = Validate("cap=4 T4:YYYY|T6:YYYYYY");
+
+            Assert.That(report.Warnings.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Validate_NoSplitColors_DoesNotWarn()
+        {
+            ValidationReport report = Validate("T4:RRBB|T4:BBRR|T4:|T4:GGGG");
+
+            Assert.That(report.Warnings.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Validate_SeveralColorsLeftOver_ReportsEachOnce()
+        {
+            ValidationReport report = Validate("cap=4 T4:RRRR|R3:BBB|R3:GGG");
+
+            Assert.That(Count(report, ValidationIssueKind.ColorTotalMismatch), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Validate_MixedTargetCapacitiesWithMatchingColors_IsValid()
+        {
+            ValidationReport report = Validate("T4:RRRR|T6:BBBBBB|T6:GGGGGG");
+
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_ThreeSixColorsForTargets4And6And6_ReportsColorTotalMismatch()
+        {
+            ValidationReport report = Validate("cap=4 T4:|T6:BBBBBB|T6:GGGGGG|R3:RRR|R3:RRR");
+
+            Assert.That(Has(report, ValidationIssueKind.ColorTotalMismatch, -1), Is.True);
+        }
+
+        [Test]
+        public void Validate_BoundColorMatchesItsOwnTube_IsValid()
+        {
+            ValidationReport report = Validate("T6@R:RRRRRR|T6:BBBBBB");
+
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_BoundColorTotalDiffersFromItsTube_ReportsColorTotalMismatch()
+        {
+            ValidationReport report = Validate("T5@R:RRRR|T4:BBBB|T4:");
+
+            Assert.That(Has(report, ValidationIssueKind.ColorTotalMismatch, -1), Is.True);
+        }
+
+        [Test]
+        public void Validate_MoreTargetsThanColors_IsValid()
+        {
+            ValidationReport report = Validate("T4:RRRR|T6:|T4:");
+
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_TargetCapacity11_IsAccepted()
+        {
+            ValidationReport report = Validate("cap=4 T11:RRRRRRRRRRR");
+
+            Assert.That(report.IsValid, Is.True);
+        }
+
+        [Test]
+        public void Validate_TargetCapacity12_ReportsTargetCapacityOutOfRange()
+        {
+            ValidationReport report = Validate("cap=4 T12:RRRRRRRRRRRR");
+
+            Assert.That(Has(report, ValidationIssueKind.TargetCapacityOutOfRange, 0), Is.True);
+        }
+
+        [TestCase(3, true)]
+        [TestCase(4, false)]
+        [TestCase(11, false)]
+        [TestCase(12, true)]
+        public void Validate_ExtraTubeCapacity_IsRangeChecked(int capacity, bool rejected)
+        {
+            ValidationReport report = Validate($"cap={capacity} T4:RRRR");
+
+            Assert.That(Has(report, ValidationIssueKind.ExtraTubeCapacityOutOfRange, -1), Is.EqualTo(rejected));
         }
 
         [Test]
         public void Validate_TargetCapacityBelowMinimum_ReportsTargetCapacityOutOfRange()
         {
-            ValidationReport report = Validate("T3:RRR");
+            ValidationReport report = Validate("cap=4 T3:RRR");
 
             Assert.That(Has(report, ValidationIssueKind.TargetCapacityOutOfRange, 0), Is.True);
         }
@@ -88,7 +249,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Validate_TargetCapacityAboveMaximum_ReportsTargetCapacityOutOfRange()
         {
-            ValidationReport report = Validate("T11:RRRRRRRRRRR");
+            ValidationReport report = Validate("cap=4 T12:RRRRRRRRRRRR");
 
             Assert.That(Has(report, ValidationIssueKind.TargetCapacityOutOfRange, 0), Is.True);
         }
@@ -104,7 +265,7 @@ namespace GhostPalsSort.Logic.Tests
         [Test]
         public void Validate_GiverSlotsAboveMaximum_ReportsGiverSlotsOutOfRange()
         {
-            ValidationReport report = Validate("T4:RRRR|G5:queue=");
+            ValidationReport report = Validate("T4:RRRR|G7:queue=");
 
             Assert.That(Has(report, ValidationIssueKind.GiverSlotsOutOfRange, 1), Is.True);
         }
@@ -123,6 +284,8 @@ namespace GhostPalsSort.Logic.Tests
         [TestCase(2)]
         [TestCase(3)]
         [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
         public void Validate_GiverSlotsWithinRange_DoesNotReportGiverSlotsOutOfRange(int slots)
         {
             ValidationReport report = Validate("T4:RRRR|G" + slots + ":queue=");
@@ -139,6 +302,16 @@ namespace GhostPalsSort.Logic.Tests
             ValidationReport report = LevelValidator.Validate(level);
 
             Assert.That(Has(report, ValidationIssueKind.GiverCapacityMismatch, 2), Is.True);
+        }
+
+        [Test]
+        public void Validate_SameBoundColorTwiceWithOtherCapacity_ReportsDuplicateAndJudgesTheFirstTube()
+        {
+            ValidationReport report = Validate("cap=4 T4@R:RRRR|T6@R:|T4:BBBB");
+
+            Assert.That(
+                (Has(report, ValidationIssueKind.DuplicateBoundColor, 1), Has(report, ValidationIssueKind.ColorTotalMismatch, -1)),
+                Is.EqualTo((true, false)));
         }
 
         [Test]

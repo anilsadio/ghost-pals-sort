@@ -123,7 +123,7 @@ namespace GhostPalsSort.Editor.LevelEditor
 
             int newIndex = tubes.arraySize;
             tubes.arraySize = newIndex + 1;
-            int capacity = TubeCapacityRules.ForNewTube(kind, m_State.TargetCapacity);
+            int capacity = TubeCapacityRules.ForNewTube(kind, m_State.ExtraTubeCapacity);
             SerializedTube tube = m_State.GetTube(newIndex);
             tube.Kind = kind;
             tube.Capacity = capacity;
@@ -164,7 +164,7 @@ namespace GhostPalsSort.Editor.LevelEditor
                 return;
             }
 
-            int capacity = TubeCapacityRules.ForKindChange(previous, kind, tube.Capacity, m_State.TargetCapacity, tube.GiverQueue.arraySize);
+            int capacity = TubeCapacityRules.ForKindChange(previous, kind, tube.Capacity, m_State.ExtraTubeCapacity, tube.GiverQueue.arraySize);
             MoveEntriesForKindChange(tube, previous, kind, capacity);
             tube.Kind = kind;
             ApplyCapacity(tube, capacity);
@@ -179,21 +179,10 @@ namespace GhostPalsSort.Editor.LevelEditor
             Commit("Set Tube Capacity");
         }
 
-        // Target tubes always use the level's target capacity, so changing it resizes them too.
-        public void SetTargetCapacity(int capacity)
+        public void SetExtraTubeCapacity(int capacity)
         {
-            m_State.LevelSO.FindProperty(LevelSchema.k_TargetCapacity).intValue = capacity;
-            for (int tubeIndex = 0; tubeIndex < m_State.TubeCount; tubeIndex++)
-            {
-                SerializedTube tube = m_State.GetTube(tubeIndex);
-                if (tube.Kind == TubeKind.Target)
-                {
-                    ApplyCapacity(tube, capacity);
-                }
-            }
-
-            m_State.ClampSelection();
-            Commit("Set Target Capacity");
+            m_State.LevelSO.FindProperty(LevelSchema.k_ExtraTubeCapacity).intValue = capacity;
+            Commit("Set Extra Tube Capacity");
         }
 
         public void SetDifficulty(LevelDifficulty difficulty)

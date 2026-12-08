@@ -92,13 +92,13 @@ namespace GhostPalsSort.Config.Tests
         }
 
         [Test]
-        public void Convert_TargetCapacity_IsMapped()
+        public void Convert_ExtraTubeCapacity_IsMapped()
         {
             m_Serialized.FindProperty("m_TargetCapacity").intValue = 6;
 
             LevelData level = Convert();
 
-            Assert.That(level.TargetCapacity, Is.EqualTo(6));
+            Assert.That(level.ExtraTubeCapacity, Is.EqualTo(6));
         }
 
         [Test]

@@ -5,7 +5,7 @@ namespace GhostPalsSort.Editor.LevelEditor
     public static class LevelSchema
     {
         public const string k_Id = "m_Id";
-        public const string k_TargetCapacity = "m_TargetCapacity";
+        public const string k_ExtraTubeCapacity = "m_TargetCapacity";
         public const string k_Difficulty = "m_Difficulty";
         public const string k_Tubes = "m_Tubes";
         public const string k_ExtraSpot = "m_ExtraTubeSpot";

@@ -26,11 +26,5 @@ namespace GhostPalsSort.Editor.LevelEditor
         {
             return m_Counts[(int)color];
         }
-
-        // How many Pals a used color should have: a full tube's worth. An unused color needs none.
-        public int Needed(PalColor color, int targetCapacity)
-        {
-            return CountOf(color) > 0 ? targetCapacity : 0;
-        }
     }
 }

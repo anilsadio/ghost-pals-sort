@@ -109,7 +109,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         // A level without tubes still shows its extra spot and shelves.
         private Rect BoundsWithoutTubes()
         {
-            Rect bounds = StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.TargetCapacity, m_State.LayoutMetrics);
+            Rect bounds = StandardTubeShape.Instance.BoundsRect(m_State.ExtraSpotProperty.vector2Value, m_State.ExtraTubeCapacity, m_State.LayoutMetrics);
             for (int shelfIndex = 0; shelfIndex < m_State.ShelfCount; shelfIndex++)
             {
                 bounds = Union(bounds, m_State.ShelfBounds(m_State.GetShelf(shelfIndex).vector2Value));

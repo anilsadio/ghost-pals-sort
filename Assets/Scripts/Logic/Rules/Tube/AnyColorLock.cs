@@ -20,7 +20,12 @@ namespace GhostPalsSort.Logic.Rules.Tube
         {
             return tube.Count + count == tube.Capacity
                 && tube.HoldsOnly(color)
-                && !board.HasBoundTubeFor(color);
+                && Accepts(tube, color, board.HasBoundTubeFor(color));
+        }
+
+        public bool Accepts(TubeModel tube, PalColor color, bool colorHasBoundTube)
+        {
+            return !colorHasBoundTube;
         }
     }
 }

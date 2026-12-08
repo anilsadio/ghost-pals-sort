@@ -4,7 +4,7 @@ namespace GhostPalsSort.Logic.Model
 {
     public sealed record LevelData(
         string Id,
-        int TargetCapacity,
+        int ExtraTubeCapacity,
         IReadOnlyList<TubeData> Tubes,
         float ExtraTubeSpotX,
         float ExtraTubeSpotY)

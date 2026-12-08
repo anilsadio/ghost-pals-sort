@@ -17,7 +17,7 @@ namespace GhostPalsSort.Logic.Tests
         public static IBoardReader Read(BoardModel board)
         {
             var reader = new BoardReader();
-            reader.Attach(board, new LevelData("test", board.TargetCapacity, Array.Empty<TubeData>(), 0f, 0f));
+            reader.Attach(board, new LevelData("test", board.ExtraTubeCapacity, Array.Empty<TubeData>(), 0f, 0f));
             return reader;
         }
     }

@@ -64,7 +64,7 @@ namespace GhostPalsSort.Editor.LevelEditor
             if (withExtraTube)
             {
                 m_Positions[count - 1] = state.ExtraSpotProperty.vector2Value;
-                m_Capacities[count - 1] = state.TargetCapacity;
+                m_Capacities[count - 1] = state.ExtraTubeCapacity;
                 m_Shapes[count - 1] = StandardTubeShape.Instance;
             }
 

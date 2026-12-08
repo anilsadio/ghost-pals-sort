@@ -61,7 +61,7 @@ namespace GhostPalsSort.Editor.LevelEditor
         public float ShelfWidthRatio => Layout != null ? Layout.ShelfWidthRatio : BoardLayoutConfig.k_DefaultShelfWidthRatio;
 
         public int TubeCount => LevelSO == null ? 0 : LevelSO.FindProperty(LevelSchema.k_Tubes).arraySize;
-        public int TargetCapacity => LevelSO == null ? LevelValidator.k_MinTargetCapacity : LevelSO.FindProperty(LevelSchema.k_TargetCapacity).intValue;
+        public int ExtraTubeCapacity => LevelSO == null ? LevelValidator.k_MinTargetCapacity : LevelSO.FindProperty(LevelSchema.k_ExtraTubeCapacity).intValue;
 
         public int ShelfCount
         {

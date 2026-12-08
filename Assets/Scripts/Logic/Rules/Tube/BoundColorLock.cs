@@ -17,9 +17,14 @@ namespace GhostPalsSort.Logic.Rules.Tube
 
         public bool WouldLockWith(TubeModel tube, PalColor color, int count, BoardModel board)
         {
-            return color == tube.BoundColor
+            return Accepts(tube, color, true)
                 && tube.Count + count == tube.Capacity
                 && tube.HoldsOnly(color);
+        }
+
+        public bool Accepts(TubeModel tube, PalColor color, bool colorHasBoundTube)
+        {
+            return color == tube.BoundColor;
         }
     }
 }
