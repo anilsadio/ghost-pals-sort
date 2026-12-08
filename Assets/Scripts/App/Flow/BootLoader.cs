@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using GhostPalsSort.App.Services;
 using GhostPalsSort.Presentation.Ui;
 using UnityEngine.SceneManagement;
 using VContainer.Unity;
@@ -19,6 +20,7 @@ namespace GhostPalsSort.App.Flow
 
         public async UniTask StartAsync(CancellationToken cancellation)
         {
+            DisplayFrameRate.Apply();
             Scene gameScene = SceneManager.GetSceneByName(k_GameSceneName);
             if (!gameScene.isLoaded)
             {
