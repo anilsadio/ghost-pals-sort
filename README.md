@@ -26,6 +26,7 @@ mirrors the board, animates toward it and forwards taps.
 - [Architecture](#architecture)
 - [SOLID in practice](#solid-in-practice)
 - [Design patterns](#design-patterns)
+- [Shaders](#shaders)
 - [Performance and rendering](#performance-and-rendering)
 - [Testing](#testing)
 - [Tools](#tools)
@@ -148,13 +149,34 @@ The full picture, with the tap sequence, the level state machine and "how to add
 
 ---
 
+## Shaders
+
+The Mystery Pal look is a hand-written URP shader, **`GhostPalsSort/ToonGhost`**, made on the game-developer side
+(not generated). It lives in `Assets/Art/Shaders/ToonGhost/`.
+
+<p align="center"><img src="docs/media/shader-mystery.png" width="560" alt="Mystery Pals drawn with the ToonGhost shader"></p>
+
+- **Toon ramp with derived colors:** one base color; the shadow and light bands are derived from it in HSV (shadow
+  darker, more saturated and pulled toward red or blue; light brighter and pulled toward yellow or cyan), lit by a fixed
+  camera-relative light so every Pal reads the same anywhere on the board.
+- **Question-mark pattern:** a scrolling pattern projected on the camera plane covers the body.
+- **Reveal wipe:** `_QuestionIntensity` 1 → 0 wipes the hidden look away top to bottom along a wavy bright line,
+  uncovering the Pal's real color; the game drives it with a tween on a pooled clone, so the shared material is never
+  touched.
+- **Silhouette outline:** an inverted hull with constant on-screen width; the lit pass writes the stencil so only the
+  outer silhouette is outlined (one extra draw per object).
+- **Lean and batch-friendly:** trimmed to two passes (lit + outline), no shadow or depth passes, all properties in the
+  `UnityPerMaterial` CBUFFER for the SRP Batcher.
+
+---
+
 ## Performance and rendering
 
 - **Zero allocations on hot paths, proven by tests:** `Is.Not.AllocatingGCMemory()` tests cover a tap, a lift + move, the target check, the any-move search and the lock check. Pre-sized buffers, indexed loops, `readonly struct` messages, a `ulong` subset-sum
   for the lock check; no LINQ in gameplay code.
 - **No runtime instantiation:** every visual is pooled and pre-warmed.
 - **SRP Batcher friendly:** one shared material per Pal color (normal + dimmed), no `MaterialPropertyBlock`; the
-  selection outline is a layer swap plus a URP Render Objects pass. UI sprites come from a sprite atlas; canvases are
+  selection outline is a layer swap plus a URP Render Objects pass. Board and UI sprites come from sprite atlases (each color's tube label is its own small sprite in the board atlas, drawn untinted); canvases are
   split (HUD, tutorial, popups).
 - **No per-object `Update`:** motion is DOTween sequences, timing is UniTask; a re-commanded Pal fast-forwards instead
   of waiting.
@@ -178,6 +200,9 @@ The full picture, with the tap sequence, the level state machine and "how to add
 - **Level Editor** (*GhostPalsSort → Level Editor*): drag tubes and shelves on a canvas, paint Pals and obstacles,
   undo per edit, live validation, run the solver (solvable / moves / explored states), pick the difficulty tier and
   **Play Level** straight from the window.
+
+  <p align="center"><img src="docs/media/level-editor.png" width="720" alt="Level Editor with level 50 loaded and solved"></p>
+
 - **Level Report** (*GhostPalsSort → Levels → Write Level Report*): validates and solves every roster level and writes [`docs/LEVELS.md`](docs/LEVELS.md): a difficulty curve (solver explored states and shortest solution per level) and a per-level table.
 - **Inventory Editor** (*GhostPalsSort → Inventory Editor*): view and set booster stock.
 - **SRDebugger tabs** (editor and development builds, bottom-left triple tap): go to any level, complete or fail it,
