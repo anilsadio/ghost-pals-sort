@@ -91,6 +91,8 @@
 >   - `BrushPanel` shows each color's count. `ColorTally.Needed` goes; the validator reports colors that pair with no tube.
 > - **Tests:** validator pairing (4/6/6 targets with 4/6/6 colors pass, 4/6/6 with 6/6/6 fail, a bound color's total vs its own tube, more targets than colors pass, 11 accepted, 12 rejected, extra capacity range); `LevelBuilder` extra reserve capacity; editor capacity rules. Every shipped level still validates and solves.
 >
+> **v1.50 (2026-12-08):** `Art/UI/Tutorial/Checkmark.png` and `Cross.png` replaced in place (same GUIDs) with brighter art from other studio projects (voxel-blast purchase success and fail icons, a matching glossy pair).
+
 > **v1.49 (2026-12-08):** `Dust.mat` `_BaseMap` is `Art/FX/DustPuff.png` (256 px cloud puff, cropped from another project's dust atlas; importer copied from `Dust.png`, which stays for revert).
 
 > **v1.48 (2026-12-08):** Travel tuning: `MotionConfig` TravelSpeed 4.5 (was 6), TravelMin/MaxDuration 0.55 / 1.1 (were 0.4 / 0.85), ArcRimClearance 0.9 (was 0.35), ArcHeightPerUnit 0.2 (was 0.1); the travel tween ease is `InOutCubic` (was `InOutSine`).
