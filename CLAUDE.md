@@ -28,7 +28,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | BoardView + BoardMirror | Mirrors stacks; reacts to messages; drives PalMotionDirector; tube hit target | `ITubeHitTarget`, `IPalMotionListener` | Presentation |
 | BoardSettleTracker | Pure view sequencing: lock after last landing, reveal after departures, cover/win gates | — | Presentation |
 | BoardSpawner / PalLandFeedback | Pools, material sets, reveal pool, tube/Pal/shelf spawn; land SFX/haptic throttle | — | Presentation |
-| ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
+| ShelfView | Decorative shelf sprite (Sliced, left/right 9-slice), pooled; placed and stretched (width factor 1–4) by level data, no gameplay | — | Presentation |
 | PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` (straight, or the arc a moved Pal flies in front of the tubes at `TravelSpeed`, swelling mid-flight) + `MotionSpec`, fast-forward | — | Presentation |
 | PalTrailFx / PalTrailPool | Pooled dust trail (`Prefabs/Board/PalTrail`, `Dust` material) that rides a flying Pal, then lingers and returns; pool owned by `BoardSpawner` | `IPoolable` | Presentation |
 | PalLook | Look State pattern: Hidden / Revealing (top-down wipe on a pooled `Pal_Hidden` clone, eyes kept) / Revealed (normal or dimmed); swaps the face mesh with the look (Hidden → the catalog's neutral face, Revealing/Revealed → the color's face from `PalMaterialSets`, `Clear` → neutral; assigned only on change) | `IPalLookState` | Presentation |
