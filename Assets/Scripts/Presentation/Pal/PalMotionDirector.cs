@@ -4,6 +4,7 @@ using DG.Tweening;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Presentation.Fx;
+using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Tube;
 using UnityEngine;
 
@@ -20,11 +21,13 @@ namespace GhostPalsSort.Presentation.Pal
         private readonly MotionConfig m_Motion;
         private readonly IPalMotionListener m_Listener;
         private readonly RevealMaterialPool m_RevealPool;
+        private readonly IFlightCeiling m_Ceiling;
         private readonly List<PalMotion> m_Active;
 
         public PalMotionDirector(MotionConfig motion, IPalMotionListener listener, RevealMaterialPool revealPool,
-            PalTrailPool trails, int capacity)
+            PalTrailPool trails, IFlightCeiling ceiling, int capacity)
         {
+            m_Ceiling = ceiling ?? throw new ArgumentNullException(nameof(ceiling));
             m_Motion = motion ?? throw new ArgumentNullException(nameof(motion));
             m_Listener = listener ?? throw new ArgumentNullException(nameof(listener));
             m_RevealPool = revealPool ?? throw new ArgumentNullException(nameof(revealPool));
@@ -127,6 +130,10 @@ namespace GhostPalsSort.Presentation.Pal
             float mouth = m_Motion.ArcMouthClearance;
             float apex = Mathf.Max(exitRim, enterRim) + Mathf.Max(m_Motion.ArcRimClearance, mouth)
                 + m_Motion.ArcHeightPerUnit * Mathf.Abs(end.x - start.x);
+            // Keep the flight inside the play area, under the top HUD.
+            float ceiling = target.PalAnchor.InverseTransformPoint(new Vector3(0f, m_Ceiling.WorldTopY, 0f)).y
+                - m_Motion.ArcCeilingMargin;
+            apex = TravelRoute.ClampApex(apex, Mathf.Max(exitRim, enterRim) + mouth, ceiling);
             float delay = orderIndex * m_Motion.StaggerDelay;
             TravelRoute route = TravelRoute.Arc(start, end, apex, exitRim, enterRim, motion.ArcLengths, mouth);
 

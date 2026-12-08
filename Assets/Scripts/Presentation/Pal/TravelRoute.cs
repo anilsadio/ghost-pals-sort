@@ -69,6 +69,12 @@ namespace GhostPalsSort.Presentation.Pal
         // airborne only above the rims (climb and first half of the curve: the exit rim; second half and drop: the
         // enter rim). Depth is left to the airborne flag.
         // lengths: a reusable buffer of k_ArcSamples + 1 floats (allocated when null or too short).
+        // The arc's peak, lowered to the ceiling when it would rise above it, but never below the floor (clear of the rims).
+        public static float ClampApex(float apex, float floor, float ceiling)
+        {
+            return Mathf.Max(floor, Mathf.Min(apex, ceiling));
+        }
+
         public static TravelRoute Arc(Vector3 start, Vector3 end, float apex, float exitRim, float enterRim,
             float[] lengths = null, float mouthClearance = 0f)
         {

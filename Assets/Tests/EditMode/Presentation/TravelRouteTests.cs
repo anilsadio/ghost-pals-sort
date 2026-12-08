@@ -246,5 +246,13 @@ namespace GhostPalsSort.Presentation.Tests
 
             Assert.That(buffer[TravelRoute.k_ArcSamples], Is.GreaterThan(2f));
         }
+
+        [TestCase(3f, 1f, 5f, 3f)]
+        [TestCase(6f, 1f, 5f, 5f)]
+        [TestCase(6f, 4f, 2f, 4f)]
+        public void ClampApex_StaysUnderTheCeilingButAboveTheFloor(float apex, float floor, float ceiling, float expected)
+        {
+            Assert.That(TravelRoute.ClampApex(apex, floor, ceiling), Is.EqualTo(expected));
+        }
     }
 }

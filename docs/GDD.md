@@ -46,6 +46,10 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
+> **v1.43 (2026-12-08):** The game runs at the display's refresh rate (120 Hz on ProMotion iPhones).
+
+> **v1.42 (2026-12-08):** A moving Pal never flies up into the top HUD (level badge, buttons): its arc peaks inside the play area, flattening near the top row when needed, but still clears the tube rims.
+
 > **v1.41 (2026-12-08):** A moving Pal leaves at full pace and only slows a little as it drops into the target (no slow start).
 
 > **v1.40 (2026-12-08):** Pal animations blend into each other over a short moment instead of snapping.

@@ -84,7 +84,8 @@ namespace GhostPalsSort.Presentation.Board
             ISubscriber<CoverOpenedMessage> coverOpened,
             ISubscriber<GiverRefilledMessage> giverRefilled,
             ISubscriber<GiverClosedMessage> giverClosed,
-            IPublisher<WinPresentationDoneMessage> winDonePublisher)
+            IPublisher<WinPresentationDoneMessage> winDonePublisher,
+            IFlightCeiling flightCeiling)
         {
             m_Reader = reader;
             m_Motion = motion;
@@ -95,7 +96,7 @@ namespace GhostPalsSort.Presentation.Board
                     m_CoverPartPrefab, m_GiverPartPrefab, m_ColorLabelPartPrefab, m_CapPartPrefab,
                     m_PalTrailPrefab, m_TrailPoolRoot),
                 reader, layout, motion, catalog);
-            m_Director = new PalMotionDirector(motion, this, m_Spawner.RevealPool, m_Spawner.Trails, BoardSpawner.k_PalPoolSize);
+            m_Director = new PalMotionDirector(motion, this, m_Spawner.RevealPool, m_Spawner.Trails, flightCeiling, BoardSpawner.k_PalPoolSize);
             m_RevealNow = m_Director.Reveal;
 
             var bag = DisposableBag.CreateBuilder();

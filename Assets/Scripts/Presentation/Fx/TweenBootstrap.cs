@@ -7,8 +7,8 @@ namespace GhostPalsSort.Presentation.Fx
     /// <summary>Initializes DOTween with the pool sizes the board needs and kills every tween on shutdown.</summary>
     public sealed class TweenBootstrap : IInitializable, IDisposable
     {
-        private const int k_TweenersCapacity = 400;
-        private const int k_SequencesCapacity = 100;
+        private const int k_TweenersCapacity = 500;
+        private const int k_SequencesCapacity = 125;
 
         public void Initialize()
         {
