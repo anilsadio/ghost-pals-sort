@@ -46,6 +46,8 @@
 >
 > **v1.21 (2026-12-08):** Per-tube capacity (5.2, 5.3, 5.6.2, 8). Each target tube has its own capacity, 4–11. A color needs exactly as many Pals as the capacity of the target it will fill: the colors' totals are paired one to one with target capacities, and a Color tube's color must fill its own tube. The level's "target capacity" becomes the **Extra tube capacity** (4–11), the size of the booster's reserve tube; a new target tube in the editor starts at that size. Existing levels play the same.
 >
+> **v1.27 (2026-12-08):** The Pal Giver arch is larger (about 22% wider and taller), so the Pal inside has room.
+
 > **v1.26 (2026-12-08):** The Pal Giver's remaining count sits inside the arch's top plate, sized to fit it, in Fredoka.
 
 > **v1.25 (2026-12-08):** Selection feedback. Every lifted Pal of the group gets its own sparkles (was one burst at the group's middle). The stray yellow arc across a selected Pal's chest is gone. A selected Pal gets a dark outer outline like the Mystery Pal's (was a thin yellow one).
