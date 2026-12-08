@@ -35,7 +35,7 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
 | HUD / Popups | Level label, Restart/Undo/Extra; Level Complete; No Moves Left | — | Presentation |
-| LevelEditorWindow | Drag-position level authoring, validation, solver, play level | — | Editor |
+| LevelEditorWindow | Drag-position level authoring, validation, solver, play level; split into `LevelEditCommands` (named Undo groups), `LevelCanvasDrawer` + `BoardPainter`/`BoardHitTester`/`DragStateMachine`/`CanvasTransform`, and `*Inspector` panels | `IRosterQuery` | Editor |
 
 ## Folder Structure
 
@@ -50,8 +50,8 @@ Assets/
     Config/       Config/Levels/
     App/          Scopes/ Flow/ Services/ Messages/
     Presentation/ Board/ Pal/ Tube/ Input/ Ui/ Fx/ Layout/ Pooling/
-    Editor/       LevelEditor/ Tools/
-  Tests/EditMode/{Logic,Config,Presentation}/   Tests/PlayMode/
+    Editor/       LevelEditor/{Canvas,Edits,Panels}/ Tools/
+  Tests/EditMode/{Logic,Config,Presentation,App,Editor}/   Tests/PlayMode/   Tests/Support/   Tests/Tooling/Editor/
 ```
 
 ## Assembly Definitions
@@ -61,7 +61,7 @@ Assets/
 - `GhostPalsSort.Presentation` → Logic, Config, VContainer, MessagePipe, UniTask, DOTween (+ DOTween.Modules), InputSystem, TextMeshPro, UnityEngine.UI (`TweenBootstrap` initializes DOTween)
 - `GhostPalsSort.App` → Logic, Config, Presentation, VContainer, MessagePipe(.VContainer), UniTask (no DOTween)
 - `GhostPalsSort.Editor` (Editor only) → Logic, Config, Presentation (shared `BoardLayout` fit), App
-- Tests: `GhostPalsSort.Logic.Tests`, `.Config.Tests`, `.Presentation.Tests`, `.App.Tests`, `.Editor.Tests` (EditMode), `.PlayMode.Tests`; `GhostPalsSort.Tests.Support` (shared fakes and `LevelDataFactory`); `GhostPalsSort.Tests.Tooling` (PlayMode run menu)
+- Tests (EditMode): `GhostPalsSort.Logic.Tests` → Logic, Tests.Support; `.Config.Tests` → Logic, Config; `.Presentation.Tests` → Logic, Config, Presentation, Tests.Support; `.App.Tests` → Logic, Config, App, Tests.Support, MessagePipe, VContainer; `.Editor.Tests` → Editor, Logic, Config, Presentation, App (sees Editor internals). PlayMode: `.PlayMode.Tests` → Logic, Config, Presentation, App; `GhostPalsSort.Tests.Support` (shared fakes and `LevelDataFactory`); `GhostPalsSort.Tests.Tooling` (PlayMode run menu)
 - Presentation never references App. Interfaces views call (`IGameSession`, `ILevelFlow`, `IInputGate`) live in Logic.
 
 ## Key Decisions
