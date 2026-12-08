@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Session;
+using GhostPalsSort.Presentation.Fx;
 using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Pal;
 using GhostPalsSort.Presentation.Pooling;
@@ -12,7 +13,7 @@ using UnityEngine;
 namespace GhostPalsSort.Presentation.Board
 {
     // Builds the board from pools: tubes, their Pals and shelves, read from the board reader. Owns the pools, the
-    // shared Pal material sets and the reveal clones, and the per-level view settings.
+    // shared Pal material sets, the reveal clones and the dust trails, and the per-level view settings.
     public sealed class BoardSpawner : IDisposable
     {
         public const int k_PalPoolSize = 110;
@@ -49,11 +50,14 @@ namespace GhostPalsSort.Presentation.Board
             m_PartPools = new TubePartPools(setup.CoverPrefab, setup.GiverPrefab, setup.ColorLabelPrefab, setup.CapPrefab,
                 setup.ReserveBadgePrefab, setup.TubePoolRoot);
             m_MaterialSets = new PalMaterialSets(catalog);
+            Trails = new PalTrailPool(setup.TrailPrefab, setup.TrailPoolRoot != null ? setup.TrailPoolRoot : setup.PalPoolRoot,
+                motion.TrailLinger);
         }
 
         public IReadOnlyList<TubeView> Tubes => m_Tubes;
         public BoardMirror Mirror { get; } = new(BoardLayout.k_MaxTubes, k_PalsPerTube);
         public RevealMaterialPool RevealPool { get; } = new();
+        public PalTrailPool Trails { get; }
 
         // Releases the previous level and spawns the shelves; tubes follow through SpawnTube.
         public void BeginLevel()
@@ -99,6 +103,7 @@ namespace GhostPalsSort.Presentation.Board
         public void Dispose()
         {
             RevealPool.Dispose();
+            Trails.Dispose();
             m_PalPool.Dispose();
             m_TubePool.Dispose();
             m_PartPools.Dispose();
@@ -153,6 +158,7 @@ namespace GhostPalsSort.Presentation.Board
 
         private void ReleaseAll()
         {
+            Trails.ReleaseAll();
             for (int tubeId = 0; tubeId < Mirror.TubeSlots; tubeId++)
             {
                 List<PalView> pals = Mirror.GetPals(tubeId);

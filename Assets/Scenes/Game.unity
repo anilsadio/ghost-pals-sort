@@ -2084,7 +2084,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5faab1251b80946e8967bb1b3a6ee2a4, type: 2}
+  - {fileID: 2100000, guid: 4d125f4a8b313457aa955efc4ec7e47d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6947,6 +6947,7 @@ Transform:
   - {fileID: 1063808059}
   - {fileID: 1143207040}
   - {fileID: 706641184}
+  - {fileID: 1939896632}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1781217129
@@ -6988,6 +6989,8 @@ MonoBehaviour:
   m_ColorLabelPartPrefab: {fileID: 7968857599562137758, guid: 101eb610758304d4a88876cf39368695, type: 3}
   m_CapPartPrefab: {fileID: 462502252359177069, guid: 35fa5046a80f844c988fc8639f4bc972, type: 3}
   m_ReserveBadgePartPrefab: {fileID: 4343486748204155935, guid: d82911c18faa941119f97bf29854a232, type: 3}
+  m_PalTrailPrefab: {fileID: 8435187513519919579, guid: aa08ec2e65fba45acb7a8925f16bb7a6, type: 3}
+  m_TrailPoolRoot: {fileID: 1939896632}
 --- !u!1 &1804130462
 GameObject:
   m_ObjectHideFlags: 0
@@ -7358,6 +7361,37 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &1939896631
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1939896632}
+  m_Layer: 0
+  m_Name: TrailPool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1939896632
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1939896631}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1781217128}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2079113150
 GameObject:
   m_ObjectHideFlags: 0

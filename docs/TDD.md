@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.16
+**Version:** 1.17
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -40,6 +40,7 @@
 > **v1.14 (2026-12-08):** `TubeView.prefab` keeps only the glass body and `PalAnchor`. Cover, giver arch, color label, cap and reserve badge are separate prefabs, taken from `TubePartPools` only for the tubes that need them and returned on despawn (§8.21).
 > **v1.15 (2026-12-08):** Editor: a "Scenes" dropdown on the main toolbar next to Play opens any scene enabled in Build Settings (`Editor/Tools/SceneSwitcherToolbar`).
 > **v1.16 (2026-12-08):** HUD sits closer to the screen edges (badge centre 140 below the safe top, `BoosterRow` 175 above the safe bottom) and the board-fit bands shrink to `HudTopBandToWidth` 0.22 / `HudBottomBandToWidth` 0.275 (visible HUD art + ~25 canvas units). Height-bound boards grow about 22% (Level 2 on 9:19.5: scale 0.97 → 1.18); width-bound boards are unchanged.
+> **v1.17 (2026-12-08):** Pal travel is a slower, smooth arc that passes in front of other tubes, with a grow-then-shrink scale, and a pooled soft dust trail follows each travelling Pal; the selection sparkle uses the same soft dust texture instead of untextured squares (§8.22).
 
 ---
 
@@ -235,7 +236,7 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 ### 7.3 Configuration System (ScriptableObjects)
 | SO | Holds |
 |---|---|
-| `MotionConfig` | Lift (`SelectLift`, `TravelClearance`), durations (lift, travel, return, land squash, sink, sleep lead-in, reveal, reveal wipe, cover lift, cap drop, label glow), stagger and completion stagger, `FastForwardMultiplier`, `LockedSinkDepth`, `StepOutStartScale`, `FloatRange` `IdleSpeed` and `IdleRest`, `IdleCycleSeconds`, label glow scale. Selection switch is always simultaneous (no setting) |
+| `MotionConfig` | Lift (`SelectLift`), travel arc (v1.17: `ArcRimClearance`, `ArcHeightPerUnit`, `ArcFrontZ`, `TravelPeakScale`, `TrailLinger`; `TravelClearance` removed), durations (lift, travel, return, land squash, sink, sleep lead-in, reveal, reveal wipe, cover lift, cap drop, label glow), stagger and completion stagger, `FastForwardMultiplier`, `LockedSinkDepth`, `StepOutStartScale`, `FloatRange` `IdleSpeed` and `IdleRest`, `IdleCycleSeconds`, label glow scale. Selection switch is always simultaneous (no setting) |
 | `FlowConfig` | `FailGraceSeconds` (2.0), `PopupDelay`, `RefitDuration` (≤0.4) |
 | `InputConfig` | `TouchMargin` |
 | `BoardLayoutConfig` | SlotHeight, TubeWidth, TubeBaseHeight, TubeRimHeight, PalScale, HUD margin fractions (of safe-area height), MinBoardScale, SidePadding, depth (ShelfZ, TubeFrontZ, AirborneZ), giver/cap/cover art, Pal layers, `RevealPoolSize` (pooling) |
@@ -664,6 +665,35 @@ Before v1.14 every `TubeView` instance carried all optional parts as children (C
 - `BoardView` serialized fields: `m_CoverPartPrefab`, `m_GiverPartPrefab`, `m_ColorLabelPartPrefab`, `m_CapPartPrefab`, `m_ReserveBadgePartPrefab` (wired in `Game.unity`). `TubePartPools` exposes `Active*` counts per part (tests).
 - Tests: `TubePartPoolsTests` (6) and PlayMode `TubePartsTests.Parts_FollowTubeNeeds_AndReturnToPoolOnRestart` (an in-code level with plain, covered, giver and bound tubes, then the extra tube, a lock and a restart). EditMode 1127, PlayMode 15.
 
+### 8.22 Arc Travel + Dust Trail (v1.17)
+
+**Arc route.** `TravelRoute.Arc(start, end, apex, exitRim, enterRim)` replaces `OverRims` for `PalMotionDirector.Travel` (`OverRims` and `TravelClearance` stay only if something else still uses them; otherwise remove them).
+- Path: cubic Bezier P0 = start, P1 = (start.x, apex), P2 = (end.x, apex), P3 = end, so the Pal leaves its tube straight up and drops straight into the target. It is evaluated by arc length (a small precomputed length table inside the route, no allocation per frame) so speed along the curve follows the ease, not the parametrisation.
+- `apex = max(exitRim, enterRim) + ArcRimClearance + ArcHeightPerUnit * |end.x - start.x|` (in target-anchor space), so far moves arc higher. It no longer has to clear the other tubes: the Pal is airborne (front depth) from the moment it rises above its source rim until it drops below the target rim, so it simply passes in front of the tubes between. `inAir` = first half: y > exitRim; second half: y > enterRim.
+- Airborne depth also pulls slightly toward the camera (`ArcFrontZ`, board-local, added to the airborne z) so the travelling Pal sorts in front of resting Pals, glass and parts of every tube.
+- Ease `TravelEase` (default `InOutSine`) on progress; `TravelDuration` 0.42 → 0.62 s; stagger unchanged. Fast-forward still multiplies `timeScale` on new commands.
+
+**Scale.** Joined to the travel tween: base scale → `TravelPeakScale` (1.18×) by the middle of the flight (ease OutSine), then back to base scale as it drops into the target (ease InSine), finishing at the landing. Interrupts restore base scale as today (`View.ResetScale`).
+
+**Dust trail** (planned values; the As-built list below supersedes them). `PalTrailFx` (Presentation/Fx, MonoBehaviour on a pooled prefab `Prefabs/Board/PalTrail.prefab`, `IPoolable`): a `ParticleSystem` in world simulation space, emission by distance (`rateOverDistance`), shape a small circle, start size random 0.12–0.24, lifetime 0.35–0.5 s, size over lifetime grows ~1.6×, colour over lifetime cream-white alpha 0.55 → 0, slight upward drift and random rotation; material URP Particles/Unlit, alpha blended, texture `Art/FX/Dust.png` (a soft, slightly irregular puff, mip-mapped, bilinear). Rendered behind the travelling Pal (sorting order one below airborne Pals) but in front of tubes.
+- `PalTrailPool` (plain C#, owns a `ComponentPool<PalTrailFx>`, prewarm 12, max 24) is created by `BoardSpawner`/`BoardView` like the other pools. `PalMotionDirector.Travel` attaches a trail to the Pal when its flight starts (follows the Pal transform: parented under it at local zero, or positioned each tween update — parented is fine since simulation is world space) and detaches it at landing: stop emitting, unparent to the pool root, and release back to the pool after the longest particle lifetime (DOTween delayed call or a cached callback; no coroutines, no per-object Update). Interrupts (cancel / re-command mid-flight) keep or re-use the attached trail; level teardown releases all trails.
+- The selection sparkle (`SelectionFxView`) gets the same `Dust` texture material so it no longer renders squares.
+- New config (`MotionConfig`): `TravelPeakScale`, `ArcRimClearance`, `ArcHeightPerUnit`, `ArcFrontZ` (or in `BoardLayoutConfig` if it is depth), `TrailLinger` (release delay). No renamed fields.
+
+**Tests:** EditMode `TravelRouteTests` for `Arc`: starts/ends at the endpoints, x stays at start.x near progress 0 and at end.x near 1 (vertical exit/entry), peak height >= rims + clearance, inAir false at the slot ends and true mid-flight, monotonic arc-length progress. `PalTrailPool` get/release. Existing PlayMode tests keep passing (travel timing changes: check helpers that wait on durations).
+
+**As built (v1.17):**
+- `TravelRoute.Arc(start, end, apex, exitRim, enterRim, lengths)`: `apex` is the curve's **highest point**, not the control height. Both inner control points share one height `c`, so y(t) = y0·u³ + 3c·u·t + y3·t³ is a weighted mean of y0, c and y3; `c` is bisected (14 steps, sampled maximum) until the curve's maximum equals the apex. A control height taken from the midpoint alone overshoots on downward moves (top row → bottom row) and flew the Pal under the HUD badge. The arc-length table is 17 floats (`k_ArcSamples` 16) in a buffer each `PalMotion` owns (`ArcLengths`), so a travel allocates nothing; `Arc` allocates its own buffer only when none is passed (tests). `OverRims` and `MotionConfig.TravelClearance` are removed (no other user).
+- The ease stays `Ease.InOutSine` in `PalMotionDirector.Travel`: `GhostPalsSort.Config` does not reference DOTween, so there is no `TravelEase` field.
+- Depth: `PalView.SetAirborne(airborne, frontZ)`; an arc in the air sits at z = −(`AirborneZ` + `ArcFrontZ`), in front of hovering Pals too. `ArcFrontZ` lives in `MotionConfig`.
+- Swell: two `DOScale` tweens inserted into the travel sequence at the travel start (`OutSine` to `TravelPeakScale`) and at its half (`InSine` back to base), so they end with the progress tween, before the landing squash.
+- Trail lifecycle lives in `PalMotion`: a trail is attached when an arc becomes airborne (above the source rim), detached (stop emitting, reparent to the pool root, release after `TrailLinger` with a cached `DOVirtual.DelayedCall` callback) when it drops below the target rim or lands; a re-command whose new route is an arc that starts airborne keeps the trail; any other route detaches it; `KillSilently` (teardown, despawn) releases it at once. `BoardSpawner` owns the `PalTrailPool` (`Trails`, released in `BeginLevel`, disposed with the spawner); it is built from `BoardView.m_PalTrailPrefab` + `m_TrailPoolRoot` (`Board/TrailPool`); without a prefab the pool is a no-op.
+- Sorting: board sprites are all sorting order 0 and the Pals are opaque; the trail renderer uses order **1** (drawn after every tube sprite, so it shows in front of the glass and rims) and is depth-tested against the flying Pal, so the Pal's body hides the puffs at its own position. Trail z = the Pal's pivot.
+- Prefab `PalTrail`: Circle radius 0.08, world space, scaling Local, emission 0/s and **20 per unit of distance**, max 48, start size **0.16–0.30**, lifetime **0.40–0.55 s**, speed 0–0.06, start rotation 0–360°, velocity over lifetime world y 0.12–0.25, size over lifetime 1 → 1.6 (ease in-out), colour over lifetime cream (1, 0.97, 0.9) alpha 0.6 → 0.42 (40%) → 0, rotation over lifetime ±0.8 rad/s, sort mode Youngest In Front, no shadows.
+- Art: `Art/FX/Dust.png` 128×128, white RGB, a soft puff of overlapping gaussian lobes with low-frequency mottling (alpha only), Default texture type, alpha is transparency, mipmaps, bilinear, clamp, max 128 (iOS ASTC 6x6). `Art/Materials/Dust.mat`: URP Particles/Unlit, transparent, alpha blend, base map `Dust`, white. The selection `Sparkle` renderer uses `Dust.mat` too (it was the untextured additive `Sparkle.mat`, which stays in the project unused).
+- Final `MotionConfig` values: `TravelDuration` 0.62, `ArcRimClearance` 0.35, `ArcHeightPerUnit` 0.1, `ArcFrontZ` 0.3, `TravelPeakScale` 1.18, `TrailLinger` 0.55. The giver step-out also uses `TravelDuration`, so it is slower too (0.42 → 0.62 s).
+- Tests: `TravelRouteTests` (Arc: endpoints, vertical exit/entry, apex in the middle, uneven ends peak at the apex, higher end when the apex is below it, inAir per rim, equal arc-length steps, clamping, zero length, buffer reuse), `PalTrailPoolTests` (prewarm, attach, detach without linger, release all, double release, no prefab). EditMode 1138, PlayMode 15.
+
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
 - **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (*v1.12:* `PopupRoot`; popups are created here on first show and drawn in stack order; a closed popup is inactive and the `Canvas` is disabled while nothing is on screen), `Canvas_Debug` (dev builds only, sort 20). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
@@ -689,14 +719,14 @@ Before v1.14 every `TubeView` instance carried all optional parts as children (C
 GameLifetimeScope
 Main Camera (orthographic, URP, no post) · Directional Light
 Board (BoardView, BoardFitter)
-  ├─ ShelvesRoot (v1.4) · TubesRoot · PalsRoot(pool parent) · FxRoot
+  ├─ ShelvesRoot (v1.4) · TubesRoot · PalsRoot(pool parent) · FxRoot · TrailPool (v1.17, dust trail pool parent)
 InputView
 Canvas_Hud (HudView, ScreenWatcher)
   └─ SafeArea (SafeAreaFitter): LevelBadge (LevelBadgeView), SettingsButton, BoosterRow (HorizontalLayoutGroup: ExtraButton, UndoButton, RestartButton)
 Canvas_Popups (PopupRoot; v1.12: popups are created here on first show, see §8.20)
 Canvas_Debug (DebugLevelNav) [dev]
 ```
-**Prefabs:** PalView, TubeView, TubeParts/ (CoverPart, GiverPart, ColorLabelPart, CapPart, ReserveBadgePart; v1.14), ShelfView (v1.4), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, SettingsPopup (v1.10).
+**Prefabs:** PalView, TubeView, TubeParts/ (CoverPart, GiverPart, ColorLabelPart, CapPart, ReserveBadgePart; v1.14), ShelfView (v1.4), PalTrail (v1.17), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, SettingsPopup (v1.10).
 **Setup checklist:** both scenes in Build Settings (Boot = 0); Layers `Pal`, `SelectedPal`; the URP renderer has a Render Objects (outline) feature on `SelectedPal`; camera culling includes both.
 
 ## 12. Performance Budget
@@ -738,7 +768,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 9. ✅ **UIAtlas** (2026-12-08): `Assets/Art/Atlases/UIAtlas.spriteatlasv2` packs `Art/UI/{Hud,Boosters,Settings,Popups}`, Max 2048, Tight Packing off (9-slice safe), Allow Rotation off (§8.19.3a).
 
 ## 14. Testing Strategy
-- **Suites (EditMode 1081 tests at v1.9):** Logic.Tests 721, Presentation.Tests 133, Config.Tests 73, App.Tests 77, Editor.Tests 77; PlayMode.Tests 12. *(v1.10: EditMode 1103, PlayMode 14. v1.12: EditMode 1118, PlayMode 14.)* Shared fakes and `LevelDataFactory` live in `GhostPalsSort.Tests.Support`.
+- **Suites (EditMode 1081 tests at v1.9):** Logic.Tests 721, Presentation.Tests 133, Config.Tests 73, App.Tests 77, Editor.Tests 77; PlayMode.Tests 12. *(v1.10: EditMode 1103, PlayMode 14. v1.12: EditMode 1118, PlayMode 14. v1.17: EditMode 1138, PlayMode 15.)* Shared fakes and `LevelDataFactory` live in `GhostPalsSort.Tests.Support`.
 - **EditMode Logic (bulk):** `LevelDataFactory` builds levels from compact strings (e.g. `"T4:RRGB|T4:GGBR|T4:|R2:"`, `?` prefix = mystery, `G<slots>:queue=<pals>` giver, `C(r)` covered, `@r` bound color). One behavior per test, Arrange-Act-Assert.
   - Tube rules: each Access/Lock/Supply implementation in isolation; one composer test per table row in §8.2.
   - Rules: top group, valid target matrix, partial placement counts, the top Pals move.

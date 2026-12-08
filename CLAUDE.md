@@ -29,7 +29,8 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | BoardSettleTracker | Pure view sequencing: lock after last landing, reveal after departures, cover/win gates | — | Presentation |
 | BoardSpawner / PalLandFeedback | Pools, material sets, reveal pool, tube/Pal/shelf spawn; land SFX/haptic throttle | — | Presentation |
 | ShelfView | Decorative shelf sprite, pooled; placed by level data, no gameplay | — | Presentation |
-| PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` + `MotionSpec`, fast-forward | — | Presentation |
+| PalView / PalMotionDirector | Pal facade (animator, selection, airborne); DOTween sequences via `TravelRoute` (straight, or the arc a moved Pal flies in front of the tubes, swelling mid-flight) + `MotionSpec`, fast-forward | — | Presentation |
+| PalTrailFx / PalTrailPool | Pooled dust trail (`Prefabs/Board/PalTrail`, `Dust` material) that rides a flying Pal, then lingers and returns; pool owned by `BoardSpawner` | `IPoolable` | Presentation |
 | PalLook | Reveal State pattern: Hidden / Revealing (wipe clone) / Revealed (normal or dimmed) | `IPalLookState` | Presentation |
 | TubeView / TubeHitTester / BoardFitter | Tube visuals (glass body; cover, giver arch, color label, cap and reserve badge are pooled part prefabs from `TubePartPools`, attached on demand) + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
 | ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |

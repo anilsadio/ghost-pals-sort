@@ -6,21 +6,31 @@ namespace GhostPalsSort.Presentation.Pal
     // negative z = airborne (drawn in front of every tube), positive z = behind (a giver Pal inside the arch).
     public readonly struct TravelRoute
     {
+        // Samples of the arc-length table (the curve is split into this many equal parameter steps).
+        public const int k_ArcSamples = 16;
+
+        // Bisection steps that fit the control height so the curve's highest point is the apex.
+        private const int k_PeakFitSteps = 14;
+
+        // At height h the inner control points lift the middle of the curve to 0.75 h + 0.125 (y0 + y3).
+        private const float k_MiddleControlShare = 0.75f;
+        private const float k_MiddleEndShare = 0.125f;
+
         private readonly Vector3 m_Start;
         private readonly Vector3 m_End;
-        private readonly float m_Cruise;
+        private readonly float m_ControlY;
         private readonly float m_ExitRim;
         private readonly float m_EnterRim;
-        private readonly bool m_OverRims;
+        private readonly float[] m_Lengths;
 
-        private TravelRoute(Vector3 start, Vector3 end, bool overRims, float cruise, float exitRim, float enterRim)
+        private TravelRoute(Vector3 start, Vector3 end, float controlY, float exitRim, float enterRim, float[] lengths)
         {
             m_Start = start;
             m_End = end;
-            m_OverRims = overRims;
-            m_Cruise = cruise;
+            m_ControlY = controlY;
             m_ExitRim = exitRim;
             m_EnterRim = enterRim;
+            m_Lengths = lengths;
         }
 
         // A Pal re-commanded mid-flight starts in front of the tubes.
@@ -29,27 +39,75 @@ namespace GhostPalsSort.Presentation.Pal
         // A giver Pal steps forward out of the arch: its depth eases to the end depth with the move.
         public bool StartsBehind => m_Start.z > 0f;
 
+        // The arc flies between tubes; the straight motions stay at one tube.
+        public bool IsArc => m_Lengths != null;
+
         // The motion owns the whole position, depth included (lift, return, step-out, sink).
-        public bool ControlsDepth => !m_OverRims;
+        public bool ControlsDepth => !IsArc;
 
         // A straight line from start to end.
         public static TravelRoute Straight(Vector3 start, Vector3 end)
         {
-            return new TravelRoute(start, end, false, 0f, 0f, 0f);
+            return new TravelRoute(start, end, 0f, 0f, 0f, null);
         }
 
-        // Rise to the cruise height, cross, then drop into the target. The Pal is airborne only above the rims, so it
-        // stays inside both tubes while rising and dropping. Depth is left to the airborne flag.
-        public static TravelRoute OverRims(Vector3 start, Vector3 end, float cruise, float exitRim, float enterRim)
+        // Straight up out of the source, a round arc whose highest point is apex, then straight down into the target. Evaluated by
+        // arc length, so the speed along the curve follows the tween's ease. The Pal is airborne only above the rims
+        // (first half: the exit rim, second half: the enter rim). Depth is left to the airborne flag.
+        // lengths: a reusable buffer of k_ArcSamples + 1 floats (allocated when null or too short).
+        public static TravelRoute Arc(Vector3 start, Vector3 end, float apex, float exitRim, float enterRim, float[] lengths = null)
         {
-            return new TravelRoute(start, end, true, cruise, exitRim, enterRim);
+            if (lengths == null || lengths.Length < k_ArcSamples + 1)
+            {
+                lengths = new float[k_ArcSamples + 1];
+            }
+
+            float controlY = FitControlHeight(start.y, end.y, Mathf.Max(apex, Mathf.Max(start.y, end.y)));
+            var route = new TravelRoute(start, end, controlY, exitRim, enterRim, lengths);
+            route.FillLengths();
+            return route;
+        }
+
+        // y(t) = y0 u^3 + 3 c u t + y3 t^3 (u = 1 - t) is a weighted mean of y0, c and y3, so at c = peak the curve stays
+        // at or below the peak, and at the control height that lifts the middle to the peak it reaches it.
+        private static float FitControlHeight(float startY, float endY, float peak)
+        {
+            float low = peak;
+            float high = Mathf.Max(peak, (peak - k_MiddleEndShare * (startY + endY)) / k_MiddleControlShare);
+            for (int step = 0; step < k_PeakFitSteps; step++)
+            {
+                float middle = 0.5f * (low + high);
+                if (HighestY(startY, endY, middle) < peak)
+                {
+                    low = middle;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            return high;
+        }
+
+        private static float HighestY(float startY, float endY, float controlY)
+        {
+            float highest = Mathf.Max(startY, endY);
+            for (int sampleIndex = 1; sampleIndex < k_ArcSamples * 2; sampleIndex++)
+            {
+                float t = (float)sampleIndex / (k_ArcSamples * 2);
+                float u = 1f - t;
+                highest = Mathf.Max(highest, startY * u * u * u + 3f * controlY * u * t + endY * t * t * t);
+            }
+
+            return highest;
         }
 
         public Vector3 Evaluate(float progress, out bool inAir)
         {
-            if (m_OverRims)
+            if (IsArc)
             {
-                return EvaluateOverRims(progress, out inAir);
+                return EvaluateArc(progress, out inAir);
             }
 
             inAir = StartsAirborne;
@@ -62,30 +120,59 @@ namespace GhostPalsSort.Presentation.Pal
             return position;
         }
 
-        private Vector3 EvaluateOverRims(float progress, out bool inAir)
+        private Vector3 EvaluateArc(float progress, out bool inAir)
         {
-            float rise = Mathf.Abs(m_Cruise - m_Start.y);
-            float cross = Mathf.Abs(m_End.x - m_Start.x);
-            float drop = Mathf.Abs(m_Cruise - m_End.y);
-            float total = rise + cross + drop;
-            float distance = Mathf.Clamp01(progress) * total;
+            float t = ParameterAt(Mathf.Clamp01(progress));
+            Vector2 point = Bezier(t);
+            inAir = point.y > (t <= 0.5f ? m_ExitRim : m_EnterRim);
+            return new Vector3(point.x, point.y, m_Start.z);
+        }
 
-            if (total <= 0f || distance <= rise)
+        private float ParameterAt(float progress)
+        {
+            float total = m_Lengths[k_ArcSamples];
+            if (total <= 0f)
             {
-                float y = Mathf.Lerp(m_Start.y, m_Cruise, rise > 0f ? distance / rise : 1f);
-                inAir = y > m_ExitRim;
-                return new Vector3(m_Start.x, y, m_Start.z);
+                return progress;
             }
 
-            if (distance <= rise + cross)
+            float distance = progress * total;
+            for (int sampleIndex = 1; sampleIndex <= k_ArcSamples; sampleIndex++)
             {
-                inAir = true;
-                return new Vector3(Mathf.Lerp(m_Start.x, m_End.x, cross > 0f ? (distance - rise) / cross : 1f), m_Cruise, m_Start.z);
+                float upper = m_Lengths[sampleIndex];
+                if (distance <= upper)
+                {
+                    float lower = m_Lengths[sampleIndex - 1];
+                    float segment = upper - lower;
+                    float within = segment > 0f ? (distance - lower) / segment : 0f;
+                    return (sampleIndex - 1 + within) / k_ArcSamples;
+                }
             }
 
-            float dropY = Mathf.Lerp(m_Cruise, m_End.y, drop > 0f ? (distance - rise - cross) / drop : 1f);
-            inAir = dropY > m_EnterRim;
-            return new Vector3(m_End.x, dropY, m_Start.z);
+            return 1f;
+        }
+
+        private void FillLengths()
+        {
+            m_Lengths[0] = 0f;
+            Vector2 previous = Bezier(0f);
+            for (int sampleIndex = 1; sampleIndex <= k_ArcSamples; sampleIndex++)
+            {
+                Vector2 point = Bezier((float)sampleIndex / k_ArcSamples);
+                m_Lengths[sampleIndex] = m_Lengths[sampleIndex - 1] + Vector2.Distance(previous, point);
+                previous = point;
+            }
+        }
+
+        // P0 = start, P1 = (start.x, controlY), P2 = (end.x, controlY), P3 = end.
+        private Vector2 Bezier(float t)
+        {
+            float u = 1f - t;
+            float startWeight = u * u * u + 3f * u * u * t;
+            float endWeight = 3f * u * t * t + t * t * t;
+            float x = startWeight * m_Start.x + endWeight * m_End.x;
+            float y = u * u * u * m_Start.y + 3f * u * t * m_ControlY + t * t * t * m_End.y;
+            return new Vector2(x, y);
         }
     }
 }

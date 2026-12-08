@@ -9,10 +9,6 @@ namespace GhostPalsSort.Presentation.Tests
     {
         private const float k_Eps = 0.0001f;
 
-        // Rise 2 (y 1 -> 3), cross 2 (x 0 -> 2), drop 2 (y 3 -> 1): each leg is a third of the route.
-        private static readonly TravelRoute s_OverRims =
-            TravelRoute.OverRims(new Vector3(0f, 1f, 0f), new Vector3(2f, 1f, 0f), 3f, 2f, 2.5f);
-
         // Straight
 
         [Test]
@@ -61,44 +57,158 @@ namespace GhostPalsSort.Presentation.Tests
                 Is.EqualTo((true, false, false, true)));
         }
 
-        // Over the rims
+        // Arc: start (0, 1), end (2, 1), source rim 2, target rim 2.5, peak 3.
 
-        [TestCase(0f, 0f, 1f, false)]
-        [TestCase(0.25f, 0f, 2.5f, true)]
-        [TestCase(0.5f, 1f, 3f, true)]
-        [TestCase(0.75f, 2f, 2.5f, false)]
-        [TestCase(1f, 2f, 1f, false)]
-        public void OverRims_RisesCrossesAndDrops(float progress, float expectedX, float expectedY, bool expectedInAir)
+        private const float k_ExitRim = 2f;
+        private const float k_EnterRim = 2.5f;
+        private const float k_Apex = 3f;
+
+        private static TravelRoute CreateArc()
         {
-            Vector3 position = s_OverRims.Evaluate(progress, out bool inAir);
-
-            Assert.That((Vector2.Distance(position, new Vector2(expectedX, expectedY)) < k_Eps, inAir),
-                Is.EqualTo((true, expectedInAir)));
+            return TravelRoute.Arc(new Vector3(0f, 1f, 0f), new Vector3(2f, 1f, 0f), k_Apex, k_ExitRim, k_EnterRim);
         }
 
         [Test]
-        public void OverRims_PastTheEnd_ClampsToEnd()
+        public void Arc_StartsAndEndsAtTheEndpoints()
         {
-            Vector3 position = s_OverRims.Evaluate(1.5f, out _);
+            TravelRoute route = CreateArc();
+
+            Vector3 start = route.Evaluate(0f, out _);
+            Vector3 end = route.Evaluate(1f, out _);
+
+            Assert.That((Vector2.Distance(start, new Vector2(0f, 1f)) < k_Eps, Vector2.Distance(end, new Vector2(2f, 1f)) < k_Eps),
+                Is.EqualTo((true, true)));
+        }
+
+        [Test]
+        public void Arc_LeavesStraightUpAndDropsStraightDown()
+        {
+            TravelRoute route = CreateArc();
+
+            Vector3 early = route.Evaluate(0.03f, out _);
+            Vector3 late = route.Evaluate(0.97f, out _);
+
+            Assert.That((Mathf.Abs(early.x) < 0.02f, Mathf.Abs(late.x - 2f) < 0.02f, early.y > 1.1f, late.y > 1.1f),
+                Is.EqualTo((true, true, true, true)));
+        }
+
+        [Test]
+        public void Arc_PeaksAtTheApexInTheMiddle()
+        {
+            TravelRoute route = CreateArc();
+
+            Vector3 middle = route.Evaluate(0.5f, out bool inAir);
+
+            Assert.That((Vector2.Distance(middle, new Vector2(1f, k_Apex)) < 0.001f, inAir), Is.EqualTo((true, true)));
+        }
+
+        [TestCase(1f, -3f)]
+        [TestCase(-3f, 1f)]
+        public void Arc_UnevenEnds_HighestPointIsTheApex(float startY, float endY)
+        {
+            TravelRoute route = TravelRoute.Arc(new Vector3(0f, startY, 0f), new Vector3(2f, endY, 0f), k_Apex, 0f, 0f);
+
+            float highest = float.MinValue;
+            for (int step = 0; step <= 200; step++)
+            {
+                highest = Mathf.Max(highest, route.Evaluate(step / 200f, out _).y);
+            }
+
+            Assert.That(highest, Is.EqualTo(k_Apex).Within(0.01f));
+        }
+
+        [Test]
+        public void Arc_ApexBelowTheEnds_StillRisesToTheHigherEnd()
+        {
+            TravelRoute route = TravelRoute.Arc(new Vector3(0f, 2f, 0f), new Vector3(2f, 1f, 0f), 0.5f, 0f, 0f);
+
+            float highest = float.MinValue;
+            for (int step = 0; step <= 20; step++)
+            {
+                highest = Mathf.Max(highest, route.Evaluate(step / 20f, out _).y);
+            }
+
+            Assert.That(highest, Is.GreaterThanOrEqualTo(2f - k_Eps));
+        }
+
+        [Test]
+        public void Arc_InAir_OnlyAboveTheRims()
+        {
+            TravelRoute route = CreateArc();
+
+            route.Evaluate(0f, out bool atStart);
+            route.Evaluate(0.5f, out bool atMiddle);
+            route.Evaluate(1f, out bool atEnd);
+
+            Assert.That((atStart, atMiddle, atEnd), Is.EqualTo((false, true, false)));
+        }
+
+        [Test]
+        public void Arc_SecondHalf_UsesTheEnterRim()
+        {
+            TravelRoute route = CreateArc();
+
+            for (int step = 11; step <= 20; step++)
+            {
+                Vector3 position = route.Evaluate(step / 20f, out bool inAir);
+                Assert.That(inAir, Is.EqualTo(position.y > k_EnterRim));
+            }
+        }
+
+        [Test]
+        public void Arc_EqualProgressSteps_CoverEqualDistances()
+        {
+            TravelRoute route = CreateArc();
+            const int steps = 40;
+            var distances = new float[steps];
+            Vector3 previous = route.Evaluate(0f, out _);
+            for (int step = 1; step <= steps; step++)
+            {
+                Vector3 position = route.Evaluate((float)step / steps, out _);
+                distances[step - 1] = Vector2.Distance(previous, position);
+                previous = position;
+            }
+
+            float min = Mathf.Min(distances);
+            float max = Mathf.Max(distances);
+            Assert.That(min, Is.GreaterThan(max * 0.9f));
+        }
+
+        [Test]
+        public void Arc_PastTheEnd_ClampsToEnd()
+        {
+            Vector3 position = CreateArc().Evaluate(1.5f, out _);
 
             Assert.That(Vector2.Distance(position, new Vector2(2f, 1f)), Is.LessThan(k_Eps));
         }
 
         [Test]
-        public void OverRims_LeavesDepthToTheAirborneFlag()
+        public void Arc_LeavesDepthToTheAirborneFlag()
         {
-            Assert.That(s_OverRims.ControlsDepth, Is.False);
+            TravelRoute route = CreateArc();
+
+            Assert.That((route.IsArc, route.ControlsDepth), Is.EqualTo((true, false)));
         }
 
         [Test]
-        public void OverRims_ZeroLengthRoute_StaysAtStart()
+        public void Arc_ZeroLengthRoute_StaysAtStart()
         {
             var start = new Vector3(1f, 2f, 0f);
-            TravelRoute route = TravelRoute.OverRims(start, start, 2f, 0f, 0f);
+            TravelRoute route = TravelRoute.Arc(start, start, 2f, 0f, 0f);
 
             Vector3 position = route.Evaluate(0.5f, out _);
 
             Assert.That(Vector2.Distance(position, new Vector2(1f, 2f)), Is.LessThan(k_Eps));
+        }
+
+        [Test]
+        public void Arc_ReusesTheGivenLengthBuffer()
+        {
+            var buffer = new float[TravelRoute.k_ArcSamples + 1];
+
+            TravelRoute.Arc(Vector3.zero, new Vector3(2f, 0f, 0f), 1f, 0f, 0f, buffer);
+
+            Assert.That(buffer[TravelRoute.k_ArcSamples], Is.GreaterThan(2f));
         }
     }
 }

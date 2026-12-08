@@ -78,10 +78,11 @@ namespace GhostPalsSort.Presentation.Pal
             m_Look.SetDimmed(dimmed);
         }
 
-        public void SetAirborne(bool airborne)
+        // frontZ pulls an airborne Pal further toward the camera (a flying Pal passes in front of hovering ones).
+        public void SetAirborne(bool airborne, float frontZ = 0f)
         {
             Vector3 position = transform.localPosition;
-            transform.localPosition = new Vector3(position.x, position.y, airborne ? -m_Settings.AirborneZ : 0f);
+            transform.localPosition = new Vector3(position.x, position.y, airborne ? -(m_Settings.AirborneZ + frontZ) : 0f);
         }
 
         public void SetSelected(bool selected)

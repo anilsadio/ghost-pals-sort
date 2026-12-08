@@ -9,8 +9,6 @@ namespace GhostPalsSort.Config
         [Header("Lift and travel")]
         [Tooltip("How far a selected Pal rises from its slot (it stays inside the tube).")]
         [SerializeField, Min(0f)] private float m_SelectLift = 0.3f;
-        [Tooltip("Height above the higher rim that a traveling Pal clears before it drops into the target.")]
-        [SerializeField, Min(0f)] private float m_TravelClearance = 0.25f;
         [Tooltip("Seconds a Pal takes to rise when selected.")]
         [SerializeField, Min(0f)] private float m_LiftDuration = 0.15f;
         [Tooltip("Seconds a Pal takes to travel from one tube to another.")]
@@ -21,6 +19,18 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0f)] private float m_StaggerDelay = 0.05f;
         [Tooltip("Time scale applied to running Pal tweens when a new command arrives.")]
         [SerializeField, Min(1f)] private float m_FastForwardMultiplier = 3f;
+
+        [Header("Travel arc")]
+        [Tooltip("Height of the arc's peak above the higher of the two rims.")]
+        [SerializeField, Min(0f)] private float m_ArcRimClearance = 0.45f;
+        [Tooltip("Extra arc height per board unit between the source and target tubes (far moves arc higher).")]
+        [SerializeField, Min(0f)] private float m_ArcHeightPerUnit = 0.12f;
+        [Tooltip("Extra board-local depth toward the camera, on top of the airborne depth, while a Pal flies its arc.")]
+        [SerializeField, Min(0f)] private float m_ArcFrontZ = 0.3f;
+        [Tooltip("Scale (multiple of base) a traveling Pal swells to by the middle of its flight.")]
+        [SerializeField, Min(1f)] private float m_TravelPeakScale = 1.18f;
+        [Tooltip("Seconds a dust trail lingers after its Pal lands, before it returns to the pool.")]
+        [SerializeField, Min(0f)] private float m_TrailLinger = 0.55f;
 
         [Header("Landing")]
         [Tooltip("How much a landing Pal squashes (fraction of its height).")]
@@ -65,12 +75,16 @@ namespace GhostPalsSort.Config
         [SerializeField, Min(0.01f)] private float m_LabelGlowPulseDuration = 0.5f;
 
         public float SelectLift => m_SelectLift;
-        public float TravelClearance => m_TravelClearance;
         public float LiftDuration => m_LiftDuration;
         public float TravelDuration => m_TravelDuration;
         public float ReturnDuration => m_ReturnDuration;
         public float StaggerDelay => m_StaggerDelay;
         public float FastForwardMultiplier => m_FastForwardMultiplier;
+        public float ArcRimClearance => m_ArcRimClearance;
+        public float ArcHeightPerUnit => m_ArcHeightPerUnit;
+        public float ArcFrontZ => m_ArcFrontZ;
+        public float TravelPeakScale => m_TravelPeakScale;
+        public float TrailLinger => m_TrailLinger;
         public float LandSquash => m_LandSquash;
         public float LandSquashDuration => m_LandSquashDuration;
         public float StepOutStartScale => m_StepOutStartScale;
