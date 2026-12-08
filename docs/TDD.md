@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.29
+**Version:** 1.30
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -64,6 +64,8 @@
 > **v1.28 (2026-12-08):** Per-color face fix. The artist's bodies are `Ghost.fbx`'s body turned half a turn about the vertical axis (x and z negated), not mirrored in depth: each vertex's skin weights already name the bone on the side the turn brings it to. A depth mirror tied the left arm and tail vertices to the right bones and spiked the clips. `PalFaceMeshBuilder` now turns a back-facing source with `PalFaceMeshMath.RotateHalfTurn` (winding and tangent handedness kept). After every body vertex sits on Ghost's vertex, its dominant bone matches Ghost's (197 of 197 on all 11 faces). The tool unloads each mesh it rewrites, because an in-place rewrite left stale skinning data in the editor and the body stopped rendering until a restart.
 >
 > **v1.29 (2026-12-08):** SRDebugger (StompyRobot, `Assets/Plugins/StompyRobot`, its own asmdefs dropped by `DISABLE_SRDEBUGGER`) is the in-game debug panel. Its trigger is a triple tap in the bottom-left corner, shown in the editor and development builds only (`TriggerEnableModes.DevelopmentBuildsOnly`), and it opens on the Options tab. `App/Flow/LevelDebugOptions` (an entry point under `UNITY_EDITOR || DEVELOPMENT_BUILD`, App references `StompyRobot.SRDebugger`) is listed as an option container while the game scope lives. Its Level group holds a Target Level field (1-based, clamped to the sequence, follows `LevelStartedMessage`), a read-only Current Level, and Go To Target Level / Complete Level / Fail Level buttons. All three go through `ILevelDebugNavigation` (`Load`, `ForceWin`, `ForceFail`), the same path as the C / F keys.
+>
+> **v1.30 (2026-12-08):** Asset trim. I deleted the 26 materials no asset, scene or script references: `Cover_<Color>` ×10, `Tube_Color_<Color>` ×10, `Tube_Glass`, `Tube_Base`, `Giver`, `Giver_Check`, `Pal_Mystery`, `Sparkle`. Tubes, covers, the giver and FX draw with sprites and their own materials, so §8's older shared-material lists naming them are history. `GhostPalsSort/ToonGhost` loses what did nothing at `Pal_Hidden`'s values: Bottom Gradient (strength 0), Received Shadow Strength and the main-light shadow variants (URP main light shadows are off), Light Band (1, a no-op multiplier), and the ShadowCaster, DepthOnly and DepthNormals passes (no shadows, no depth texture, no depth priming). It keeps the lit and outline passes and 30 properties. A before/after capture of the same frame is pixel-identical on every Pal.
 
 ---
 

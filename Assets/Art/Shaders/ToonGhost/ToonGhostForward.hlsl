@@ -21,8 +21,7 @@ struct Varyings
     half3  shadowCol   : TEXCOORD2;   // per-material constants, derived once per vertex
     half3  lightCol    : TEXCOORD3;
     half   fogFactor   : TEXCOORD4;
-    float3 positionOS  : TEXCOORD5;   // object space; y = height above the pivot
-    float2 uvQuestion  : TEXCOORD6;   // "?" pattern: position projected on the camera plane
+    float2 uvQuestion  : TEXCOORD5;   // "?" pattern: position projected on the camera plane
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -105,7 +104,6 @@ Varyings vert(Attributes input)
     output.positionHCS = pos.positionCS;
     output.positionWS  = pos.positionWS;
     output.normalWS    = TransformObjectToWorldNormal(input.normalOS);
-    output.positionOS  = input.positionOS.xyz;
     output.fogFactor   = ComputeFogFactor(pos.positionCS.z);
     DeriveColors(_BaseColor.rgb, output.shadowCol, output.lightCol);
 
@@ -124,9 +122,7 @@ half4 frag(Varyings input) : SV_Target
     UNITY_SETUP_INSTANCE_ID(input);
     half3 N = (half3)normalize(input.normalWS);
 
-    Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
     half3 L = CustomLightDirWS();
-    half shadowAtten = lerp(1.0h, mainLight.shadowAttenuation, _ReceiveShadowStrength);
 
     half3 baseCol   = _BaseColor.rgb;
     half3 shadowCol = input.shadowCol;
@@ -165,20 +161,15 @@ half4 frag(Varyings input) : SV_Target
     lightCol  = lerp(lightCol,  saturate(qTex.rgb * (Luminance(lightCol) / baseLum)), qMask);
     baseCol   = lerp(baseCol, qTex.rgb, qMask);
 
-    // shadow | base | light bands; received shadow can only darken. _LightBandStrength turns the lighter
-    // edge off without touching the shadow side.
+    // shadow | base | light bands.
     half ndl       = dot(N, L) * 0.5h + 0.5h;
-    half shadeMask = Band(ndl, _ShadowThreshold, _ShadowSmoothness) * shadowAtten;
-    half lightMask = Band(ndl, _LightThreshold, _LightSmoothness) * shadowAtten * _LightBandStrength;
+    half shadeMask = Band(ndl, _ShadowThreshold, _ShadowSmoothness);
+    half lightMask = Band(ndl, _LightThreshold, _LightSmoothness);
     half3 color    = lerp(shadowCol, baseCol, shadeMask);
     color          = lerp(color, lightCol, lightMask);
 
-    // Bottom gradient: the lower body fades into the shadow color.
-    half bottom = pow(1.0h - saturate(input.positionOS.y / _BottomGradientHeight), _BottomGradientFalloff);
-    color = lerp(color, shadowCol * (1.0h - _BottomGradientDarken), bottom * _BottomGradientStrength);
-
     // Uncovered part: lit like the Pal's own Simple Lit color material (URP Blinn-Phong, diffuse only, main
-    // light + shadows + ambient SH) in _RevealColor, so the swap to that material when the wipe ends is seamless.
+    // light + ambient SH) in _RevealColor, so the swap to that material when the wipe ends is seamless.
     if (hiddenMask < 0.999h)
     {
         InputData inputData = (InputData)0;
