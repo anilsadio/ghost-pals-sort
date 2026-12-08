@@ -21,6 +21,7 @@ namespace GhostPalsSort.Presentation.Input
         private GameControls m_Controls;
         private IGameSession m_Session;
         private IInputGate m_Gate;
+        private ITapFilter m_Filter;
         private InputConfig m_Input;
         private ITubeHitTarget m_HitTarget;
         private PointerEventData m_PointerData;
@@ -29,12 +30,14 @@ namespace GhostPalsSort.Presentation.Input
 #endif
 
         [Inject]
-        public void Construct(IGameSession session, IInputGate gate, InputConfig input, ITubeHitTarget hitTarget)
+        public void Construct(IGameSession session, IInputGate gate, InputConfig input, ITubeHitTarget hitTarget,
+            ITapFilter filter)
         {
             m_Session = session;
             m_Gate = gate;
             m_Input = input;
             m_HitTarget = hitTarget;
+            m_Filter = filter;
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -108,7 +111,10 @@ namespace GhostPalsSort.Presentation.Input
             Vector3 world = m_Camera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, 0f));
             Vector3 local = m_BoardRoot.InverseTransformPoint(world);
             int tubeId = m_HitTarget.HitTest(new Vector2(local.x, local.y), m_Input.TouchMargin);
-            m_Session.Tap(tubeId);
+            if (m_Filter.Allows(tubeId))
+            {
+                m_Session.Tap(tubeId);
+            }
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

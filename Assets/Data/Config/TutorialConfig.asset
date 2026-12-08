@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76ea4edc49afa4747ab96060960a6f65, type: 3}
+  m_Name: TutorialConfig
+  m_EditorClassIdentifier: GhostPalsSort.Config::GhostPalsSort.Config.TutorialConfig
+  m_Levels:
+  - LevelNumber: 1
+    Steps:
+    - Kind: 0
+      TubeIndex: 0
+      Message: Tap the left tube to pick up the Pals
+    - Kind: 0
+      TubeIndex: 1
+      Message: Tap the right tube to drop them in
+  - LevelNumber: 2
+    Steps:
+    - Kind: 1
+      TubeIndex: 0
+      Message: Only move Pals onto the same color
+  m_MessageDropBelowBoard: 200

@@ -3,11 +3,13 @@ using GhostPalsSort.App.Messages;
 using GhostPalsSort.App.Services;
 using GhostPalsSort.Logic.Events;
 using GhostPalsSort.Logic.Flow;
+using GhostPalsSort.Config;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Input;
 using GhostPalsSort.Presentation.Layout;
 using GhostPalsSort.Presentation.Tube;
+using GhostPalsSort.Presentation.Tutorial;
 using GhostPalsSort.Presentation.Ui;
 using GhostPalsSort.Presentation.Ui.Popups;
 using MessagePipe;
@@ -20,6 +22,7 @@ namespace GhostPalsSort.App.Scopes
     public sealed class GameLifetimeScope : LifetimeScope
     {
         [SerializeField] private PopupCatalog m_PopupCatalog;
+        [SerializeField] private TutorialConfig m_TutorialConfig;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -31,7 +34,7 @@ namespace GhostPalsSort.App.Scopes
                 Lifetime.Singleton).As<ISubscriber<InventoryChangedMessage>>();
 
             builder.Register<MessagePipeGameEventSink>(Lifetime.Singleton).As<IGameEventSink>();
-            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>();
+            builder.Register<GameSession>(Lifetime.Singleton).As<IGameSession>().As<IMoveHints>();
             builder.Register(resolver => resolver.Resolve<IGameSession>().Board, Lifetime.Singleton)
                 .As<IBoardReader>()
                 .As<IBoardLayout>()
@@ -66,6 +69,10 @@ namespace GhostPalsSort.App.Scopes
             builder.RegisterComponentInHierarchy<BoardView>().AsSelf().As<ITubeHitTarget>();
             builder.RegisterComponentInHierarchy<BoardFitter>();
             builder.RegisterComponentInHierarchy<ScreenWatcher>();
+            builder.RegisterInstance(m_TutorialConfig);
+            builder.RegisterComponentInHierarchy<TutorialOverlayView>().As<ITutorialView>();
+            builder.Register<TutorialDirector>(Lifetime.Singleton).AsSelf().As<ITapFilter>();
+            builder.RegisterEntryPoint<TutorialMessageBridge>();
             builder.RegisterComponentInHierarchy<InputView>();
             builder.RegisterComponentInHierarchy<HudView>();
             builder.RegisterInstance(m_PopupCatalog);

@@ -7,7 +7,7 @@ using GhostPalsSort.Logic.Undo;
 
 namespace GhostPalsSort.Logic.Session
 {
-    public sealed class GameSession : IGameSession
+    public sealed class GameSession : IGameSession, IMoveHints
     {
         private readonly IGameEventSink m_Sink;
         private readonly IInventoryService m_Inventory;
@@ -81,6 +81,19 @@ namespace GhostPalsSort.Logic.Session
                     ApplyMove(result.SourceTube, result.TargetTube);
                     break;
             }
+        }
+
+        public bool CanDrop(int sourceTube, int targetTube)
+        {
+            if (m_Board == null || sourceTube < 0 || sourceTube >= m_Board.TubeCount
+                || targetTube < 0 || targetTube >= m_Board.TubeCount)
+            {
+                return false;
+            }
+
+            TubeModel source = m_Board.GetTube(sourceTube);
+            TopGroup group = MoveRules.GetTopGroup(source);
+            return group.Count > 0 && MoveRules.IsValidTarget(source, m_Board.GetTube(targetTube), group.Color);
         }
 
         public void Undo()
