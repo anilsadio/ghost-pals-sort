@@ -37,7 +37,16 @@ namespace GhostPalsSort.Presentation.Ui
 
         private void OnScreenChanged(ScreenChangedMessage message)
         {
-            // An inactive fitter (e.g. the debug canvas in release) may never have run Awake; OnEnable re-applies.
+            // A fitter that was never active (e.g. the disabled debug canvas) gets no OnDestroy when its scene unloads,
+            // so it drops its own subscription the first time a message reaches the destroyed object.
+            if (this == null)
+            {
+                m_Subscription?.Dispose();
+                m_Subscription = null;
+                return;
+            }
+
+            // An inactive fitter may never have run Awake; OnEnable re-applies.
             if (!isActiveAndEnabled)
             {
                 return;
