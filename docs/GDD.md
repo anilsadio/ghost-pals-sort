@@ -1,6 +1,6 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.6
-**Date:** 2026-12-07
+**Version:** 1.7
+**Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
 
@@ -18,6 +18,8 @@
 >
 > **v1.6 (2026-12-07):** Code-quality pass with no design change. Bug fixes that players or designers can notice: Restart during the win presentation replays the level just won (it used to load the next one); a fail grace of 0 s fails at once instead of crashing; the landing haptic follows `HapticsConfig`; the debug level buttons are hidden in release builds instead of showing and doing nothing; changing a giver's tube type in the level editor keeps its queue. The "Rebuild Sample Levels" and "Migrate Givers To Arch" editor menus are removed (their one-time jobs are done; the first could overwrite authored levels without asking).
 
+>
+> **v1.7 (2026-12-08):** UI art drop. The HUD, boosters, settings, end screens, loading screen and app icon follow the new UI references (7.1, 7.6, 8.1). Levels get a **difficulty tier** (Normal / Hard / Super Hard) shown on the level badge (5.10). A **Settings** popup turns sound and haptics on or off, saved on the device (7.6). Booster buttons show a count: Extra tube shows the uses left (1 or 0), Undo shows how many moves can be undone right now (5.6). Game rules do not change.
 ---
 
 ## 1. Executive Summary
@@ -149,6 +151,8 @@ A tube does **not** lock if it is a reserve tube, if it holds one color below ca
 
 **Unlock (v1.2):** Levels 1–4 are onboarding: the Undo and Extra tube buttons are hidden and the boosters do nothing. They unlock at level 5 (`LevelSequence.BoosterUnlockLevel`). The onboarding flow (hand pointer, red cross, green checkmark) is being prepared; those three assets are pending with Art.
 
+**Counter badges (v1.7):** the Extra tube button shows the uses left in its badge (1); once it is used (0 left) the button turns passive and the badge hides; the Undo button shows how many moves can be undone right now (the undo history length, shown up to 99, "99+" above). A button with nothing left switches to its *passive* (greyed) art and hides the badge. An irreversible move clears the history, so the Undo count drops to 0 and the player sees why Undo went grey.
+
 Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited (Undo) or once per level (Extra tube); there is no booster economy. Boosters are **not** offered on the fail screen.
 
 #### 5.6.1 Undo
@@ -231,6 +235,11 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 - Orthographic camera, portrait. Level positions are in board units.
 - **Board fit:** Board bounds = union of all tube bounds (including tall tubes), giver arch bounds (v1.3) and all shelf bounds (v1.1). The board root is uniformly scaled and centered to fit the device safe area minus HUD margins (top bar, bottom booster bar). It runs on level load and after Extra tube (animated).
 
+### 5.10 Level difficulty tiers (v1.7)
+- Each level has a tier: **Normal**, **Hard** or **Super Hard**. It is set per level in the level editor (level header) and saved in the level asset.
+- The tier is a **signpost only**: it changes the level badge at the top of the screen (plain badge, "HARD" badge with one skull, "SUPER HARD" red badge with three skulls), and a Hard or Super Hard badge gives a short punch when the level starts. Rules, boosters and fail conditions are the same for every tier.
+- **Initial tiers** were seeded from the solver: levels 1–4 (onboarding) stay Normal; of the remaining levels, the ones the solver had to search hardest (most explored states) are Hard (about the top quarter) and the hardest two are Super Hard. Designers can change any tier in the editor afterwards.
+
 ## 6. Game Systems
 
 ### 6.1 Board / Level State
@@ -269,12 +278,15 @@ Both boosters are available in the HUD. **[Jam decision]** Counts are unlimited 
 ## 7. UI/UX Flow
 
 ### 7.1 Screen inventory
-1. **Gameplay** (only scene screen): board + HUD.
-   - Top bar: "Level N", Restart button.
-   - Bottom bar: Undo button (disabled when no history), Extra tube button (disabled after use).
-   - Debug (development builds and editor only): previous/next level buttons.
-2. **Level Complete popup:** Celebration (sleeping Pals / title), "Next" button.
-3. **No Moves Left popup:** Title + single "Restart" button.
+0. **Loading screen (v1.7):** the GhostPal Sort logo, moon and "Loading..." art cover the screen while the game scene loads, then fade out when the first level is on screen.
+1. **Gameplay** (only scene screen): board + HUD. *(v1.7 layout, from the UI reference.)*
+   - Top centre: the **level badge** ("Level N"), in the art of the level's difficulty tier (5.10).
+   - Top right: **Settings** (gear) button, opens the Settings popup (7.6).
+   - Bottom row, left to right: **Extra tube** (+tube icon, uses-left badge), **Undo** (uses badge), **Reset** (yellow, restarts the level at once). Undo and Extra tube are hidden in onboarding levels 1–4 as before; Reset is always there, centred when it is alone.
+   - Debug (development builds and editor only): previous/next level buttons, drawn with the Backward/Forward art.
+2. **Level Complete screen:** full-screen purple backdrop, "Level Completed!" title, the happy witch-hat ghost in front of a slowly turning golden flare, green **Continue** button (goes to the next level).
+3. **No Available Moves screen:** full-screen purple backdrop, "No Available Moves!" title, the crying ghost, red **Retry** button (restarts the level).
+4. **Settings popup (v1.7):** see 7.6.
 
 There is no main menu or level select. The app boots straight into the saved level. **[Jam decision]**
 
@@ -298,6 +310,13 @@ Product will keep using it after the jam, so it must be easy to use.
 - **Solver check:** "Check solvable" button runs a solver on the true state (respecting giver order and cover opening) and reports solvable/unsolvable + move count of a found solution.
 - "Play this level" button: enters Play Mode on that level. *(v1.5: works for levels outside the roster too. Such a test level shows "Test" as its level label, has boosters unlocked, and never changes saved progress; Restart replays it, Next goes on to the first roster level.)*
 
+### 7.6 Settings popup (v1.7)
+- Opened by the gear button. A lilac panel with a round **X** button at its top-right corner and two toggle buttons: **Sound** (speaker / crossed speaker) and **Haptics** (vibrating phone / still phone).
+- Each tap flips the setting at once and plays the tap feedback (a haptic only when turning haptics on). Both settings are saved on the device and default to on.
+- Sound off silences every sound effect; haptics off stops every vibration (on top of the project-wide `HapticsConfig` switch).
+- While the popup is open, taps on the board are ignored. Closing it (X or tapping outside the panel) returns to the game. The popup closes by itself if the level ends or restarts.
+- **Not used (v1.7):** the Pause art (the game has no timer to pause) and the "New Item Unlocked" art (there are no unlockable items yet). Both stay in the source folder for later.
+
 ### 7.5 Input handling
 - New Input System, single pointer tap (touch on device, mouse in editor). Tap = press + release within a small movement threshold; resolved on press for responsiveness.
 - Tube hit test: tube body bounds + margin, in world space via the ortho camera.
@@ -314,6 +333,12 @@ Product will keep using it after the jam, so it must be easy to use.
 - **Mystery look (v1.3):** the question-mark material from the team's bus-lane-sort game (`M_Car_Question_001`, ToonCube shader), adapted to the ghost; `HiddenPal.png` is the reference and the level editor's Mystery icon.
 - **Ghost model (v1.3):** `WhiteGhost.fbx` is the plain white ghost, tinted per color. The game keeps the rigged `Ghost.fbx` for animation; `WhiteGhost.fbx` is used only if it is the same ghost with fixes (checked at import).
 - **Pending with Art:** Items 1–12 of the product GDD's "Decisions pending: art and animation" (character set, idle motion set, poses/gazes, hover look, travel arc/squash, stagger value, completion animation, locked look, reserve indicator, tube design, end screens).
+
+### 8.1 UI art (v1.7)
+- All UI art comes from the UI reference drop: chunky rounded purple buttons with dark outlines, each with a normal, pressed and (for boosters) passive look; a pressed button swaps to its pressed art.
+- UI text uses **Fredoka SemiBold** (rounded, matches the reference; SIL Open Font License). Titles on the end screens are pre-drawn art, not text.
+- End screens use a full-screen purple gradient (the reference's colours) over the board instead of a small panel.
+- **App icon:** the GhostPal Sort logo (ghost with witch hat holding the name sign), cropped square.
 
 ## 9. Audio Design
 

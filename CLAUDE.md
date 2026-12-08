@@ -34,14 +34,16 @@ Mobile (iOS, portrait) 3D sort puzzle: tap to move same-colored Ghost Pals betwe
 | TubeView / TubeHitTester / BoardFitter | Tube visuals + hit rects; safe-area fit + animated refit (subscribes to level start / extra tube itself) | — | Presentation |
 | ITubeShape | Tube geometry Strategy: `StandardTubeShape` / `GiverArchShape`, picked by `TubeShapes.For` (the only `TubeKind` → shape switch in Presentation) | `ITubeShape` | Presentation |
 | InputView | Owns `GameControls`; tap → tube id → `IGameSession.Tap` | — | Presentation |
-| HUD / Popups | Level label, Restart/Undo/Extra; Level Complete; No Moves Left | — | Presentation |
+| HUD | `HudView` (Extra/Undo/Reset with count badges, Settings button) + `LevelBadgeView` (tier badge sprite, "Level N" on its plate) | — | Presentation |
+| Popups | `PopupView` (show/hide tweens + `UiIdleMotion` loops); Level Complete; No Moves Left; `SettingsPopup` (sound/haptics via `IGameSettings`, blocks input) | `IGameSettings`, `IInputGate` | Presentation |
+| Loading | `LoadingScreenView` (Boot overlay), hidden by `BootLoader` once Game is up | — | Presentation |
 | LevelEditorWindow | Drag-position level authoring, validation, solver, play level; split into `LevelEditCommands` (named Undo groups), `LevelCanvasDrawer` + `BoardPainter`/`BoardHitTester`/`DragStateMachine`/`CanvasTransform`, and `*Inspector` panels | `IRosterQuery` | Editor |
 
 ## Folder Structure
 
 ```
 Assets/
-  Art/ (Pals, Tubes, FX, UI, Materials, Shaders, Atlases/)   Audio/Sfx/
+  Art/ (Pals, Tubes, FX, UI/{Hud,Boosters,Settings,Popups,Loading}, Fonts, Icon, Materials, Shaders, Atlases/)   Audio/Sfx/
   Data/Config/ (Motion, Flow, Input, BoardLayout, PalCatalog, Audio, Haptics)  Data/Levels/ (Level_###.asset, LevelSequence.asset)
   Input/GameControls.inputactions   Plugins/Demigiant/DOTween   Plugins/iOS/
   Prefabs/Board/  Prefabs/UI/   Scenes/Boot.unity  Scenes/Game.unity
