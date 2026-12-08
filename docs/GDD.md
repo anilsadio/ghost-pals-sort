@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Game Design Document
-**Version:** 1.8
+**Version:** 1.9
 **Date:** 2026-12-08
 **Status:** Complete — Ready for Architecture Phase
 **Source:** Product GDD "Ghost Pal Sort – GDD" (Nov 27, 2026), plus developer decisions made on Nov 28 for the game jam build. Where this document differs from the product GDD, the change is marked **[Jam decision]**.
@@ -22,6 +22,8 @@
 > **v1.7 (2026-12-08):** UI art drop. The HUD, boosters, settings, end screens, loading screen and app icon follow the new UI references (7.1, 7.6, 8.1). Levels get a **difficulty tier** (Normal / Hard / Super Hard) shown on the level badge (5.10). A **Settings** popup turns sound and haptics on or off, saved on the device (7.6). Booster buttons show a count: Extra tube shows the uses left (1 or 0), Undo shows how many moves can be undone right now (5.6). Game rules do not change.
 >
 > **v1.8 (2026-12-08):** The board fills more of tall phones: the space kept free for the HUD now follows the HUD's real size, and Levels 17 and 18 use two rows instead of three so their tubes read larger (5.9).
+>
+> **v1.9 (2026-12-08):** Popups load when first needed instead of living in the game screen. Level Complete and No Moves Left are separate popups; Settings never stays open under an end screen (7.1). No change for the player.
 ---
 
 ## 1. Executive Summary

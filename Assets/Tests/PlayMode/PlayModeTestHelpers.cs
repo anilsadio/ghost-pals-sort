@@ -9,6 +9,7 @@ using GhostPalsSort.Presentation.Board;
 using GhostPalsSort.Presentation.Pal;
 using GhostPalsSort.Presentation.Tube;
 using GhostPalsSort.Presentation.Ui;
+using GhostPalsSort.Presentation.Ui.Popups;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
@@ -172,16 +173,35 @@ namespace GhostPalsSort.PlayMode.Tests
             }
         }
 
-        public CanvasGroup GetCompleteCanvasGroup()
+        // Popups are created on their first show: waits until popup T exists, then until its alpha reaches 1 (or the timeout passes).
+        public static IEnumerator WaitForPopupShown<T>(float timeoutSeconds) where T : Popup
         {
-            return Object.FindFirstObjectByType<LevelCompletePopup>(FindObjectsInactive.Include)
-                .GetComponentInChildren<PopupView>(true).GetComponent<CanvasGroup>();
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+            T popup = Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+            while (popup == null && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                popup = Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+            }
+
+            if (popup == null)
+            {
+                yield break;
+            }
+
+            yield return WaitForAlpha(GetCanvasGroup(popup), deadline - Time.realtimeSinceStartup);
         }
 
-        public CanvasGroup GetNoMovesCanvasGroup()
+        public static CanvasGroup GetPopupCanvasGroup<T>() where T : Popup
         {
-            return Object.FindFirstObjectByType<NoMovesPopup>(FindObjectsInactive.Include)
-                .GetComponentInChildren<PopupView>(true).GetComponent<CanvasGroup>();
+            T popup = Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+            Assert.That(popup, Is.Not.Null, typeof(T).Name + " was never created.");
+            return GetCanvasGroup(popup);
+        }
+
+        private static CanvasGroup GetCanvasGroup(Popup popup)
+        {
+            return popup.GetComponentInChildren<PopupView>(true).GetComponent<CanvasGroup>();
         }
 
         // Waits until the group's alpha reaches 1 (or the timeout passes). Returns the final alpha through the callback.

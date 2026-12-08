@@ -1,5 +1,5 @@
 # Ghost Pal Sort — Technical Design Document
-**Version:** 1.11
+**Version:** 1.12
 **Date:** 2026-12-08
 **Based on:** GDD v1.7
 **Status:** Complete — Ready for Workflow Planning
@@ -34,6 +34,8 @@
 > **v1.10 (2026-12-08):** UI art drop, level difficulty tiers and a Settings popup (sound / haptics), from GDD v1.7 (§8.19).
 >
 > **v1.11 (2026-12-08):** Board fit HUD bands are fractions of the safe-area **width** (`HudTopBandToWidth` 0.37, `HudBottomBandToWidth` 0.39, migrated with `[FormerlySerializedAs]`), because the HUD canvas matches width: the bands stay a fixed share of the HUD on every aspect ratio, so tall phones get a bigger board. `ScreenWatcher` also publishes when the HUD canvas size changes (Device Simulator settles the render target after `Screen`). Levels 17 and 18 re-laid out from three rows to two (§8.19.3a).
+>
+> **v1.12 (2026-12-08):** Popup system after the Wave template: popups are prefabs in a `PopupCatalog`, created on first show through VContainer and stacked by `PopupService`; `PopupPresenter` opens them from flow messages. No popup is placed in the Game scene (§8.20).
 
 ---
 
@@ -123,7 +125,7 @@ Project-specific additions:
 | PalView / PalMotionDirector | Presentation | Per-Pal animation states, DOTween sequences, fast-forward |
 | TubeView | Presentation | Tube visuals per kind and obstacle; hit rect |
 | BoardFitter / BoardLayout | Presentation | Bounds + safe-area fit, animated refit |
-| HudView / PopupViews | Presentation | uGUI HUD, Level Complete, No Moves Left |
+| HudView / PopupViews | Presentation | uGUI HUD, Level Complete, No Moves Left; (v1.12) `PopupService` + `PopupPresenter` create and open popups from a `PopupCatalog` (§8.20) |
 | SelectionFxView | Presentation | Sparkle particle + outline layer swap |
 | LevelEditorWindow | Editor | Drag-position level authoring, validation, solver, play |
 
@@ -242,8 +244,8 @@ Message structs live in `Scripts/Logic/Events/`, so both Presentation and App ca
 `LevelDataConverter` maps `LevelDefinition` to an immutable `LevelData` record (positions as floats). Logic never sees SOs. `FloatRange` (`[Serializable]` struct, `Clamped(floor)` called from `OnValidate`) keeps min ≤ max for idle speed and rest.
 
 ### 7.4 DI (VContainer)
-- **Root:** Config SO instances (`MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig`, `LevelSequence`; each consumer injects only the config it needs: `FailTimerSystem` / `BoardFitter` / `LevelCompletePopup` → `FlowConfig`, `InputView` → `InputConfig`, `BoardView` / `BoardSpawner` / `PalMotionDirector` / the view settings → `MotionConfig`), `ISaveService`, `IAudioService`, `IHapticsService` *(v1.9: `ConfiguredHapticsService` wrapping `IosHapticsService` / `NullHapticsService`)*, `TweenBootstrap` and `BootLoader` (entry points), *(v1.10)* `IGameSettings` and the Boot scene's `LoadingScreenView` (component in hierarchy).
-- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelSequenceCatalog` (`ILevelCatalog`), `LevelProgressService`, `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, else `NoLevelStartOverride`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `PopupInputBlocker`, `FailTimerSystem` and `SfxHapticsReactor` (entry points; all subscribe in `Initialize()`), MessagePipe brokers, and scene components (`BoardView`, `BoardFitter`, `ScreenWatcher`, `InputView`, `HudView`, `LevelCompletePopup`, `NoMovesPopup`, *(v1.10)* `SettingsPopup`, and `DebugLevelNav` in the editor and development builds).
+- **Root:** Config SO instances (`MotionConfig`, `FlowConfig`, `InputConfig`, `BoardLayoutConfig`, `PalCatalog`, `AudioConfig`, `HapticsConfig`, `LevelSequence`; each consumer injects only the config it needs: `FailTimerSystem` / `BoardFitter` / `PopupPresenter` (v1.12; was `LevelCompletePopup`) → `FlowConfig`, `InputView` → `InputConfig`, `BoardView` / `BoardSpawner` / `PalMotionDirector` / the view settings → `MotionConfig`), `ISaveService`, `IAudioService`, `IHapticsService` *(v1.9: `ConfiguredHapticsService` wrapping `IosHapticsService` / `NullHapticsService`)*, `TweenBootstrap` and `BootLoader` (entry points), *(v1.10)* `IGameSettings` and the Boot scene's `LoadingScreenView` (component in hierarchy).
+- **Game:** *(v1.9)* `GameSession` (as `IGameSession`; its `Board` reader is registered as `IBoardReader` / `IBoardLayout` / `IBoardState`), `InputGate` (`IInputGate`), `MessagePipeGameEventSink` (`IGameEventSink`), `LevelSequenceCatalog` (`ILevelCatalog`), `LevelProgressService`, `ILevelStartOverride` (`EditorPrefsLevelStartOverride` under `UNITY_EDITOR`, else `NoLevelStartOverride`), `LevelFlowController` (entry point, `ILevelFlow`; also `ILevelDebugNavigation` in the editor and development builds), `PopupInputBlocker`, `FailTimerSystem` and `SfxHapticsReactor` (entry points; all subscribe in `Initialize()`), MessagePipe brokers, and scene components (`BoardView`, `BoardFitter`, `ScreenWatcher`, `InputView`, `HudView`, and `DebugLevelNav` in the editor and development builds). *(v1.12)* The three popups are no longer scene components: the serialized `PopupCatalog` (instance), `PopupRoot` (component in hierarchy), `PopupService` (`IPopupService`) and `PopupPresenter` (entry point) replace them (§8.20).
 - Constructor injection for plain C#; `[Inject] Construct(...)` for MonoBehaviours.
 
 ### 7.5 State Machines
@@ -603,10 +605,41 @@ Implements GDD v1.7. Game rules do not change.
 - *(as built)* `SettingsPopupTests.SettingsPopup_TogglesSoundAndBlocksBoardTapsWhileOpen`: presses the HUD gear and the Sound button through their `Button.onClick`, taps two tubes with a virtual mouse while open (counts unchanged, gate blocked), presses Cancel (gate free) and restores the sound setting in `TearDown`. `Restart_ClosesOpenSettingsAndFreesInput`: opens Settings, calls `ILevelFlow.Restart()`, asserts the popup closed and the gate is free. PlayMode total 14.
 - EditMode tests per 8.19.1. PlayMode: existing 12 stay green (their popup helpers look up `PopupView` CanvasGroups; keep that structure); add one PlayMode test that opens Settings, toggles sound off, checks `IGameSettings.SoundOn == false` and that a board tap is ignored while open, then closes it and restores the setting.
 
+### 8.20 Popup System (v1.12)
+
+Popups are no longer placed in the Game scene. Modeled on the Wave template's PopupSystem (`Panel`, `PanelInfo`, `PanelInitializer`, `UIManager`), adapted to this project's rules (VContainer injection instead of static hooks, MessagePipe, no runtime state in ScriptableObjects). Level Complete and No Moves Left stay **two separate popups** (two prefabs, two classes).
+
+#### 8.20.1 Classes (Presentation/Ui/Popups)
+- `Popup` (abstract MonoBehaviour, base of every popup; the template's `Panel`): `[SerializeField] protected PopupView m_Popup` (same field name the three popups already serialize, so the prefabs keep their reference), `bool IsOpen`, `event Action<Popup> Closed`, `virtual bool HidesPreviousOnShow => false`, `void Open(float delay)` (show tween), `void Close()` (hide tween), `void CloseImmediate()`, `void Reveal()` (shown again when the popup above it closes; only used when the one above hides it), protected hooks `OnOpening()` / `OnClosed()` (both close paths call `OnClosed`, so anything acquired in `OnOpening` is released exactly once). `Closed` fires on both close paths.
+- `LevelCompletePopup`, `NoMovesPopup`, `SettingsPopup` derive from `Popup` and keep only their buttons: Next → `ILevelFlow.Next()`, Restart → `ILevelFlow.Restart()`, Settings toggles + close (backdrop / X → `IPopupService.Close(this)`). They no longer subscribe to flow messages. `SettingsPopup` blocks `IInputGate` (`Settings`) in `OnOpening` and unblocks in `OnClosed`.
+- `PopupInfo` (ScriptableObject, the template's `PanelInfo`): one asset per popup, `[SerializeField] Popup m_Prefab`; `Type PopupType`. Holds no instance (the template caches the instance on the SO; here the service owns instances, so nothing leaks between editor play sessions).
+- `PopupCatalog` (ScriptableObject, the template's `PanelInitializer`): `PopupInfo[]`; `bool TryGetPrefab(Type, out Popup)`; logs an error for an unregistered type; `OnValidate` warns on a null entry or a duplicate type.
+- `IPopupService` / `PopupService` (plain C#, Game scope; the template's `IUIManager` / `UIManager`): `T Show<T>(float delay = 0f) where T : Popup`, `void Close(Popup popup)`, `void CloseTop()`, `void CloseAll()` (immediate), `Popup Top`, `bool HasOpenPopup`, `bool IsOpen<T>()`. First `Show<T>` creates the popup from its catalog prefab with `IObjectResolver.Instantiate(prefab, root)` (so it is injected), keeps it inactive-hidden and reuses that one instance for the rest of the session. A stack (at most one entry per popup, deduped like the template) orders them: the shown popup is the last sibling; when `HidesPreviousOnShow` is true the previous top is hidden and `Reveal`ed when it is back on top. A popup closing itself (its own button) leaves the stack through `Closed`. The popup canvas is enabled only while a popup is on screen (disabled after the last hide tween finishes).
+- `PopupRoot` (MonoBehaviour on `Canvas_Popups`): exposes the `Canvas` and the `RectTransform` popups are created under. Registered with `RegisterComponentInHierarchy`.
+- `PopupPresenter` (entry point, `IInitializable` + `IDisposable`, so it subscribes before the first level starts; the only place that decides which popup opens when): `WinPresentationDoneMessage` → `Show<LevelCompletePopup>(FlowConfig.PopupDelay)`; `LevelFailedMessage` → `Show<NoMovesPopup>()`; `LevelWonMessage` / `LevelFailedMessage` → close `SettingsPopup` if open (before the end screen opens); `LevelStartedMessage` → `CloseAll()`.
+- `HudView`: the gear calls `IPopupService.Show<SettingsPopup>()` (the `m_SettingsPopup` scene reference goes away).
+
+#### 8.20.2 Assets and scene
+- `Assets/Data/Config/Popups/`: `LevelCompletePopupInfo`, `NoMovesPopupInfo`, `SettingsPopupInfo` (`PopupInfo`), `PopupCatalog` (all three). `GameLifetimeScope` serializes the catalog and registers it as an instance.
+- `Canvas_Popups`: the three prefab instances are removed; `PopupRoot` added; the canvas starts disabled. Draw order inside it follows the stack (last shown on top), so Settings opened over nothing stays on top, and an end screen never opens over Settings because Settings is closed first.
+- Prefabs keep their structure (root `CanvasGroup` + `PopupView`); only the script base class changes.
+
+#### 8.20.3 Tests
+- EditMode (Presentation): `PopupService` with real GameObjects and a test catalog: lazy create once and reuse; `Show` pushes and puts the popup last; `Close` of the top reveals the one below only when hidden; a self-close removes it from the stack; `CloseAll` empties it and disables the canvas; unregistered type logs an error and returns null; `PopupCatalog` duplicate detection.
+- PlayMode: helpers wait until the popup exists, then for its `CanvasGroup` alpha (popups are created on first show). Existing 14 stay green.
+
+#### 8.20.4 As built
+- Namespace `GhostPalsSort.Presentation.Ui.Popups`; the three popup scripts moved into `Presentation/Ui/Popups/` with their `.meta` files (GUIDs unchanged, so the prefabs keep their script references; the base-class `m_Popup` field keeps the prefabs' `PopupView` reference).
+- `PopupView` gained `event Action Hidden` (raised when the hide tween completes). `Popup` deactivates its GameObject when hidden (closed popups are inactive, not just alpha 0) and raises `Hidden`; `PopupService` then disables the popup canvas when no created popup is still active. `Popup.Conceal()` (the counterpart of `Reveal()`) hides the previous top when the new popup's `HidesPreviousOnShow` is true; no current popup sets it.
+- `IPopupService` also has `Close<T>()` (closes T if it was created and is open); `PopupPresenter` uses it for Settings. `PopupPresenter` is `IInitializable` (not `IStartable`), like the other flow entry points, so it is subscribed before `LevelFlowController` publishes the first `LevelStartedMessage`. `LevelWon` and `LevelFailed` close Settings; `LevelFailed` then shows No Moves.
+- `PopupCatalog.CollectProblems(List<string>)` reports empty entries and repeated types (`OnValidate` logs them as warnings); `TryGetPrefab` logs an error for an unregistered type and `Show<T>` returns null.
+- `PopupRoot` serializes the `Canvas` and the content `RectTransform` (both the `Canvas_Popups` root; popups stretch over it). `Canvas_Popups` starts with its `Canvas` disabled and no children.
+- Tests: `PopupServiceTests` (10) and `PopupCatalogTests` (5) in `GhostPalsSort.Presentation.Tests` (`Popups/`), using a real VContainer container and scene-object templates built by `PopupTestRig`. Fake popup MonoBehaviours cannot live in an editor-only assembly, so they sit in a new `GhostPalsSort.Tests.Fixtures` assembly (`Assets/Tests/Fixtures`, any platform, `UNITY_INCLUDE_TESTS` constraint, references Presentation). EditMode 1118, PlayMode 14 (helpers `WaitForPopupShown<T>` / `GetPopupCanvasGroup<T>`; the Settings tests look the popup up after pressing the gear).
+
 ## 9. UI Architecture
 - **uGUI + TextMeshPro.** It's a small screen count and integrates easily with world-space 3D. UI Toolkit offers no gain here.
-- **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (Level Complete, No Moves Left, then Settings on top; hidden with CanvasGroup alpha 0 + `blocksRaycasts=false`), `Canvas_Debug` (dev builds only, sort 20). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
-- **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (unchanged code; prefabs rebuilt), `PopupView` (show / hide tweens + `UiIdleMotion` list), `LoadingScreenView` (Boot), `DebugLevelNav`, `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
+- **Canvases:** `Canvas_Hud` (level badge, Settings, Extra / Undo / Reset; changes on events only), `Canvas_Popups` (*v1.12:* `PopupRoot`; popups are created here on first show and drawn in stack order; a closed popup is inactive and the `Canvas` is disabled while nothing is on screen), `Canvas_Debug` (dev builds only, sort 20). *(v1.10)* Boot adds `LoadingScreen` (own overlay canvas, sort 100, no raycaster). All game canvases scale with width (1080 reference, match 0).
+- **Views (v1.10):** `HudView` (booster buttons, count labels, settings button; forwards the level to `LevelBadgeView`), `LevelBadgeView` (tier sprite + plate-pivoted label + punch), `SettingsPopup` (sound / haptics through `IGameSettings`, input gate `Settings`), `LevelCompletePopup` / `NoMovesPopup` (prefabs rebuilt; v1.12: `Popup` subclasses with buttons only, created by `PopupService`), `PopupView` (show / hide tweens + `UiIdleMotion` list), `LoadingScreenView` (Boot), `DebugLevelNav`, `SafeAreaFitter`. All injected views are registered with `RegisterComponentInHierarchy` (Game scope; `LoadingScreenView` in Root).
 - **Binding:** Views subscribe to messages (`BoosterStateChanged` → button interactable + count labels via `SetText("{0}", n)`, `"99+"` above 99, labels hidden when not interactable; `LevelStarted` → badge sprite + `SetText("Level {0}", n)`; no allocations).
 - **Transitions:** DOTween scale + fade on the popup root (show and, v1.10, hide); buttons punch-scale on press; end-screen idle motions loop while shown.
 - Safe area: `SafeAreaFitter` on HUD roots.
@@ -632,7 +665,7 @@ Board (BoardView, BoardFitter)
 InputView
 Canvas_Hud (HudView, ScreenWatcher)
   └─ SafeArea (SafeAreaFitter): LevelBadge (LevelBadgeView), SettingsButton, BoosterRow (HorizontalLayoutGroup: ExtraButton, UndoButton, RestartButton)
-Canvas_Popups (LevelCompletePopup, NoMovesPopup, SettingsPopup)
+Canvas_Popups (PopupRoot; v1.12: popups are created here on first show, see §8.20)
 Canvas_Debug (DebugLevelNav) [dev]
 ```
 **Prefabs:** PalView, TubeView, ShelfView (v1.4), SelectionFx, LandPuff, RevealGlow, SleepFx, LevelCompletePopup, NoMovesPopup, SettingsPopup (v1.10).
@@ -677,7 +710,7 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 9. ✅ **UIAtlas** (2026-12-08): `Assets/Art/Atlases/UIAtlas.spriteatlasv2` packs `Art/UI/{Hud,Boosters,Settings,Popups}`, Max 2048, Tight Packing off (9-slice safe), Allow Rotation off (§8.19.3a).
 
 ## 14. Testing Strategy
-- **Suites (EditMode 1081 tests at v1.9):** Logic.Tests 721, Presentation.Tests 133, Config.Tests 73, App.Tests 77, Editor.Tests 77; PlayMode.Tests 12. *(v1.10: EditMode 1103, PlayMode 14.)* Shared fakes and `LevelDataFactory` live in `GhostPalsSort.Tests.Support`.
+- **Suites (EditMode 1081 tests at v1.9):** Logic.Tests 721, Presentation.Tests 133, Config.Tests 73, App.Tests 77, Editor.Tests 77; PlayMode.Tests 12. *(v1.10: EditMode 1103, PlayMode 14. v1.12: EditMode 1118, PlayMode 14.)* Shared fakes and `LevelDataFactory` live in `GhostPalsSort.Tests.Support`.
 - **EditMode Logic (bulk):** `LevelDataFactory` builds levels from compact strings (e.g. `"T4:RRGB|T4:GGBR|T4:|R2:"`, `?` prefix = mystery, `G<slots>:queue=<pals>` giver, `C(r)` covered, `@r` bound color). One behavior per test, Arrange-Act-Assert.
   - Tube rules: each Access/Lock/Supply implementation in isolation; one composer test per table row in §8.2.
   - Rules: top group, valid target matrix, partial placement counts, the top Pals move.
@@ -800,9 +833,10 @@ Done through Unity MCP. Items marked ✅ were done on 2026-11-28.
 | `TubeHitTester` | Presentation | Point → tube id |
 | `BoardLayout`, `BoardFitter` | Presentation | Fit math + animated refit |
 | `InputView` | Presentation | Owns GameControls, forwards taps |
-| `HudView`, `LevelCompletePopup`, `NoMovesPopup`, `DebugLevelNav`, `SafeAreaFitter` | Presentation | UI |
+| `HudView`, `DebugLevelNav`, `SafeAreaFitter` | Presentation | UI |
+| `Popup`, `PopupInfo`, `PopupCatalog`, `IPopupService`, `PopupService`, `PopupRoot`, `PopupPresenter`, `LevelCompletePopup`, `NoMovesPopup` | Presentation | (v1.12) Popup system: catalog prefabs created on first show, stacked; presenter opens them from flow messages |
 | `LevelBadgeView`, `LevelBadgeStyle` | Presentation | (v1.10) Tier badge sprite, plate-pivoted label, punch |
-| `SettingsPopup` | Presentation | (v1.10) Sound / haptics switches, blocks input while open |
+| `SettingsPopup` | Presentation | (v1.10) Sound / haptics switches, blocks input while open (v1.12: a `Popup`, opened through `IPopupService`) |
 | `PopupView`, `UiIdleMotion`, `IdleMotionKind` | Presentation | Popup show/hide tweens; (v1.10) looping idle tween (spin / bob / sway) run while a popup is shown |
 | `LoadingScreenView` | Presentation | (v1.10) Boot overlay, hidden by `BootLoader` after the Game scene is up |
 | `SelectionFxView` | Presentation | Sparkle + outline layer |

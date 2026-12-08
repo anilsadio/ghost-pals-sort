@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GhostPalsSort.App.Services;
 using GhostPalsSort.Logic.Model;
 using GhostPalsSort.Logic.Solving;
+using GhostPalsSort.Presentation.Ui.Popups;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -75,10 +76,10 @@ namespace GhostPalsSort.PlayMode.Tests
         {
             yield return m_Helpers.Boot();
             SolverResult solution = m_Helpers.SolveLevel(0);
-            CanvasGroup popup = m_Helpers.GetCompleteCanvasGroup();
 
             m_Helpers.TapAll(solution);
-            yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
+            yield return PlayModeTestHelpers.WaitForPopupShown<LevelCompletePopup>(k_PopupTimeout);
+            CanvasGroup popup = PlayModeTestHelpers.GetPopupCanvasGroup<LevelCompletePopup>();
 
             Assert.That(popup.alpha, Is.GreaterThanOrEqualTo(0.99f));
         }
@@ -88,9 +89,9 @@ namespace GhostPalsSort.PlayMode.Tests
         {
             yield return m_Helpers.Boot();
             SolverResult solution = m_Helpers.SolveLevel(0);
-            CanvasGroup popup = m_Helpers.GetCompleteCanvasGroup();
             m_Helpers.TapAll(solution);
-            yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
+            yield return PlayModeTestHelpers.WaitForPopupShown<LevelCompletePopup>(k_PopupTimeout);
+            CanvasGroup popup = PlayModeTestHelpers.GetPopupCanvasGroup<LevelCompletePopup>();
 
             m_Helpers.Flow.Next();
             yield return null;
@@ -124,10 +125,10 @@ namespace GhostPalsSort.PlayMode.Tests
         public IEnumerator StuckLevel_ShowsNoMovesPopup()
         {
             yield return m_Helpers.Boot();
-            CanvasGroup popup = m_Helpers.GetNoMovesCanvasGroup();
 
             m_Helpers.Session.Start(BuildStuckLevel(), 0, true);
-            yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
+            yield return PlayModeTestHelpers.WaitForPopupShown<NoMovesPopup>(k_PopupTimeout);
+            CanvasGroup popup = PlayModeTestHelpers.GetPopupCanvasGroup<NoMovesPopup>();
 
             Assert.That(popup.alpha, Is.GreaterThanOrEqualTo(0.99f));
         }
@@ -136,9 +137,9 @@ namespace GhostPalsSort.PlayMode.Tests
         public IEnumerator RestartAfterNoMoves_HidesPopup()
         {
             yield return m_Helpers.Boot();
-            CanvasGroup popup = m_Helpers.GetNoMovesCanvasGroup();
             m_Helpers.Session.Start(BuildStuckLevel(), 0, true);
-            yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
+            yield return PlayModeTestHelpers.WaitForPopupShown<NoMovesPopup>(k_PopupTimeout);
+            CanvasGroup popup = PlayModeTestHelpers.GetPopupCanvasGroup<NoMovesPopup>();
 
             m_Helpers.Flow.Restart();
             yield return null;

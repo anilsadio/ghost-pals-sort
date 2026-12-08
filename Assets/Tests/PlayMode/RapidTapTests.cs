@@ -1,5 +1,6 @@
 using System.Collections;
 using GhostPalsSort.Logic.Solving;
+using GhostPalsSort.Presentation.Ui.Popups;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -51,10 +52,10 @@ namespace GhostPalsSort.PlayMode.Tests
         {
             yield return m_Helpers.Boot();
             SolverResult solution = m_Helpers.SolveLevel(0);
-            CanvasGroup popup = m_Helpers.GetCompleteCanvasGroup();
 
             m_Helpers.TapAll(solution);
-            yield return PlayModeTestHelpers.WaitForAlpha(popup, k_PopupTimeout);
+            yield return PlayModeTestHelpers.WaitForPopupShown<LevelCompletePopup>(k_PopupTimeout);
+            CanvasGroup popup = PlayModeTestHelpers.GetPopupCanvasGroup<LevelCompletePopup>();
 
             Assert.That(popup.alpha, Is.GreaterThanOrEqualTo(0.99f));
         }

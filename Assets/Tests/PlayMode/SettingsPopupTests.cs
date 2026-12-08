@@ -3,6 +3,7 @@ using GhostPalsSort.Logic.Services;
 using GhostPalsSort.Logic.Session;
 using GhostPalsSort.Logic.Solving;
 using GhostPalsSort.Presentation.Ui;
+using GhostPalsSort.Presentation.Ui.Popups;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -53,12 +54,13 @@ namespace GhostPalsSort.PlayMode.Tests
             m_SoundOnBefore = m_Settings.SoundOn;
             m_Settings.SetSoundOn(true);
             IInputGate gate = m_Helpers.Scope.Container.Resolve<IInputGate>();
-            SettingsPopup popup = Object.FindFirstObjectByType<SettingsPopup>();
             SolverMove move = m_Helpers.SolveLevel(0).Moves[0];
             int fromBefore = m_Helpers.Reader.GetCount(move.From);
             int toBefore = m_Helpers.Reader.GetCount(move.To);
 
             FindButton(Object.FindFirstObjectByType<HudView>().transform, "SettingsButton").onClick.Invoke();
+            SettingsPopup popup = Object.FindFirstObjectByType<SettingsPopup>();
+            Assert.That(popup, Is.Not.Null, "The gear must create the Settings popup.");
             FindButton(popup.transform, "SoundButton").onClick.Invoke();
             Mouse mouse = m_Helpers.AddVirtualMouse();
             yield return PlayModeTestHelpers.Click(mouse, m_Helpers.TubeScreenPoint(move.From));
@@ -84,8 +86,9 @@ namespace GhostPalsSort.PlayMode.Tests
         {
             yield return m_Helpers.Boot();
             IInputGate gate = m_Helpers.Scope.Container.Resolve<IInputGate>();
-            SettingsPopup popup = Object.FindFirstObjectByType<SettingsPopup>();
             FindButton(Object.FindFirstObjectByType<HudView>().transform, "SettingsButton").onClick.Invoke();
+            SettingsPopup popup = Object.FindFirstObjectByType<SettingsPopup>();
+            Assert.That(popup, Is.Not.Null, "The gear must create the Settings popup.");
             Assert.That(popup.IsOpen, Is.True);
 
             m_Helpers.Flow.Restart();
